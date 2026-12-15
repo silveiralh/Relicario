@@ -8,9 +8,9 @@ const screen = () => $('screen');
 const GOOGLE_G = '<svg class="g-ic" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2.2 1.5-5 2.4-8.7 2.4-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 const esc = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
-function show(html: string) {
+function show(html: string, cls = '') {
   const s = screen();
-  s.innerHTML = `<div class="panel sheet conta">${html}</div>`;
+  s.innerHTML = `<div class="panel sheet conta ${cls}">${html}</div>`;
   s.classList.remove('hub-on', 'wm-on');
   s.classList.add('on');
 }
@@ -29,27 +29,72 @@ export function addMenuButton(onOpen: () => void) {
   opts.insertAdjacentHTML('beforebegin', `<button class="nav-btn" id="h-conta"><span><b>Conta e save</b><small id="h-conta-l">${esc(menuLine())}</small></span></button>`);
   $('h-conta').onclick = onOpen;
 }
-cloud.watchCloud(s => {
-  const l = document.getElementById('h-conta-l');
-  if (l) l.textContent = menuLine();
-  if (s.firstLogin && (s.status === 'ok' || s.status === 'pending')) nickPrompt();
-});
+cloud.watchCloud(() => { const l = document.getElementById('h-conta-l'); if (l) l.textContent = menuLine(); });
 
-/** Primeiro login: pede o apelido que o parceiro vai ver no jogo em dupla. */
-function nickPrompt() {
-  if (document.getElementById('nick-modal')) return;
-  const el = document.createElement('div');
-  el.id = 'nick-modal';
-  el.innerHTML = `<div class="panel sheet conta nick-box">
-    <div class="eyebrow">Conta criada</div>
-    <p class="ct-p">Escolha o apelido que o outro mago vê no jogo em dupla. Dá para trocar depois em Conta e save.</p>
-    <input class="ct-in" id="nm-in" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
-    <div class="ct-foot"><span></span><span></span><button class="btn" id="nm-ok">Salvar apelido</button></div></div>`;
-  document.body.appendChild(el);
-  const inp = el.querySelector('#nm-in') as HTMLInputElement;
-  const ok = () => { cloud.renameNick(inp.value || save.getNick()); el.remove(); const n = document.getElementById('ct-nick') as HTMLInputElement | null; if (n) n.value = save.getNick(); };
+// ---------- entrada: depois do "Começar", antes do menu ----------
+/** Primeira vez (sem apelido): escolhe entre entrar com Google ou jogar sem conta e
+ * depois define o apelido. Quem já tem apelido vai direto para o menu. */
+export function entry(done: () => void) {
+  const st = cloud.cloudState();
+  if (st.status === 'busy') { waitAccount(done); return; } // volta do login do Google
+  if (save.getNick()) { done(); return; }
+  if (!cloud.cloudAvailable()) { nickScreen(false, done); return; }
+  choice(done);
+}
+
+function waitAccount(done: () => void) {
+  show(`<div class="eyebrow">Conta</div><p class="ct-p ct-center">Entrando na conta…</p>`, 'ct-entry');
+  const stop = cloud.watchCloud(s => {
+    if (s.status === 'busy') return;
+    stop();
+    if (s.status === 'out') { choice(done); return; }
+    if (s.status === 'off') { entry(done); return; }
+    if (s.firstLogin || !save.getNick()) nickScreen(true, done); // primeiro login: escolhe o apelido
+    else done();
+  });
+}
+
+function choice(done: () => void) {
+  cloud.preloadCloud();
+  const draw = () => {
+    const st = cloud.cloudState();
+    show(`<div class="eyebrow">Como você quer jogar?</div>
+      <button class="ct-opt" id="en-google"${st.status === 'busy' ? ' disabled' : ''}>
+        <span class="ct-opt-ic">${GOOGLE_G}</span>
+        <span class="ct-opt-tx"><b>Entrar com Google</b><small>O progresso fica salvo na sua conta e segue com você em qualquer aparelho.</small></span>
+      </button>
+      <button class="ct-opt" id="en-casual">
+        <span class="ct-opt-ic ct-opt-play">▶</span>
+        <span class="ct-opt-tx"><b>Jogar sem conta</b><small>Partida casual. O progresso fica só neste aparelho.</small></span>
+      </button>
+      <p class="ct-st ct-center" id="en-msg">${esc(st.msg)}</p>`, 'ct-entry');
+    $('en-google').onclick = () => void cloud.signIn();
+    $('en-casual').onclick = () => { stop(); nickScreen(false, done); };
+  };
+  const stop = cloud.watchCloud(s => {
+    if (s.status === 'ok' || s.status === 'pending' || s.status === 'error') { stop(); nickScreen(true, done); return; }
+    draw();
+  });
+  draw();
+}
+
+function nickScreen(account: boolean, done: () => void) {
+  const st = cloud.cloudState();
+  show(`<div class="eyebrow">Escolha seu apelido</div>
+    ${account ? `<p class="ct-p ct-center">Conectado com Google${st.name ? ` como <b>${esc(st.name)}</b>` : ''}.</p>` : ''}
+    <input class="ct-in ct-big" id="en-nick" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
+    <p class="ct-p ct-center">É o nome que o outro mago vê no jogo em dupla. ${account ? 'Fica salvo na sua conta.' : 'Fica salvo neste aparelho.'}</p>
+    <p class="ct-st ct-center error" id="en-msg"></p>
+    <button class="btn ct-wide" id="en-ok">Salvar e jogar</button>`, 'ct-entry');
+  const inp = $('en-nick') as HTMLInputElement;
+  const ok = () => {
+    if (!save.cleanNick(inp.value)) { $('en-msg').textContent = 'Escreva um apelido.'; inp.focus(); return; }
+    cloud.renameNick(inp.value);
+    done();
+  };
   inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); };
-  (el.querySelector('#nm-ok') as HTMLElement).onclick = ok;
+  inp.oninput = () => { $('en-msg').textContent = ''; };
+  $('en-ok').onclick = ok;
   setTimeout(() => { inp.focus(); inp.select(); }, 50);
 }
 
@@ -78,7 +123,11 @@ export function open(onBack: () => void) {
       ${acc}
       <section class="ct-sec">
         <div class="ct-h">Apelido</div>
-        <input class="ct-in" id="ct-nick" maxlength="${save.NICK_MAX}" placeholder="Como o outro mago te vê na dupla" value="${esc(save.getNick())}" autocomplete="nickname">
+        <div class="ct-imp">
+          <input class="ct-in" id="ct-nick" maxlength="${save.NICK_MAX}" placeholder="Como o outro mago te vê na dupla" value="${esc(save.getNick())}" autocomplete="nickname">
+          <button class="btn ghost ct-sm" id="ct-nick-ok">Salvar</button>
+        </div>
+        <span class="ct-st" id="ct-nick-msg"></span>
       </section>
       <section class="ct-sec">
         <div class="ct-h">Levar o progresso sem conta</div>
@@ -100,8 +149,15 @@ export function open(onBack: () => void) {
 
     const msg = (t: string) => { $('ct-msg').textContent = t; };
     const nick = $('ct-nick') as HTMLInputElement;
-    nick.onchange = () => { cloud.renameNick(nick.value); nick.value = save.getNick(); };
-    nick.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nick.blur(); };
+    const nickMsg = (t: string, cls: string) => { const m = $('ct-nick-msg'); m.textContent = t; m.className = `ct-st ${cls}`; };
+    const saveNick = () => {
+      if (!save.cleanNick(nick.value)) { nickMsg('Escreva um apelido.', 'error'); return; }
+      cloud.renameNick(nick.value); nick.value = save.getNick();
+      nickMsg(inAcc ? 'Apelido salvo na sua conta.' : 'Apelido salvo neste aparelho.', 'ok');
+    };
+    nick.oninput = () => nickMsg(save.cleanNick(nick.value) !== save.getNick() ? 'Toque em Salvar para guardar.' : '', '');
+    nick.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') saveNick(); };
+    $('ct-nick-ok').onclick = saveNick;
     const code = $('ct-code') as HTMLInputElement;
     code.onkeydown = e => e.stopPropagation();
     $('ct-exp').onclick = async () => {

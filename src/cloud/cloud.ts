@@ -61,7 +61,7 @@ const docOf = (s: Sdk, uid: string) => s.fs.doc(s.db, 'saves', uid);
 
 async function signedIn(u: { uid: string; displayName: string | null }) {
   flag(SIGNED, true);
-  if (!save.getNick() && u.displayName) save.setNick(u.displayName.split(' ')[0]);
+  if (!save.getNick() && u.displayName) save.setNick(u.displayName.split(' ')[0]); // sugestão para a tela do apelido
   set({ status: 'busy', name: save.getNick() || u.displayName || 'Jogador', msg: 'Buscando o save da conta…' });
   save.onSaveChange(markDirty);
   try {
