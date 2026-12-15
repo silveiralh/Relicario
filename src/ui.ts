@@ -4,6 +4,7 @@ import { loadBest, setVolumePref } from './save';
 import { ClassId, CLASSES, CLASS_LIST, schoolFor } from './classes';
 import { icon, medal } from './icons';
 import { IntroRelics } from './render/intro';
+import type { SkillRef } from './render/skillpreview';
 import { GAME_LOGO, GAME_NAME, GAME_TAGLINE } from './config';
 import { getVolumes, setVolumes, uiSfx, spellSfx } from './sfx';
 
@@ -168,7 +169,18 @@ export interface SchoolScreenOpts {
   kit?: (c: ClassId) => number[];
   onClass?: (c: ClassId) => void;
   onKit?: (c: ClassId, slots: number[]) => void;
+  /** Prévia das habilidades no pedestal (só fora da jornada, onde o herói 3D aparece). */
+  skill?: SkillCtl;
+  /** Relíquias já conquistadas (as outras aparecem trancadas, sem prévia). */
+  relics?: RelicId[];
 }
+
+/** Controle da prévia de habilidade (o jogo desenha; a tela só pede). */
+export interface SkillCtl { play(ref: SkillRef): boolean; again(): void; loop(on: boolean): void; stop(): void }
+let pvLoop = true; // lembra a escolha de "Repetir" entre uma prévia e outra
+
+/** Botão de ver a habilidade (olho no canto). */
+const pvBtn = (ref: string, name: string) => `<button class="pv-btn" data-pv="${ref}" title="Ver ${name}" aria-label="Ver ${name}">${icon('play', 14)}</button>`;
 
 const ALL_B = BASICS.map(b => {
   const sc = SCHOOLS[b.school];
@@ -218,10 +230,11 @@ export function schoolScreen(o: SchoolScreenOpts) {
         ${masteryBar(cur, m)}`;
     } else if (tab === 'golpes') {
       const slotHtml = [0, 1, 2].map(k => { const mv = C.moves[slots[k]]; return `<button class="slot${k === slotSel ? ' sel' : ''}" data-slot="${k}"><kbd>${k + 1}</kbd><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></button>`; }).join('')
-        + `<div class="slot fixed"><kbd>4</kbd><b>${C.heal.name}</b><small>Cura</small></div>`;
+        + `<div class="slot fixed"><kbd>4</kbd><b>${C.heal.name}</b><small>Cura</small>${o.skill ? pvBtn('heal', C.heal.name) : ''}</div>`;
       const list = C.moves.map((mv, i) => {
         const at = slots.indexOf(i);
-        return `<button class="mv${at === slotSel ? ' on' : ''}" data-mv="${i}">${icon(mv.icon, 18)}<span class="tx"><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></span>${at >= 0 ? `<kbd>${at + 1}</kbd>` : ''}</button>`;
+        const row = `<button class="mv${at === slotSel ? ' on' : ''}" data-mv="${i}">${icon(mv.icon, 18)}<span class="tx"><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></span>${at >= 0 ? `<kbd>${at + 1}</kbd>` : ''}</button>`;
+        return o.skill ? `<div class="mv-row">${row}${pvBtn(`move:${i}`, mv.name)}</div>` : row;
       }).join('');
       body = `<div class="slots">${slotHtml}</div>
         <div class="sec">Golpe da tecla ${slotSel + 1}</div>
@@ -234,12 +247,18 @@ export function schoolScreen(o: SchoolScreenOpts) {
         return `<div class="atk${on ? ' on' : ''}${open ? '' : ' locked'}">
           <span class="tx"><b>${open ? '' : icon('lock', 14)}${b.name}</b>${open ? ` <span class="lv">Nv ${lv + 1}</span>` : ''}<small>${b.desc}</small>
             <span class="stats3">${bar('Dano', st.dmg / MAXS.dmg)}${bar('Ritmo', st.rate / MAXS.rate)}${bar('Alcance', st.reach / MAXS.reach)}</span></span>
-          ${on ? `<span class="tag">Equipado</span>` : open ? `<button class="btn sm" data-eq="${b.id}">Equipar</button>` : `<span class="tag dim">Maestria ${fmt(b.unlock)}</span>`}
+          <span class="atk-act">${open && o.skill ? pvBtn(`basic:${b.id}`, b.name) : ''}${on ? `<span class="tag">Equipado</span>` : open ? `<button class="btn sm" data-eq="${b.id}">Equipar</button>` : `<span class="tag dim">Maestria ${fmt(b.unlock)}</span>`}</span>
         </div>`;
       }).join('');
     } else {
       const ups = upgradesFor(cur).filter(u => u.school || (o.up && o.up[u.id]));
-      body = `<div class="sec">Aprimoramentos ${o.up ? 'desta jornada' : 'da escola'}</div>
+      const own = new Set<RelicId>(['tempo', ...(o.relics ?? [])]);
+      const rel = o.skill ? `<div class="sec">Relíquias</div>
+        <p class="hint">Toque numa relíquia conquistada para ver o poder dela.</p>
+        <div class="pv-relics">${(Object.keys(RELICS) as RelicId[]).map(r => own.has(r)
+          ? `<button class="pv-rel" data-pv="relic:${r}" title="Ver ${RELICS[r].name}" style="--c:${RELICS[r].color}"><img src="${UI_IMG}reliquias/${r}.webp" alt=""><span>${RELICS[r].name}</span></button>`
+          : `<span class="pv-rel locked" title="Ainda não conquistada">${icon('lock', 16)}<span>${RELICS[r].name}</span></span>`).join('')}</div>` : '';
+      body = `${rel}<div class="sec">Aprimoramentos ${o.up ? 'desta jornada' : 'da escola'}</div>
         <p class="hint">Aparecem como cartas nos checkpoints e no Grimório.</p>
         <div class="ups">${ups.map(u => { const l = o.up?.[u.id] ?? 0; return `<span class="chip${l ? ' got' : ''}" title="${u.desc}">${u.name}${l ? ` <b>${l}</b>` : ''}</span>`; }).join('')}</div>
         <div class="sec">Teste</div>
@@ -280,20 +299,54 @@ export function schoolScreen(o: SchoolScreenOpts) {
       render();
     });
     screen().querySelectorAll<HTMLElement>('[data-eq]').forEach(el => el.onclick = () => { o.onEquip(cur, el.dataset.eq!); render(); });
+    screen().querySelectorAll<HTMLElement>('[data-pv]').forEach(el => el.onclick = e => { e.stopPropagation(); showSkill(el.dataset.pv!); });
     const t = document.getElementById('sc-test') as HTMLInputElement | null;
     if (t) t.onchange = e => { o.onTestUnlock((e.target as HTMLInputElement).checked); render(); };
     if (confirm) $('sc-ok').onclick = () => done(() => o.onConfirm(cur));
     $('sc-back').onclick = () => done(o.onBack);
   };
+  /** Abre a prévia: os painéis somem e fica a barra com o nome, "De novo", "Repetir" e "Fechar". */
+  const showSkill = (key: string) => {
+    if (!o.skill) return;
+    const [k, v] = key.split(':'), C = CLASSES[cl];
+    let ref: SkillRef, name: string, sub: string;
+    if (k === 'move') { const mv = C.moves[Number(v)]; ref = { k: 'move', cls: cl, school: cur, i: Number(v) }; name = mv.name; sub = MOVE_KIND[mv.type] ?? ''; }
+    else if (k === 'heal') { ref = { k: 'heal', cls: cl, school: cur }; name = C.heal.name; sub = 'Cura'; }
+    else if (k === 'basic') { const b = BASIC_BY_ID[v]; if (!b || !o.unlocked(cur, v)) return; ref = { k: 'basic', cls: cl, school: cur, id: v }; name = b.name; sub = 'Ataque básico'; }
+    else { const r = v as RelicId; if (r !== 'tempo' && !(o.relics ?? []).includes(r)) return; ref = { k: 'relic', cls: cl, school: cur, id: r }; name = RELICS[r].name; sub = 'Relíquia'; }
+    if (!o.skill.play(ref)) return;
+    uiSfx.swap();
+    o.skill.loop(pvLoop);
+    document.getElementById('pv-bar')?.remove();
+    const bar = document.createElement('div');
+    bar.id = 'pv-bar'; bar.className = 'pv-bar'; bar.style.setProperty('--c', SCHOOLS[cur].css);
+    const loopLbl = () => `${icon('rotate-ccw', 16)} Repetir: ${pvLoop ? 'sim' : 'não'}`;
+    bar.innerHTML = `<div class="pv-tx"><small>${sub}</small><b>${name}</b></div>
+      <button class="btn ghost sm" id="pv-again">${icon('play', 16)} De novo</button>
+      <button class="btn ghost sm${pvLoop ? ' on' : ''}" id="pv-loop">${loopLbl()}</button>
+      <button class="btn sm" id="pv-close">${icon('x', 16)} Fechar</button>`;
+    screen().appendChild(bar);
+    screen().classList.add('pv-on');
+    $('pv-again').onclick = () => o.skill!.again();
+    $('pv-loop').onclick = e => { pvLoop = !pvLoop; o.skill!.loop(pvLoop); const b = e.currentTarget as HTMLElement; b.innerHTML = loopLbl(); b.classList.toggle('on', pvLoop); };
+    $('pv-close').onclick = closeSkill;
+  };
+  const closeSkill = () => {
+    if (!document.getElementById('pv-bar')) return;
+    document.getElementById('pv-bar')?.remove();
+    screen().classList.remove('pv-on');
+    o.skill?.stop();
+  };
   const pick = (id: SchoolId) => { if (id === cur) return; cur = id; o.onPreview(id); render(); };
   const onKey = (e: KeyboardEvent) => {
+    if (document.getElementById('pv-bar')) { if (e.code === 'Escape') { e.stopPropagation(); closeSkill(); } return; }
     if (o.mode === 'run' || tab !== 'escola') return;
     const i = Number(e.key) - 1;
     const L = schoolsOf(cl);
     if (i >= 0 && i < L.length) pick(L[i].id);
     if (e.code === 'Enter' && o.mode === 'start') done(() => o.onConfirm(cur));
   };
-  const done = (f: () => void) => { window.removeEventListener('keydown', onKey); f(); };
+  const done = (f: () => void) => { window.removeEventListener('keydown', onKey); closeSkill(); f(); };
   window.addEventListener('keydown', onKey);
   render();
 }

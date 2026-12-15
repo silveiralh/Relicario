@@ -39,6 +39,7 @@ import { Chain, relicMesh, sawMesh } from './render/relics';
 import { loadModels, models } from './render/assets';
 import { Minimap } from './render/minimap';
 import { Hero, heroReady, heroTime, loadHero } from './render/heroes';
+import { SkillPreview } from './render/skillpreview';
 import { kindHitFx, prisonFx } from './render/kindfx';
 import { BroomFx } from './render/broomfx';
 import { DemoFx } from './render/demofx';
@@ -194,6 +195,8 @@ export class Game {
   private get isGuest() { return this.net?.role === 'guest'; }
   private best = loadBest()?.score ?? 0;
   private showcase: MageShowcase | null = null;
+  private showHero: Hero | null = null; // herói que está no pedestal do menu
+  private preview: SkillPreview | null = null; // prévia de habilidade na tela do herói
   private saveAcc = 0;
   private dragX: number | null = null;
   private dragMoved = 0;
@@ -437,6 +440,7 @@ export class Game {
 
   // ---------------- fluxo do jogo ----------------
   showMenu() {
+    this.stopPreview();
     this.mode = 'menu';
     this.focus = 'home';
     setMood('menu');
@@ -491,6 +495,8 @@ export class Game {
         if (p && sc === p.school) { p.basic = id; p.basicLv = save.basicLv(id); this.history = []; if (this.isGuest) this.net!.send({ t: 'basic', id, lv: p.basicLv }); }
       },
       onTestUnlock: on => save.setTestUnlock(on),
+      skill: inRun ? undefined : this.skillPreview(),
+      relics: save.loadRun()?.state.relics ?? ['tempo'],
       cls: p?.cls ?? save.getClass(),
       kit: c => (p ? (p.kitSlots ?? save.kitSlots(c)) : save.kitSlots(c)),
       onClass: c => { save.setClass(c); this.showcaseClass(c); },
@@ -500,6 +506,28 @@ export class Game {
       okLabel: coop ? ('code' in coop ? 'Entrar na sala' : 'Abrir sala') : undefined,
       heading: coop ? ('code' in coop ? `Jogo em dupla · sala ${cleanCode(coop.code)}` : 'Jogo em dupla · escolha seu herói') : undefined,
     });
+  }
+
+  /** Prévia das habilidades na tela do herói (o herói do pedestal solta o golpe num boneco de treino). */
+  private skillPreview(): ui.SkillCtl {
+    const sc = () => this.showcase;
+    const pv = () => (this.preview ??= new SkillPreview({
+      scene: this.scene, hall: this.showcase!.group, demo: this.demoFx, melee: this.meleeFx, fx: this.spellFx,
+      shake: k => this.shake(k), hero: () => this.showHero,
+      rewind: on => { ui.fx('rewind', on ? 1 : 0); if (on) sfx.rewind(); },
+    }));
+    return {
+      play: ref => { if (!sc()?.ready) return false; sc()!.setHold(true); void pv().play(ref); return true; },
+      again: () => this.preview?.again(),
+      loop: on => { if (this.preview) this.preview.loop = on; if (on) this.preview?.again(); },
+      stop: () => this.stopPreview(),
+    };
+  }
+
+  private stopPreview() {
+    if (!this.preview?.on) return;
+    this.preview.stop();
+    this.showcase?.setHold(false);
   }
 
   private togglePauseBack() { this.mode = 'play'; this.togglePause(); }
@@ -604,6 +632,9 @@ export class Game {
     if (opening) this.showcase.mage.play('Spellcast_Raise', { once: true, restart: true });
   }
 
+  private pvK = 0;
+  private pvSpan = 0;
+  private pvCenter = new THREE.Vector3(); // centro da prévia (a câmera desliza até ele)
   private showcaseToken = 0;
   /** Põe no pedestal o herói da classe escolhida (na hora, se os modelos já vieram). */
   private showcaseClass(cls: ClassId) {
@@ -612,6 +643,7 @@ export class Game {
       if (tok !== this.showcaseToken || !this.showcase) return;
       const sc = this.showcase, fresh = !sc.ready;
       const h = new Hero(cls, sc.school);
+      this.showHero = h;
       sc.setActor(h.actor, { dress: id => h.setSchool(id), update: dt => { heroTime.value += dt; h.update(dt); }, hand: () => h.hand() });
       if (fresh && sc.group.parent) sc.mage.play('Spellcast_Raise', { once: true, restart: true });
     };
@@ -620,6 +652,7 @@ export class Game {
   }
 
   private closeShowcase() {
+    this.stopPreview();
     this.showcase?.group.removeFromParent();
     this.renderPass.camera = this.camera;
     this.resize();
@@ -644,7 +677,7 @@ export class Game {
   }
 
   /** Câmera da vitrine (em perspectiva): o mago grande no centro, com aproximação ao abrir. */
-  private showcaseCam() {
+  private showcaseCam(dt = 1 / 60) {
     const w = this.host.clientWidth, h = this.host.clientHeight, a = w / h;
     const portrait = a < 0.9, short = !portrait && h < 520, home = this.focus === 'home';
     // altura visível na distância do mago e onde o centro dele fica na tela (fração a partir do topo)
@@ -654,10 +687,17 @@ export class Game {
     else { vis = home ? 5.2 : 4.8; at = home ? 0.6 : 0.52; }
     const k = this.showcase?.intro ?? 0;
     vis *= 1 + 0.7 * k * k; // começa mais longe e se aproxima
+    // prévia de habilidade: herói e boneco inteiros no quadro (os painéis somem); a câmera desliza até lá
+    const pv = this.preview?.on ? this.preview : null;
+    const pdt = Math.min(0.1, dt);
+    this.pvK += ((pv ? 1 : 0) - this.pvK) * Math.min(1, pdt * 4);
+    if (pv) this.pvSpan = pv.span;
+    if (this.pvK > 0.001) { const pk = this.pvK * this.pvK * (3 - 2 * this.pvK); vis += (Math.max(5.4, (this.pvSpan + 3.2) / a) - vis) * pk; at += ((short ? 0.38 : 0.45) - at) * pk; }
     const cam = this.showCam;
     cam.aspect = a;
     const d = vis / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
     const target = new THREE.Vector3(0, 1.25 + (at - 0.5) * vis, 0);
+    target.add(this.pvCenter.lerp(pv ? pv.center : new THREE.Vector3(), Math.min(1, pdt * 4)));
     const sway = Math.sin(performance.now() / 4500) * 0.12;
     const dir = new THREE.Vector3(0.18 + sway, 0.2, 1).normalize();
     cam.position.copy(target).addScaledVector(dir, d);
@@ -1146,7 +1186,7 @@ export class Game {
     this.meleeFx.update(animDt);
     this.demoFx.update(animDt); // antes de posicionar os bonecos: o jogo manda na posição
     if (this.state && this.mode !== 'menu' && this.mode !== 'map' && !(this.isGuest && !this.guestReady)) { this.sync(animDt); this.demoFx.afterSync(animDt); }
-    else if (this.showcase?.group.parent) { this.showcase.update(dt); this.showcaseCam(); }
+    else if (this.showcase?.group.parent) { this.showcase.update(dt); this.preview?.update(dt); this.showcaseCam(dt); }
     this.particles.update(animDt);
     this.rings.update(animDt);
     if (this.state?.player) useSchool(this.spellFx, this.state.player.school, this.state.player.cls === 'vampiro', this.state.player.cls === 'necromante');

@@ -1170,3 +1170,30 @@ body.touch .hotbar .g-relic::after { content: ''; position: absolute; inset: -4p
   .wm-jump { min-height: 30px; margin-top: 6px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .wm-rel img { animation: none; } .wm-cd { transition: none; } }
+
+/* ---------- prévia das habilidades na tela do herói ---------- */
+.hero .mv-row { display: flex; align-items: center; gap: 4px; }
+.hero .mv-row .mv { flex: 1; min-width: 0; }
+.pv-btn { all: unset; box-sizing: border-box; flex: none; cursor: pointer; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: var(--gold); border: 1px solid rgba(214,180,106,.35); background: rgba(214,180,106,.08); transition: background .2s, transform .2s var(--spring); }
+.pv-btn:hover, .pv-btn:focus-visible { background: rgba(214,180,106,.22); color: #fff3d0; transform: scale(1.08); }
+.pv-btn .i { margin-left: 2px; }
+.hero .slots .slot.fixed { position: relative; }
+.hero .slot.fixed .pv-btn { position: absolute; right: 5px; bottom: 5px; width: 26px; height: 26px; }
+.atk .atk-act { display: inline-flex; align-items: center; gap: 8px; }
+.pv-relics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.pv-rel { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,.035); font-size: 12px; color: var(--parch); cursor: pointer; }
+.pv-rel img { width: 30px; height: 30px; object-fit: contain; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, transparent)); }
+button.pv-rel:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent); background: color-mix(in srgb, var(--c) 10%, rgba(255,255,255,.03)); }
+.pv-rel.locked { cursor: default; color: var(--parch-3); opacity: .6; padding-left: 12px; }
+/* prévia aberta: os painéis somem para o herói e o boneco aparecerem inteiros */
+#screen.pv-on .hero-classes, #screen.pv-on .hero-panel { opacity: 0; pointer-events: none; transition: opacity .25s; }
+.pv-bar { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 10px 12px 10px 18px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(30,24,28,.92), rgba(13,10,14,.94)); border: 1px solid rgba(214,180,106,.35); box-shadow: 0 10px 30px rgba(0,0,0,.5); animation: fade-in .25s var(--ease-out) both; pointer-events: auto; white-space: nowrap; }
+.pv-bar .pv-tx { display: flex; flex-direction: column; margin-right: 8px; min-width: 0; }
+.pv-bar .pv-tx small { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--c, var(--gold)); }
+.pv-bar .pv-tx b { font: 700 17px var(--font-display); color: var(--parch); overflow: hidden; text-overflow: ellipsis; max-width: 34vw; }
+.pv-bar .btn.on { border-color: var(--gold); color: var(--gold-hi); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .pv-bar { bottom: max(8px, env(safe-area-inset-bottom)); padding: 6px 8px 6px 12px; gap: 6px; }
+  .pv-bar .pv-tx b { font-size: 14px; }
+}

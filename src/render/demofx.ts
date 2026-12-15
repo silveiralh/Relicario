@@ -40,6 +40,8 @@ export interface DemoMove {
   end?: THREE.Vector3;
   /** ponto que dá a direção do herói em relação ao alvo nas contas da demo (spot) */
   home?: THREE.Vector3;
+  /** prévia no menu do herói: a demo desenha também as invocações e faz o caminho inteiro (ida e volta) */
+  preview?: boolean;
 }
 
 interface Engine {
@@ -48,7 +50,7 @@ interface Engine {
   shot(o: { cls: ClassId; school: SchoolId; from: THREE.Vector3; to: THREE.Vector3; dur: number; size: number; follow: () => THREE.Vector3 | null }): boolean;
   update(dt: number): void;
   setLite(on: boolean): void;
-  target: { o: THREE.Object3D };
+  target: { o: THREE.Object3D; m: { update(dt: number): void; timeScale?: number }; acts: Record<string, unknown>; cur: unknown; proxy: boolean; ry?: number | null };
   types(): string[];
 }
 
@@ -62,7 +64,7 @@ export class DemoFx {
   private cur: DemoMove | null = null;
   private clips: Record<string, THREE.AnimationClip> = {};
   /** golpes em que a demo move o herói (investida, salto, bote...): o boneco segue o caminho da demo */
-  private drive = { t: 0, total: 0, hold: false, moved: false, end: null as THREE.Vector3 | null, still: 0, last: new THREE.Vector3(), home: new THREE.Vector3() };
+  private drive = { t: 0, total: 0, hold: false, full: false, moved: false, end: null as THREE.Vector3 | null, still: 0, last: new THREE.Vector3(), home: new THREE.Vector3() };
   /** ao fim do caminho da demo, o boneco volta suave para a posição do jogo */
   private blend = { t: 0, from: new THREE.Vector3(), rot: 0 };
 
@@ -88,10 +90,10 @@ export class DemoFx {
   }
 
   /** A demo desenha este golpe? (tipo da demo = kind do golpe, ou o tipo). */
-  handles(type: string) { return this.types.has(type) && !OWN.has(type); }
+  handles(type: string, preview = false) { return this.types.has(type) && (preview || !OWN.has(type)); }
 
   run(m: DemoMove) {
-    if (!this.handles(m.type)) return false;
+    if (!this.handles(m.type, m.preview)) return false;
     this.cur = m;
     // clipes carregados depois do início (classes em prévia carregam sob demanda)
     for (const p of CLIP_PACKS) for (const c of models[p]?.animations ?? []) this.clips[c.name] ??= c;
@@ -101,7 +103,7 @@ export class DemoFx {
     this.syncHero();
     if (m.start) this.proxy.position.copy(m.start).sub(this.root.position);
     const d = this.drive;
-    d.t = 0; d.total = m.total; d.hold = !!m.start; d.moved = false; d.end = m.end ? m.end.clone().sub(this.root.position) : null; d.still = 0; d.home.copy(this.proxy.position); d.last.copy(this.proxy.position);
+    d.t = 0; d.total = m.total; d.hold = !!m.start; d.full = !!m.preview; d.moved = false; d.end = m.end ? m.end.clone().sub(this.root.position) : null; d.still = 0; d.home.copy(this.proxy.position); d.last.copy(this.proxy.position);
     return this.eng.run({ type: m.type, cls: m.cls, school: m.school, hero: this.proxy, target: m.target.clone().sub(this.root.position), home: m.home?.clone().sub(this.root.position), wolf: m.wolf, total: m.total, d0: m.d0 });
   }
 
@@ -115,6 +117,33 @@ export class DemoFx {
     this.syncHero();
     return this.eng.relic({ id, cls: m.cls, hero: this.proxy, target: m.target.clone().sub(this.root.position) });
   }
+
+  /**
+   * Prévia do menu: um boneco de verdade no lugar do alvo da demo. A demo o move (puxões, empurrões)
+   * e toca nele as reações (Hit_A, Idle_A...). null devolve o alvo invisível do jogo.
+   */
+  puppet(a: { root: THREE.Object3D; rig: { mixer: THREE.AnimationMixer; actions: Record<string, THREE.AnimationAction> } } | null, at?: THREE.Vector3, face = 0) {
+    const t = this.eng.target as Engine['target'] & { done?: ((e: unknown) => void) | null };
+    if (this.pupMixer) { this.pupMixer.removeEventListener('finished', this.pupDone); this.pupMixer = null; }
+    for (const c of [...t.o.children]) t.o.remove(c);
+    t.o.position.set(0, 0, 0); t.o.rotation.set(0, 0, 0); t.ry = null;
+    if (!a) { t.proxy = true; t.m = { update() {} }; t.acts = {}; t.cur = null; return; }
+    this.root.position.set(0, 0, 0);
+    t.o.add(a.root);
+    a.root.position.set(0, 0, 0);
+    if (at) t.o.position.copy(at);
+    t.o.rotation.y = face;
+    t.proxy = false; t.m = a.rig.mixer; t.acts = {}; t.cur = a.rig.actions.Idle_A ?? null; t.done = null;
+    // a demo volta o boneco para Idle_A quando a reação acaba (o mesmo aviso que ela liga nos bonecos dela)
+    this.pupDone = (e: unknown) => t.done?.(e);
+    this.pupMixer = a.rig.mixer;
+    a.rig.mixer.addEventListener('finished', this.pupDone);
+  }
+  private pupMixer: THREE.AnimationMixer | null = null;
+  private pupDone: (e: unknown) => void = () => {};
+
+  /** Esquece o golpe atual (o herói dele saiu de cena). */
+  release() { this.endDrive(); this.blend.t = 0; this.cur = null; }
 
   private syncHero() {
     const h = this.cur?.hero;
@@ -152,7 +181,8 @@ export class DemoFx {
       d.still = p.distanceTo(d.last) < 1e-3 ? d.still + dt : 0;
       d.last.copy(p);
       // acaba quando o boneco para depois de andar (a volta para casa da demo fica de fora: o jogo já o pôs no lugar)
-      const arrived = (d.end && p.distanceTo(d.end) < 0.12 && d.still > 0.1) || (d.moved && d.still > 0.2);
+      // na prévia o caminho vai até o fim (a demo leva o herói de volta ao pedestal)
+      const arrived = d.full ? d.t > d.total + 0.3 && d.still > 0.4 : (d.end && p.distanceTo(d.end) < 0.12 && d.still > 0.1) || (d.moved && d.still > 0.2);
       if (d.t > d.total + 2.5 || arrived || (!d.moved && !d.hold && d.t > d.total + 0.3)) this.endDrive();
     } else if (this.cur) this.syncHero();
     if (this.cur) {
