@@ -9,7 +9,18 @@ const PROFILE = 'magoquest.perfil.v1';
 const RUN = 'magoquest.jornada.v1';
 
 const read = <T>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
-const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+const RUN_END = 'magoquest.jornada.fim'; // quando a última jornada acabou (morte ou desistência)
+const SYNCED = new Set([KEY, PROFILE, RUN, RUN_END]);
+
+/** Avisado sempre que algo do save muda (a nuvem usa para subir a cópia). */
+let changed: (() => void) | null = null;
+export function onSaveChange(cb: (() => void) | null) { changed = cb; }
+
+const write = (k: string, v: unknown) => {
+  try { localStorage.setItem(k, JSON.stringify(v)); } catch { return false; }
+  if (SYNCED.has(k)) changed?.();
+  return true;
+};
 
 export interface Record_ { score: number; stage: number; floor: number; date: string }
 
@@ -36,19 +47,27 @@ export interface Profile {
   vol?: { music: number; sfx: number }; // volumes de 0 a 1
   cls?: ClassId; // última classe escolhida
   kits?: Partial<Record<ClassId, number[]>>; // golpes nas teclas 1, 2 e 3 de cada classe
+  nick?: string; // apelido mostrado ao parceiro no jogo em dupla
+  at?: string; // quando o perfil mudou pela última vez
 }
 
-let profile: Profile = (() => {
+const loadProfile = (): Profile => {
   const p = read<Profile>(PROFILE);
   const base: Profile = { v: 1, school: 'arcano', basic: {}, mastery: {}, basicXp: {} };
   if (!p || p.v !== 1) return base;
   // escola ou classe em prévia não vale fora do modo prévia
   const school = SCHOOL_LIST.some(s => s.id === p.school) ? p.school : base.school;
   return { ...base, ...p, school, basic: { ...p.basic }, mastery: { ...p.mastery }, basicXp: { ...p.basicXp } };
-})();
+};
+let profile: Profile = loadProfile();
 
 export const getProfile = () => profile;
-export function saveProfile() { write(PROFILE, profile); }
+export function saveProfile() { profile.at = new Date().toISOString(); write(PROFILE, profile); }
+
+export const NICK_MAX = 16;
+export const cleanNick = (n: unknown) => (typeof n === 'string' ? n.replace(/[\u0000-\u001f<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, NICK_MAX) : '');
+export const getNick = () => cleanNick(profile.nick);
+export function setNick(n: string) { profile.nick = cleanNick(n) || undefined; saveProfile(); }
 
 export function setSchool(s: SchoolId) { profile.school = s; saveProfile(); }
 export const getClass = (): ClassId => (isClass(profile.cls) && CLASS_LIST.some(c => c.id === profile.cls) ? profile.cls : 'mago');
@@ -101,4 +120,84 @@ export function loadRun(): SavedRun | null {
   if (!SCHOOL_LIST.some(s => s.id === r.state.player.school)) return null;
   return r;
 }
-export function clearRun() { try { localStorage.removeItem(RUN); } catch { /* modo privado */ } }
+export function clearRun() {
+  try { localStorage.removeItem(RUN); } catch { /* modo privado */ }
+  write(RUN_END, new Date().toISOString());
+}
+
+// ---------- cópia do save (nuvem e código de exportar) ----------
+export interface SaveBlob { v: 1; perfil: Profile | null; recorde: Record_ | null; jornada: SavedRun | null; fim: string | null }
+
+export const snapshot = (): SaveBlob => ({ v: 1, perfil: read<Profile>(PROFILE), recorde: loadBest(), jornada: read<SavedRun>(RUN), fim: read<string>(RUN_END) });
+
+const later = (a?: string | null, b?: string | null) => ((a ?? '') >= (b ?? '') ? a : b) ?? null;
+const maxMap = (a: Record<string, number> = {}, b: Record<string, number> = {}) => {
+  const o: Record<string, number> = { ...a };
+  for (const [k, v] of Object.entries(b)) if (typeof v === 'number' && !(o[k] >= v)) o[k] = v;
+  return o;
+};
+
+/** Junta dois saves sem perder progresso: maestria, XP e recorde ficam com o maior valor,
+ * escolhas (classe, escola, golpes, volume, apelido) vêm do perfil mexido por último,
+ * a jornada é a mais recente e some se alguma das cópias já viu essa jornada acabar. */
+export function mergeBlobs(a: SaveBlob | null, b: SaveBlob | null): SaveBlob {
+  if (!a || a.v !== 1) return b ?? snapshot();
+  if (!b || b.v !== 1) return a;
+  let perfil: Profile | null = a.perfil ?? b.perfil;
+  if (a.perfil && b.perfil) {
+    const [old, neu] = (a.perfil.at ?? '') >= (b.perfil.at ?? '') ? [b.perfil, a.perfil] : [a.perfil, b.perfil];
+    perfil = {
+      ...old, ...neu,
+      mastery: maxMap(old.mastery as Record<string, number>, neu.mastery as Record<string, number>),
+      basicXp: maxMap(old.basicXp, neu.basicXp),
+      basic: { ...old.basic, ...neu.basic },
+      kits: { ...old.kits, ...neu.kits },
+      seenHelp: old.seenHelp || neu.seenHelp,
+      testUnlock: old.testUnlock || neu.testUnlock,
+      nick: neu.nick ?? old.nick,
+    };
+  }
+  const recorde = !a.recorde ? b.recorde : !b.recorde ? a.recorde : a.recorde.score >= b.recorde.score ? a.recorde : b.recorde;
+  const fim = later(a.fim, b.fim);
+  let jornada = !a.jornada ? b.jornada : !b.jornada ? a.jornada : a.jornada.savedAt >= b.jornada.savedAt ? a.jornada : b.jornada;
+  if (jornada && fim && jornada.savedAt < fim) jornada = null;
+  return { v: 1, perfil, recorde, jornada, fim };
+}
+
+export const sameBlob = (a: SaveBlob, b: SaveBlob) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Grava um save (vindo da nuvem ou de um código) neste navegador e recarrega o perfil. */
+export function applyBlob(b: SaveBlob) {
+  const set = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem espaço */ } };
+  set(PROFILE, b.perfil); set(KEY, b.recorde); set(RUN, b.jornada); set(RUN_END, b.fim);
+  profile = loadProfile();
+  profile.school = schoolFor(getClass(), profile.school);
+}
+
+// código de exportar: JSON comprimido em gzip e escrito em base64 (cabe num bloco de notas)
+const CODE_PREFIX = 'RELICARIO1-';
+const b64 = (u: Uint8Array) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64 = (t: string) => { const s = atob(t.replace(/-/g, '+').replace(/_/g, '/')); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+async function pipe(data: Uint8Array, t: CompressionStream | DecompressionStream) {
+  const out = new Response(new Blob([data as BlobPart]).stream().pipeThrough(t));
+  return new Uint8Array(await out.arrayBuffer());
+}
+
+export async function exportCode(): Promise<string> {
+  const json = new TextEncoder().encode(JSON.stringify(snapshot()));
+  return CODE_PREFIX + b64(await pipe(json, new CompressionStream('gzip')));
+}
+
+/** Lê um código de save e junta com o deste navegador. Devolve false se o código não vale. */
+export async function importCode(code: string): Promise<boolean> {
+  const t = code.replace(/\s+/g, '');
+  if (!t.startsWith(CODE_PREFIX)) return false;
+  try {
+    const raw = await pipe(unb64(t.slice(CODE_PREFIX.length)), new DecompressionStream('gzip'));
+    const blob = JSON.parse(new TextDecoder().decode(raw)) as SaveBlob;
+    if (!blob || blob.v !== 1) return false;
+    applyBlob(mergeBlobs(snapshot(), blob));
+    changed?.();
+    return true;
+  } catch { return false; }
+}

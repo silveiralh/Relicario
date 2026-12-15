@@ -22,6 +22,7 @@ import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, step, TRAIN_LE
 import { cloneState, createRun, equippedRelics, GameState, Monster, newPlayer, placeAlly, Player, Shot, startStage, Zone } from './state';
 import { Coop, Msg, cleanCode } from './net/coop';
 import * as coopui from './coopui';
+import * as contaui from './contaui';
 import * as save from './save';
 import { loadBest, submitScore } from './save';
 import { MageShowcase } from './render/mage';
@@ -174,6 +175,7 @@ export class Game {
   private guestSchool: SchoolId = 'arcano';
   private guestBasic = { id: '', lv: 0 };
   private guestCls: ClassId = 'mago';
+  private partnerNick = ''; // apelido do outro mago (nome da conta ou o escolhido em Conta e save)
   private guestKit: number[] | undefined;
   private allyHero: Hero | null = null;
   private allyActClip = '';
@@ -459,6 +461,7 @@ export class Game {
     });
     coopui.partnerHud(null);
     coopui.addMenuButtons(() => this.createRoom(), () => this.joinRoom(''));
+    contaui.addMenuButton(() => contaui.open(() => this.showMenu()));
     const sala = new URLSearchParams(location.search).get('sala');
     if (sala && !this.autoJoined) { this.autoJoined = true; this.joinRoom(sala); }
   }
@@ -1232,7 +1235,7 @@ export class Game {
     this.focus = 'home';
     coopui.connecting(cleanCode(code), () => this.cancelRoom());
     const net = Coop.join(code, why => { if (this.net === net) { this.leaveCoop(); coopui.failed(why, () => this.showMenu()); } });
-    net.onOpen = () => { coopui.status('Conectado! Esperando o outro mago…'); const cls = save.getClass(); net.send({ t: 'hello', school, basic, lv: save.basicLv(basic), cls, kit: save.kitSlots(cls), v: 1 }); };
+    net.onOpen = () => { coopui.status('Conectado! Esperando o outro mago…'); const cls = save.getClass(); net.send({ t: 'hello', school, basic, lv: save.basicLv(basic), cls, kit: save.kitSlots(cls), nick: save.getNick(), v: 1 }); };
     this.hookNet(net);
   }
 
@@ -1243,6 +1246,7 @@ export class Game {
     if (this.state) this.state.ally = null;
     this.allyHero?.dispose(); this.allyActor?.dispose(); this.allyActor = null; this.allyHero = null;
     this.allyIn = null;
+    this.partnerNick = '';
     this.guestReady = false;
     this.pendingScene = null;
     coopui.partnerHud(null);
@@ -1275,7 +1279,8 @@ export class Game {
           this.guestBasic = { id: (m.basic as string) ?? '', lv: (m.lv as number) ?? 0 };
           this.guestCls = isClass(m.cls) ? m.cls : 'mago';
           this.guestKit = Array.isArray(m.kit) ? (m.kit as number[]) : undefined;
-          this.net.send({ t: 'welcome', school: this.hostSchool });
+          this.partnerNick = save.cleanNick(m.nick);
+          this.net.send({ t: 'welcome', school: this.hostSchool, nick: save.getNick() });
           if (this.mode === 'menu') this.startRun(this.hostSchool);
           break;
         case 'in': {
@@ -1307,6 +1312,7 @@ export class Game {
       case 'full': this.leaveCoop(); coopui.failed('Essa sala já está cheia (2 magos).', () => this.showMenu()); break;
       case 'welcome':
         this.hostSchool = m.school as SchoolId;
+        this.partnerNick = save.cleanNick(m.nick);
         this.mode = 'choice';
         ui.setSchool(this.guestSchool);
         this.showHelp(() => { this.mode = 'menu'; coopui.waitHost('O outro mago está se preparando'); });
@@ -2455,7 +2461,7 @@ export class Game {
     }
     if (s.ally) {
       const a = s.ally;
-      coopui.partnerHud({ name: `${CLASSES[a.cls ?? 'mago'].name} · ${SCHOOLS[a.school].name}`, school: a.school, hp: a.hp, maxHp: a.maxHp, dead: a.dead, revive: (a.reviveT ?? 0) / REVIVE_TIME, floorDiff: a.floor - p.floor, code: this.net?.code ?? '' });
+      coopui.partnerHud({ name: `${this.partnerNick ? `${this.partnerNick} · ` : ''}${CLASSES[a.cls ?? 'mago'].name} · ${SCHOOLS[a.school].name}`, school: a.school, hp: a.hp, maxHp: a.maxHp, dead: a.dead, revive: (a.reviveT ?? 0) / REVIVE_TIME, floorDiff: a.floor - p.floor, code: this.net?.code ?? '' });
       if (p.dead && this.mode === 'play' && (this.isGuest ? this.hostMode === 'play' : true)) ui.centerMsg(`Você caiu\n${p.reviveT ? `Reerguendo ${Math.round((p.reviveT / REVIVE_TIME) * 100)}%` : 'Espere o parceiro chegar perto'}`, '#ffb0bd');
       else if (this.mode === 'play' && this.downMsg && (!this.isGuest || this.hostMode === 'play')) ui.centerMsg('');
       this.downMsg = p.dead;

@@ -1,0 +1,18 @@
+rules_version = '2';
+// Cada jogador só lê e grava o próprio save (saves/{uid}). Nada mais fica aberto.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /saves/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'nick', 'at'])
+        && request.resource.data.data is string
+        && request.resource.data.data.size() < 900000
+        && request.resource.data.nick is string
+        && request.resource.data.nick.size() <= 16;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
