@@ -28,7 +28,29 @@ export function addMenuButton(onOpen: () => void) {
   opts.insertAdjacentHTML('beforebegin', `<button class="nav-btn" id="h-conta"><span><b>Conta e save</b><small id="h-conta-l">${esc(menuLine())}</small></span></button>`);
   $('h-conta').onclick = onOpen;
 }
-cloud.watchCloud(() => { const l = document.getElementById('h-conta-l'); if (l) l.textContent = menuLine(); });
+cloud.watchCloud(s => {
+  const l = document.getElementById('h-conta-l');
+  if (l) l.textContent = menuLine();
+  if (s.firstLogin && (s.status === 'ok' || s.status === 'pending')) nickPrompt();
+});
+
+/** Primeiro login: pede o apelido que o parceiro vai ver no jogo em dupla. */
+function nickPrompt() {
+  if (document.getElementById('nick-modal')) return;
+  const el = document.createElement('div');
+  el.id = 'nick-modal';
+  el.innerHTML = `<div class="panel conta nick-box">
+    <div class="eyebrow">Conta criada</div>
+    <p class="opt-hint">Escolha o apelido que o outro mago vê no jogo em dupla. Dá para trocar depois em Conta e save.</p>
+    <input id="nm-in" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
+    <div class="actions"><button class="btn" id="nm-ok">Salvar apelido</button></div></div>`;
+  document.body.appendChild(el);
+  const inp = el.querySelector('#nm-in') as HTMLInputElement;
+  const ok = () => { cloud.renameNick(inp.value || save.getNick()); el.remove(); const n = document.getElementById('ct-nick') as HTMLInputElement | null; if (n) n.value = save.getNick(); };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') ok(); };
+  (el.querySelector('#nm-ok') as HTMLElement).onclick = ok;
+  setTimeout(() => { inp.focus(); inp.select(); }, 50);
+}
 
 export function open(onBack: () => void) {
   let confirmDel = false;

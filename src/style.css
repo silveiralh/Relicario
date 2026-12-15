@@ -1189,3 +1189,5 @@ body.touch .hotbar .g-relic::after { content: ''; position: absolute; inset: -4p
 .ct-st.ok { color: #9fe3a8; }
 .ct-priv { text-align: left; font-size: 14px; line-height: 1.5; max-width: 480px; }
 .ct-priv p { margin: 0 0 10px; }
+#nick-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); pointer-events: auto; }
+#nick-modal .nick-box { width: min(420px, 92vw); }
