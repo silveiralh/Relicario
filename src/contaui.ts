@@ -53,6 +53,7 @@ function nickPrompt() {
 }
 
 export function open(onBack: () => void) {
+  cloud.preloadCloud();
   let confirmDel = false;
   const draw = () => {
     const st = cloud.cloudState();
