@@ -22,6 +22,7 @@ Jogo de mago em 3D low-poly, com câmera isométrica (45°), que roda no navegad
 
 - **Checkpoints** a cada dois andares e ao fim de cada etapa: escolha 1 de 3 aprimoramentos.
 - **Recorde** salvo no próprio navegador (sem login).
+- **Conta e save** (opcional): entrar com o Google guarda o progresso na nuvem (Firebase, plano gratuito) e junta os saves de aparelhos diferentes. Sem conta, dá para copiar um código do save e colar em outro aparelho. As regras do banco estão em `firestore.rules`.
 - **Jornada salva** no navegador (localStorage): o menu mostra "Continuar" e volta ao ponto onde você parou. Morreu, a jornada salva é apagada.
 - **Escolas de magia** com 3 ataques básicos cada. O primeiro vem liberado; os outros saem com a maestria da escola (abates com ela). Cada ataque sobe de nível com o uso. A escola e o ataque escolhidos ficam lembrados. Troque no menu "Escola e ataques" ou na pausa.
 - **Menu principal** com o mago 3D no centro, vestido com a roupa da escola escolhida.

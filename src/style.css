@@ -1178,3 +1178,14 @@ body.touch .hotbar .g-relic::after { content: ''; position: absolute; inset: -4p
 .stat { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-2); }
 .stat b { color: var(--text); }
 .pause-t .saved { display: inline-flex; vertical-align: middle; color: var(--text-3); margin-left: 6px; }
+/* ---------- conta e save ---------- */
+.conta { max-width: 520px; }
+.conta textarea, .conta input:not([type]) { pointer-events: auto; width: 100%; box-sizing: border-box; padding: 10px 12px; font: 500 14px var(--font-ui); color: var(--text); background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; }
+.conta textarea { font: 500 12px ui-monospace, monospace; resize: vertical; word-break: break-all; }
+.conta .ct-row { align-self: stretch; }
+.conta .ct-who { margin: 0; }
+.ct-st { margin: 0; min-height: 1em; font-size: 13px; color: var(--parch-3); }
+.ct-st.error { color: #ff9a8a; }
+.ct-st.ok { color: #9fe3a8; }
+.ct-priv { text-align: left; font-size: 14px; line-height: 1.5; max-width: 480px; }
+.ct-priv p { margin: 0 0 10px; }

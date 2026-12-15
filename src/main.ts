@@ -23,6 +23,7 @@ window.addEventListener('keydown', first);
 paintSound();
 
 import { initPwa } from './pwa';
+import { initCloud } from './cloud/cloud';
 import { loadModels } from './render/assets';
 import { SHOWCASE_MODELS } from './render/mage';
 import { THEMES } from './progression';
@@ -37,6 +38,8 @@ async function boot() {
   await Promise.all([loadModels((d, t) => ui.loading(d, t), THEMES[0], [...SHOWCASE_MODELS, ...heroModels(getClass())]), new Promise(r => setTimeout(r, 3200))]);
   const game = new Game(document.getElementById('stage')!);
   (window as unknown as { game: Game }).game = game; // depuração
+  // conta: se o save da nuvem trouxer novidade com o menu aberto, redesenha o menu
+  initCloud(() => { if (document.querySelector('.hub-home')) game.showMenu(); });
   ui.loadingReady(() => game.showMenu());
 }
 
