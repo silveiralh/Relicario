@@ -1,3 +1,4 @@
+import { getNick, NICK_MAX, NICK_MIN, setNick } from './nick';
 import { isPassiveRelic, levelsInStage, RELIC_KEYS, RELICS, RelicId, THEMES, themeOf, cycleOf } from './progression';
 import { BASIC_BY_ID, BASICS, basicsOf, SCHOOL_LIST, SCHOOLS, SchoolId, Upgrade, upgradesFor } from './schools';
 import { loadBest, setVolumePref } from './save';
@@ -476,10 +477,22 @@ export function options(onBack: () => void) {
     <div class="opt-sec">Som</div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>
     <p class="opt-hint">A tecla M ou o botão de som no canto liga e desliga tudo.</p>
+    <div class="opt-sec">Jogo em dupla</div>
+    <div class="actions"><input class="room-input nick-input" id="opt-nick" maxlength="${NICK_MAX}" autocomplete="nickname" spellcheck="false" placeholder="Seu nick" /></div>
+    <p class="opt-hint" id="opt-nick-hint">Nome que o outro mago vê em cima do seu herói e no chat.</p>
     <div class="opt-sec">Tela</div>
     <div class="actions"><button class="btn ghost" id="opt-fs">Tela cheia</button></div>
     <div class="actions"><button class="btn" id="opt-back">Voltar</button></div>`, true);
   volumeSliders();
+  const nk = $('opt-nick') as HTMLInputElement;
+  nk.value = getNick();
+  nk.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') nk.blur(); });
+  nk.addEventListener('keyup', e => e.stopPropagation());
+  nk.addEventListener('change', () => {
+    const n = setNick(nk.value);
+    $('opt-nick-hint').textContent = n ? `Salvo: ${n}` : `Use de ${NICK_MIN} a ${NICK_MAX} letras ou números.`;
+    if (n) nk.value = n;
+  });
   $('opt-fs').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.().catch(() => {}); };
   $('opt-back').onclick = onBack;
 }
