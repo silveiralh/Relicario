@@ -5,6 +5,7 @@ import * as save from './save';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = () => $('screen');
+const GOOGLE_G = '<svg class="g-ic" width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.2 5.6c4.2-3.9 7.1-9.6 7.1-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-2.9-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.9-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.2-5.6c-2.2 1.5-5 2.4-8.7 2.4-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.2C6.6 42.6 14.6 48 24 48z"/></svg>';
 const esc = (t: string) => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 
 function show(html: string) {
@@ -39,11 +40,11 @@ function nickPrompt() {
   if (document.getElementById('nick-modal')) return;
   const el = document.createElement('div');
   el.id = 'nick-modal';
-  el.innerHTML = `<div class="panel conta nick-box">
+  el.innerHTML = `<div class="panel sheet conta nick-box">
     <div class="eyebrow">Conta criada</div>
-    <p class="opt-hint">Escolha o apelido que o outro mago vê no jogo em dupla. Dá para trocar depois em Conta e save.</p>
-    <input id="nm-in" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
-    <div class="actions"><button class="btn" id="nm-ok">Salvar apelido</button></div></div>`;
+    <p class="ct-p">Escolha o apelido que o outro mago vê no jogo em dupla. Dá para trocar depois em Conta e save.</p>
+    <input class="ct-in" id="nm-in" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
+    <div class="ct-foot"><span></span><span></span><button class="btn" id="nm-ok">Salvar apelido</button></div></div>`;
   document.body.appendChild(el);
   const inp = el.querySelector('#nm-in') as HTMLInputElement;
   const ok = () => { cloud.renameNick(inp.value || save.getNick()); el.remove(); const n = document.getElementById('ct-nick') as HTMLInputElement | null; if (n) n.value = save.getNick(); };
@@ -59,38 +60,55 @@ export function open(onBack: () => void) {
     const st = cloud.cloudState();
     const inAcc = st.status !== 'off' && st.status !== 'out';
     const acc = !cloud.cloudAvailable() ? '' : inAcc ? `
-      <div class="opt-sec">Conta</div>
-      <p class="ct-who">Conectado como <b>${esc(st.name)}</b></p>
-      <p class="ct-st ${st.status}" id="ct-st">${esc(st.msg)}</p>
-      <div class="actions"><button class="btn ghost" id="ct-out">Sair da conta</button><button class="btn ghost danger" id="ct-del">${confirmDel ? 'Toque de novo para apagar' : 'Apagar conta'}</button></div>
-      <p class="opt-hint">Apagar a conta tira o save da nuvem. O progresso deste aparelho continua aqui.</p>` : `
-      <div class="opt-sec">Conta</div>
-      <p class="opt-hint">Entre com o Google para guardar o progresso na nuvem e continuar em outro celular ou computador. É opcional e grátis.</p>
-      <div class="actions"><button class="btn" id="ct-in"${st.status === 'busy' ? ' disabled' : ''}>Entrar com Google</button></div>
-      ${st.msg ? `<p class="ct-st">${esc(st.msg)}</p>` : ''}`;
+      <section class="ct-sec">
+        <div class="ct-h">Conta</div>
+        <div class="ct-acc">
+          <div class="ct-acc-tx"><b>${esc(st.name)}</b><span class="ct-st ${st.status}" id="ct-st">${esc(st.msg)}</span></div>
+          <button class="ct-link" id="ct-out">Sair</button>
+        </div>
+      </section>` : `
+      <section class="ct-sec">
+        <div class="ct-h">Conta</div>
+        <div class="ct-acc">
+          <div class="ct-acc-tx"><span class="ct-p">Guarde o progresso na nuvem e continue em outro aparelho.</span>${st.msg ? `<span class="ct-st">${esc(st.msg)}</span>` : ''}</div>
+          <button class="btn ct-google" id="ct-in"${st.status === 'busy' ? ' disabled' : ''}>${GOOGLE_G}<span>Entrar com Google</span></button>
+        </div>
+      </section>`;
     show(`<div class="eyebrow">Conta e save</div>
       ${acc}
-      <div class="opt-sec">Apelido no jogo em dupla</div>
-      <div class="ct-row"><input id="ct-nick" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname"></div>
-      <div class="opt-sec">Código do save</div>
-      <p class="opt-hint">Copie o código e cole em outro aparelho para levar o progresso, sem precisar de conta.</p>
-      <div class="actions"><button class="btn ghost" id="ct-exp">Copiar código</button><button class="btn ghost" id="ct-file">Baixar arquivo</button></div>
-      <textarea id="ct-code" rows="3" spellcheck="false" placeholder="Cole aqui um código de save"></textarea>
-      <div class="actions"><button class="btn ghost" id="ct-imp">Carregar código</button><label class="btn ghost" for="ct-up">Abrir arquivo</label><input type="file" id="ct-up" accept=".txt,text/plain" hidden></div>
-      <p class="ct-st" id="ct-msg"></p>
-      <div class="actions"><button class="btn" id="ct-back">Voltar</button><button class="btn ghost" id="ct-priv">Privacidade</button></div>`);
+      <section class="ct-sec">
+        <div class="ct-h">Apelido</div>
+        <input class="ct-in" id="ct-nick" maxlength="${save.NICK_MAX}" placeholder="Como o outro mago te vê na dupla" value="${esc(save.getNick())}" autocomplete="nickname">
+      </section>
+      <section class="ct-sec">
+        <div class="ct-h">Levar o progresso sem conta</div>
+        <div class="ct-row2">
+          <button class="btn ghost ct-sm" id="ct-exp">Copiar código</button>
+          <button class="btn ghost ct-sm" id="ct-file">Baixar arquivo</button>
+        </div>
+        <div class="ct-imp">
+          <input class="ct-in" id="ct-code" spellcheck="false" placeholder="Cole aqui um código de save" autocomplete="off">
+          <button class="btn ghost ct-sm" id="ct-imp">Carregar</button>
+        </div>
+        <div class="ct-foot-row"><label class="ct-link" for="ct-up">Abrir arquivo de save</label><input type="file" id="ct-up" accept=".txt,text/plain" hidden><span class="ct-st" id="ct-msg"></span></div>
+      </section>
+      <div class="ct-foot">
+        ${inAcc ? `<button class="ct-link danger" id="ct-del">${confirmDel ? 'Toque de novo para apagar a conta' : 'Apagar conta'}</button>` : '<span></span>'}
+        <button class="ct-link" id="ct-priv">Privacidade</button>
+        <button class="btn" id="ct-back">Voltar</button>
+      </div>`);
 
     const msg = (t: string) => { $('ct-msg').textContent = t; };
     const nick = $('ct-nick') as HTMLInputElement;
     nick.onchange = () => { cloud.renameNick(nick.value); nick.value = save.getNick(); };
-    nick.onkeydown = e => e.stopPropagation();
-    const code = $('ct-code') as HTMLTextAreaElement;
+    nick.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nick.blur(); };
+    const code = $('ct-code') as HTMLInputElement;
     code.onkeydown = e => e.stopPropagation();
     $('ct-exp').onclick = async () => {
       const c = await save.exportCode();
       code.value = c;
       try { await navigator.clipboard.writeText(c); msg('Código copiado. Cole em outro aparelho em "Carregar código".'); }
-      catch { code.select(); msg('Selecione o código acima e copie.'); }
+      catch { code.select(); msg('Selecione o código no campo e copie.'); }
     };
     $('ct-file').onclick = async () => {
       const a = document.createElement('a');
@@ -102,7 +120,7 @@ export function open(onBack: () => void) {
     };
     const load = async (t: string) => {
       if (!t.trim()) { msg('Cole um código primeiro.'); return; }
-      if (await save.importCode(t)) { msg('Progresso carregado e juntado com o deste aparelho.'); code.value = ''; nick.value = save.getNick(); }
+      if (await save.importCode(t)) { msg('Progresso carregado.'); code.value = ''; nick.value = save.getNick(); }
       else msg('Esse código não é um save do Relicário.');
     };
     $('ct-imp').onclick = () => void load(code.value);
@@ -138,6 +156,6 @@ export function privacy(onBack: () => void) {
       <p>No jogo em dupla, o outro jogador vê só o seu apelido, a classe e a escola.</p>
       <p>Você pode apagar tudo a qualquer momento em Conta e save, no botão "Apagar conta". O save some da nuvem na hora.</p>
     </div>
-    <div class="actions"><button class="btn" id="pv-back">Voltar</button></div>`);
+    <div class="ct-foot"><span></span><span></span><button class="btn" id="pv-back">Voltar</button></div>`);
   $('pv-back').onclick = onBack;
 }
