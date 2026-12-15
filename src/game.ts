@@ -717,7 +717,7 @@ export class Game {
     this.camTarget.set(wx(p.x), heightAt(p.floor, p.x, p.y), wz(p.y));
     const tr = this.state.training;
     ui.trainPanel(tr ? TRAIN_LEVELS.map(l => l.name) : null, tr?.level ?? 0, k => this.setTrainLevel(k), tr ? this.trainStages() : undefined);
-    if (tr) ui.banner('Sala de treinamento', `${this.theme.name}: ligue os bots no painel acima`, 2600);
+    if (tr) ui.banner('Arena de treino', this.theme.name, 2600);
     else ui.banner(this.theme.name, `Etapa ${this.state.stage + 1}`, 2400);
   }
 
@@ -905,7 +905,7 @@ export class Game {
     const fresh = save.addMastery(p.school, p.basic, pts);
     const lv = save.basicLv(p.basic);
     if (lv > p.basicLv) { p.basicLv = lv; ui.banner(`${BASIC_BY_ID[p.basic].name} Nv ${lv + 1}`, 'Ataque básico mais forte', 1800); }
-    for (const id of fresh) ui.banner('Novo ataque liberado', `${BASIC_BY_ID[id].name} · troque na Pausa > Escola`, 2600);
+    for (const id of fresh) ui.banner(`Novo ataque: ${BASIC_BY_ID[id].name}`, '', 2600);
   }
 
   private applyUpgrade(id: string, p: Player = this.state.player, bought = false) {
@@ -1006,7 +1006,6 @@ export class Game {
       this.timeCd = this.timeCooldown();
       this.mode = 'play';
       ui.fx('rewind', 0); ui.centerMsg('');
-      ui.banner('Tempo restaurado', '', 1400);
     }
   }
 
@@ -1456,7 +1455,6 @@ export class Game {
       ui.fx('dying', 0); ui.fx('rewind', 1); ui.centerMsg('Voltando no tempo…', '#bfe6ff');
     } else if (this.lastHostMode === 'rewinding' || this.lastHostMode === 'dying') {
       ui.fx('dying', 0); ui.fx('rewind', 0); ui.centerMsg('');
-      if (this.lastHostMode === 'rewinding') ui.banner('Tempo restaurado', '', 1400);
     }
     this.lastHostMode = this.hostMode;
   }
@@ -1532,12 +1530,12 @@ export class Game {
         case 'stairOpen': sfx.stair(); ui.banner('Escada aberta', '', 1600); break;
         case 'newFloor':
           if (e.boss) { sfx2.boss(); setMood('boss'); ui.banner(this.theme.boss.name, this.theme.boss.title, 3200); this.shake(0.5); }
-          else ui.banner(`Andar ${e.floor + 1}`, getFloor(e.floor).puzzle ? this.puzzleHint(getFloor(e.floor).puzzle!.kind) : '', 2200);
+          else if (getFloor(e.floor).puzzle) ui.banner(this.puzzleHint(getFloor(e.floor).puzzle!.kind), '', 2200);
           break;
         case 'checkpoint': if (mine) this.offerUpgrade('Checkpoint!', () => { this.mode = 'play'; }); break;
         case 'puzzleStep': sfx2.plate(); break;
-        case 'puzzleFail': sfx2.fail(); ui.banner('Errou a sequência', 'Observe as runas de novo', 1500); break;
-        case 'puzzleSolved': sfx2.solved(); ui.banner('Puzzle resolvido!', '', 1500); break;
+        case 'puzzleFail': sfx2.fail(); ui.banner('A sequência se desfaz', '', 1500); break;
+        case 'puzzleSolved': sfx2.solved(); ui.banner('As runas respondem', '', 1500); break;
         case 'targetBroken': this.particles.burst(this.v(e.x, e.y, e.h), 30, [0x9ff6ff, 0xffffff], 6, 0.6); sfx2.plate(); break;
         case 'move': {
           const p = mine ? s.player : s.ally;
@@ -1620,7 +1618,7 @@ export class Game {
           this.spellFx.D({ tex: 'circle_05', p: g, c: 0x8fe8d8, s0: e.on ? 0.5 : 3, s1: e.on ? 3.4 : 0.5, a0: 0.9, a1: 0, life: 0.6 });
           this.spellFx.flash(0x8fe8d8, 12, g.clone().add(V3(0, 1.2, 0)), 0.4, 8);
           sfx2.ghost(e);
-          if (e.enemy && e.on) ui.banner('O chefão virou fantasma!', 'Não dá para ferir: fuja até ele reaparecer', 1800);
+          if (e.enemy && e.on) ui.banner(`${this.bossShort} some no véu`, '', 1800);
           break;
         }
         case 'anchor': {
@@ -1637,7 +1635,7 @@ export class Game {
             this.spellFx.D({ tex: 'circle_05', p: g, c: 0x58c8e8, s0: e.r * 2, s1: 1.2, a0: 0.15, a1: 0.9, life: 0.35 });
             this.spellFx.D({ tex: 'twirl_02', p: g, c: 0x8fe0f0, s0: e.r * 1.4, s1: 1, a0: 0.7, a1: 0, life: 0.45, vr: 9 });
             splash(this.spellFx, g, 1.3);
-          } else ui.banner('O chefão lançou a âncora!', 'Corra contra a corrente e saia de perto antes do golpe', 1900);
+          } else ui.banner(`${this.bossShort} lança a âncora`, '', 1900);
           this.spellFx.flash(0x58c8e8, 14, g.clone().add(up), 0.35, 9);
           sfx2.anchor(e); this.shake(0.15);
           break;
@@ -1648,7 +1646,7 @@ export class Game {
           this.spellFx.burst(g.clone().add(V3(0, 1, 0)), 26, 0xffc060, 'spark_05', 6, 0.5);
           this.spellFx.flash(0xffb450, 14, g.clone().add(V3(0, 1.2, 0)), 0.35, 9);
           sfx2.gear(e);
-          if (e.enemy) ui.banner('O chefão começou a girar!', 'Desvie das faíscas em espiral', 1800);
+          if (e.enemy) ui.banner(`${this.bossShort} começa a girar`, '', 1800);
           break;
         }
         case 'blink':
@@ -1659,8 +1657,8 @@ export class Game {
         case 'shield': if (e.on) sfx2.block(); break;
         case 'relic': this.demoRelic(e, mine); break;
         case 'freeze': sfx2.freeze(); this.shake(0.15); break; // a pedra de gelo é da demo (evento 'relic')
-        case 'bossRewind': ui.banner('O chefão voltou no tempo!', 'A Ampulheta Partida restaurou a vida dele', 2200); sfx.rewind(); break;
-        case 'bossDefeated': ui.banner(`${this.theme.boss.name} caiu!`, 'Pegue a relíquia', 2600); break;
+        case 'bossRewind': ui.banner(`${this.bossShort} volta no tempo`, '', 2200); sfx.rewind(); break;
+        case 'bossDefeated': ui.banner(`${this.bossShort} foi derrotado`, '', 2600); break;
         case 'relicGet': this.onRelic(e.id, e); return;
         case 'revive': ui.banner(mine ? 'De pé de novo!' : 'Parceiro de pé!', '', 1600); sfx2.upgrade(); break;
         case 'death':
@@ -1677,6 +1675,9 @@ export class Game {
       }
     }
   }
+
+  /** Nome curto do chefão para os avisos ("Grul, o Orc Corrompido" vira "Grul"). */
+  private get bossShort() { return this.theme.boss.name.split(',')[0]; }
 
   private puzzleHint(kind: string) {
     return kind === 'plates' ? 'Pise em todas as placas para liberar a escada'
@@ -2428,7 +2429,7 @@ export class Game {
     const boss = s.monsters.find(m => m.boss && m.deadT <= 0);
     let objective = '';
     if (s.training) {
-      objective = s.training.level ? `Bots: ${TRAIN_LEVELS[s.training.level].name}` : 'Bots desligados';
+      objective = s.training.level ? `Bonecos: ${TRAIN_LEVELS[s.training.level].name}` : 'Bonecos desligados';
     } else if (f.isBoss) {
       objective = s.relicDrop ? `<b style="color:${RELICS[s.relicDrop.id].color}">Pegue a ${RELICS[s.relicDrop.id].name}!</b>` : boss ? `Derrote ${this.theme.boss.name}` : '';
     } else {

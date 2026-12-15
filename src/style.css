@@ -1170,3 +1170,11 @@ body.touch .hotbar .g-relic::after { content: ''; position: absolute; inset: -4p
   .wm-jump { min-height: 30px; margin-top: 6px; font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .wm-rel img { animation: none; } .wm-cd { transition: none; } }
+
+/* marcas de nível (losangos) e números do fim com ícone */
+.lv-m { display: inline-flex; gap: 3px; vertical-align: 2px; margin-left: 6px; }
+.lv-m i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--text-3); }
+.lv-m i.nx { background: var(--c, var(--accent)); box-shadow: 0 0 6px var(--c, var(--accent)); }
+.stat { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--text-2); }
+.stat b { color: var(--text); }
+.pause-t .saved { display: inline-flex; vertical-align: middle; color: var(--text-3); margin-left: 6px; }
