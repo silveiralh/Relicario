@@ -1,0 +1,2626 @@
+{
+ "_leia_me": "Cada etapa do jogo é montada por esta lista. Nomes de modelos = arquivos em public/assets (sem .glb). salas: peso de cada tipo de cômodo (fileiras, centro, nave, deposito, arena). fileiras: peças repetidas em linhas alinhadas. centro: peça principal no meio do cômodo, com cantos (enfeites) ao redor. grupos: conjuntos encostados no fundo dos depósitos. decoracao: enfeites junto às bordas do fundo. bordas: paredes do fundo (canto/meia/ponta opcionais). estatuas: personagens posados como estátuas. inimigos.escalas: escala extra por modelo. inimigos.vagas: elenco do mapa por vaga (perto, longe, guerreiro, ladino, investida, saltador, explosivo, pesado, suporte), cada uma com modelo, cor, escala e efeito no herói (lento, veneno, queimar, empurrao), brilho em partes da malha ({cor, em: [\"Visor\", \"Eyes\", \"Cape\"...]}) e olhos brilhando (cor); voador = voa sobre buracos e mergulha; modelos cr_* = criaturas da galeria; vale só neste mapa e por cima de modelos/cores/escalas.",
+ "etapas": [
+  {
+   "nome": "Cripta Esquecida",
+   "subtitulo": "Onde os primeiros magos foram enterrados",
+   "piso": {
+    "modelo": "floor_tile_small",
+    "cor": "#ffffff",
+    "variacoes": [
+     {
+      "modelo": "floor_tile_small_broken_A",
+      "chance": 0.06
+     },
+     {
+      "modelo": "floor_tile_small_broken_B",
+      "chance": 0.06
+     },
+     {
+      "modelo": "floor_tile_small_weeds_A",
+      "chance": 0.04
+     },
+     {
+      "modelo": "floor_tile_small_weeds_B",
+      "chance": 0.04
+     }
+    ],
+    "caminho": null
+   },
+   "base": {
+    "cor": "#b8b0c8"
+   },
+   "escada": {
+    "cor": "#d8d0e8"
+   },
+   "bordas": {
+    "modelos": [
+     "kd246_wall",
+     "kd246_wall",
+     "kd246_wall",
+     "kd249_wall_arched",
+     "kd250_wall_archedwindow_gated",
+     "kd252_wall_archedwindow_open",
+     "kd253_wall_broken",
+     "kd258_wall_cracked",
+     "kd262_wall_doorway_scaffold",
+     "kd270_wall_inset_candles",
+     "kd273_wall_inset_shelves_decoratedA",
+     "kd274_wall_inset_shelves_decoratedB",
+     "kd275_wall_open_scaffold",
+     "kd277_wall_scaffold",
+     "kd278_wall_shelves",
+     "kd281_wall_window_closed_scaffold"
+    ],
+    "cor": "#ffffff",
+    "canto": "kd257_wall_corner_small",
+    "meia": "kd266_wall_half",
+    "ponta": "kd264_wall_endcap"
+   },
+   "colunas": {
+    "modelo": "pillar",
+    "escala": 1,
+    "alto": 4.0
+   },
+   "grupos": [
+    [
+     {
+      "modelo": "barrel_large",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.8
+     },
+     {
+      "modelo": "crates_stacked",
+      "dx": 1,
+      "dy": 0,
+      "escala": 0.85
+     }
+    ],
+    [
+     {
+      "modelo": "chest",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.9
+     },
+     {
+      "modelo": "barrel_large",
+      "dx": 0,
+      "dy": 1,
+      "escala": 0.8
+     }
+    ],
+    [
+     {
+      "modelo": "crates_stacked",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.85
+     },
+     {
+      "modelo": "crates_stacked",
+      "dx": 1,
+      "dy": 1,
+      "escala": 0.85
+     },
+     {
+      "modelo": "barrel_large",
+      "dx": 1,
+      "dy": 0,
+      "escala": 0.8
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "hw_bone_A",
+     "escala": 1,
+     "chance": 0.01
+    },
+    {
+     "modelo": "hw_skull",
+     "escala": 0.6,
+     "chance": 0.008
+    },
+    {
+     "modelo": "kd098_candle",
+     "escala": 1,
+     "chance": 0.01
+    },
+    {
+     "modelo": "kd100_candle_melted",
+     "escala": 1,
+     "chance": 0.008
+    }
+   ],
+   "tocha": "torch_lit",
+   "brilhoDosObjetos": null,
+   "ambiente": {
+    "fog": "#1a1533",
+    "ceu": [
+     "#1b1440",
+     "#07060f"
+    ],
+    "luzCeu": "#b9b4ff",
+    "luzChao": "#2a1d3a",
+    "sol": "#fff1dc",
+    "tochas": "#ff9a3c"
+   },
+   "inimigos": {
+    "cor": "#b0a0d0",
+    "modelos": {
+     "minion": "ka005_Knight",
+     "warrior": "ky096_BlackKnight",
+     "rogue": "ka009_Rogue_Hooded",
+     "mage": "ka006_Mage"
+    },
+    "escalas": {},
+    "cores": {},
+    "brilho": "#14081e",
+    "vagas": {
+     "investida": {
+      "modelo": "ka001_Barbarian",
+      "cor": "#8a78b8",
+      "efeito": "empurrao"
+     },
+     "saltador": {
+      "modelo": "ka009_Rogue_Hooded",
+      "cor": "#c8a8ff",
+      "escala": 0.85,
+      "olhos": "#c070ff"
+     },
+     "explosivo": {
+      "modelo": "skel_minion",
+      "cor": "#b46cff",
+      "escala": 0.8,
+      "efeito": "empurrao"
+     },
+     "pesado": {
+      "modelo": "ka002_Barbarian_Large",
+      "cor": "#5e4a72",
+      "escala": 0.72,
+      "efeito": "empurrao",
+      "olhos": "#c070ff"
+     },
+     "suporte": {
+      "modelo": "ky161_Cleric",
+      "cor": "#b0a0d0"
+     },
+     "perto": {
+      "brilho": {
+       "cor": "#a060ff",
+       "em": [
+        "Visor"
+       ]
+      }
+     },
+     "voador": {
+      "modelo": "cr_bat",
+      "cor": "#a088d8",
+      "brilho": {
+       "cor": "#4a2a8a",
+       "em": [
+        "Bat"
+       ]
+      }
+     }
+    }
+   },
+   "chefao": {
+    "nome": "Grul, o Orc Corrompido",
+    "titulo": "Guardião da Coroa de Ossos",
+    "modelo": "qm004_Orc",
+    "cor": "#5e4a72",
+    "escala": 1.9,
+    "reliquia": "escudo"
+   },
+   "salas": {
+    "fileiras": 0.3,
+    "centro": 0.25,
+    "nave": 0.25,
+    "deposito": 0.2
+   },
+   "fileiras": [
+    {
+     "modelo": "kh032_coffin",
+     "w": 1,
+     "h": 2,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.32
+    },
+    {
+     "modelo": "kh033_coffin_decorated",
+     "w": 1,
+     "h": 2,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 0.9
+    }
+   ],
+   "fileirasEspaco": 1,
+   "centro": [
+    {
+     "modelo": "kh033_coffin_decorated",
+     "w": 1,
+     "h": 2,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 0.9
+    },
+    {
+     "modelo": "kh082_shrine_candles",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.79
+    },
+    {
+     "modelo": "kh069_plaque_candles",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.13
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "kd099_candle_lit",
+     "escala": 1.0
+    },
+    {
+     "modelo": "kd103_candle_triple",
+     "escala": 1.0
+    }
+   ]
+  },
+  {
+   "nome": "Cemitério Assombrado",
+   "subtitulo": "A névoa esconde quem não descansa",
+   "piso": {
+    "modelo": "hw_floor_dirt",
+    "cor": "#d8e0c8",
+    "variacoes": [
+     {
+      "modelo": "hw_floor_dirt_small",
+      "chance": 0.12
+     }
+    ],
+    "caminho": {
+     "modelo": "hw_path_A",
+     "cor": "#ffffff"
+    }
+   },
+   "base": {
+    "cor": "#7d7a6a"
+   },
+   "escada": {
+    "cor": "#9a9480"
+   },
+   "bordas": {
+    "modelos": [
+     "kh035_fence",
+     "kh035_fence",
+     "kh036_fence_broken",
+     "kh040_fence_seperate",
+     "kh041_fence_seperate_broken",
+     "kh037_fence_gate"
+    ],
+    "cor": "#ffffff",
+    "canto": "kh038_fence_pillar",
+    "meia": null,
+    "ponta": "kh039_fence_pillar_broken"
+   },
+   "colunas": {
+    "modelo": "kh066_pillar",
+    "escala": 1,
+    "alto": 4.4
+   },
+   "grupos": [
+    [
+     {
+      "modelo": "kh045_grave_A",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.0
+     },
+     {
+      "modelo": "kh047_grave_B",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.0
+     },
+     {
+      "modelo": "kh046_grave_A_destroyed",
+      "dx": 2,
+      "dy": 0,
+      "escala": 1.0
+     }
+    ],
+    [
+     {
+      "modelo": "ng046_gravestone_cross",
+      "dx": 0,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng050_gravestone_round",
+      "dx": 1,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng045_gravestone_cross_large",
+      "dx": 0,
+      "dy": 1,
+      "escala": 2
+     },
+     {
+      "modelo": "ng051_gravestone_wide",
+      "dx": 1,
+      "dy": 1,
+      "escala": 2
+     }
+    ],
+    [
+     {
+      "modelo": "kh050_gravestone",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.0
+     },
+     {
+      "modelo": "ng043_gravestone_bevel",
+      "dx": 1,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng048_gravestone_decorative",
+      "dx": 2,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng049_gravestone_roof",
+      "dx": 3,
+      "dy": 0,
+      "escala": 2
+     }
+    ],
+    [
+     {
+      "modelo": "ng061_iron_fence",
+      "dx": 0,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng061_iron_fence",
+      "dx": 1,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng060_iron_fence_damaged",
+      "dx": 2,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng044_gravestone_broken",
+      "dx": 1,
+      "dy": 1,
+      "escala": 2
+     }
+    ],
+    [
+     {
+      "modelo": "ng087_stone_wall",
+      "dx": 0,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng086_stone_wall_damaged",
+      "dx": 1,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng084_stone_wall_column",
+      "dx": 2,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng085_stone_wall_curve",
+      "dx": 3,
+      "dy": 0,
+      "escala": 2
+     }
+    ],
+    [
+     {
+      "modelo": "ng001_altar_stone",
+      "dx": 0,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng068_pillar_obelisk",
+      "dx": 1,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng069_pillar_small",
+      "dx": -1,
+      "dy": 0,
+      "escala": 2
+     }
+    ],
+    [
+     {
+      "modelo": "ng070_pillar_square",
+      "dx": 0,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng055_iron_fence_border_column",
+      "dx": 1,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng058_iron_fence_border",
+      "dx": 2,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng057_iron_fence_border_gate",
+      "dx": 3,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "ng056_iron_fence_border_curve",
+      "dx": 4,
+      "dy": 0,
+      "escala": 2
+     }
+    ],
+    [
+     {
+      "modelo": "ng059_iron_fence_curve",
+      "dx": 0,
+      "dy": 0,
+      "escala": 2
+     },
+     {
+      "modelo": "kr116_Stone_Chunks_Large",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.3
+     },
+     {
+      "modelo": "kr117_Stone_Chunks_Small",
+      "dx": 0,
+      "dy": 1,
+      "escala": 1.3
+     }
+    ],
+    [
+     {
+      "modelo": "kh045_grave_A",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.0
+     },
+     {
+      "modelo": "kh045_grave_A",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.0
+     },
+     {
+      "modelo": "kh047_grave_B",
+      "dx": 0,
+      "dy": 1,
+      "escala": 1.0
+     },
+     {
+      "modelo": "ng050_gravestone_round",
+      "dx": 1,
+      "dy": 1,
+      "escala": 2
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "qn023_Flower_1_Clump",
+     "escala": 1.6,
+     "chance": 0.012
+    },
+    {
+     "modelo": "qn025_Flower_2_Clump",
+     "escala": 1.6,
+     "chance": 0.012
+    },
+    {
+     "modelo": "qn027_Flower_4_Clump",
+     "escala": 1.6,
+     "chance": 0.01
+    },
+    {
+     "modelo": "nl145_stones",
+     "escala": 2,
+     "chance": 0.01
+    },
+    {
+     "modelo": "kh086_skull",
+     "escala": 0.6,
+     "chance": 0.006
+    },
+    {
+     "modelo": "kx073_rock_single_E",
+     "escala": 3,
+     "chance": 0.01
+    }
+   ],
+   "tocha": "kb062_streetlight_old_single",
+   "brilhoDosObjetos": null,
+   "ambiente": {
+    "fog": "#16241f",
+    "ceu": [
+     "#14302a",
+     "#05090a"
+    ],
+    "luzCeu": "#a8ffd8",
+    "luzChao": "#1d2a20",
+    "sol": "#d8ffe8",
+    "tochas": "#ff8a2a"
+   },
+   "inimigos": {
+    "cor": null,
+    "modelos": {
+     "minion": "skel_minion",
+     "warrior": "skel_warrior",
+     "rogue": "skel_rogue",
+     "mage": "skel_mage"
+    },
+    "escalas": {},
+    "cores": {},
+    "brilho": null,
+    "vagas": {
+     "investida": {
+      "modelo": "skel_rogue",
+      "cor": "#e8e4d0",
+      "escala": 1.1,
+      "efeito": "empurrao",
+      "brilho": {
+       "cor": "#ff5040",
+       "em": [
+        "Eyes"
+       ]
+      }
+     },
+     "saltador": {
+      "modelo": "cr_skull",
+      "cor": "#f0ecd8",
+      "escala": 1.0
+     },
+     "explosivo": {
+      "modelo": "skel_minion",
+      "cor": "#ff9a40",
+      "escala": 0.7,
+      "efeito": "queimar"
+     },
+     "pesado": {
+      "modelo": "ke021_Skeleton_Golem",
+      "cor": "#d8d4c0",
+      "escala": 0.6,
+      "efeito": "empurrao"
+     },
+     "suporte": {
+      "modelo": "skel_mage",
+      "cor": "#9fe8ff",
+      "escala": 1.05
+     },
+     "perto": {
+      "brilho": {
+       "cor": "#7fe8ff",
+       "em": [
+        "Eyes"
+       ]
+      }
+     },
+     "voador": {
+      "modelo": "cr_bat",
+      "cor": "#e8e4d0"
+     }
+    }
+   },
+   "chefao": {
+    "nome": "Colosso de Ossos",
+    "titulo": "Senhor dos Passos Sombrios",
+    "modelo": "ke021_Skeleton_Golem",
+    "cor": "#e8e4d0",
+    "escala": 1.15,
+    "reliquia": "passo"
+   },
+   "salas": {
+    "fileiras": 0.5,
+    "centro": 0.3,
+    "arena": 0.2
+   },
+   "fileiras": [
+    {
+     "modelo": "kh045_grave_A",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 2.13
+    },
+    {
+     "modelo": "kh050_gravestone",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.6
+    },
+    {
+     "modelo": "ng046_gravestone_cross",
+     "w": 1,
+     "h": 1,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 1.82
+    },
+    {
+     "modelo": "kh047_grave_B",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 2.2
+    },
+    {
+     "modelo": "ng050_gravestone_round",
+     "w": 1,
+     "h": 1,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 1.14
+    }
+   ],
+   "fileirasEspaco": 1,
+   "centro": [
+    {
+     "modelo": "kh034_crypt",
+     "w": 3,
+     "h": 4,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 8.0
+    },
+    {
+     "modelo": "kh082_shrine_candles",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.79
+    },
+    {
+     "modelo": "nv018_fountain_corner",
+     "w": 1,
+     "h": 1,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 0.56
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "kh008_candle",
+     "escala": 1.0
+    },
+    {
+     "modelo": "kh087_skull_candle",
+     "escala": 0.8
+    },
+    {
+     "modelo": "kh011_candle_triple",
+     "escala": 1.0
+    }
+   ],
+   "tochaEscala": 3,
+   "estatuas": {
+    "modelos": [
+     "ka005_Knight",
+     "ka001_Barbarian",
+     "ka003_Druid"
+    ],
+    "cor": "#a8aca4"
+   }
+  },
+  {
+   "nome": "Bosque do Luar",
+   "subtitulo": "As árvores ouvem cada passo",
+   "base": {
+    "cor": "#3a4658"
+   },
+   "escada": {
+    "cor": "#6a7890"
+   },
+   "chefao": {
+    "nome": "Senhor das Folhas",
+    "titulo": "Guardião da Semente do Luar",
+    "modelo": "ky172_PlantWarrior",
+    "cor": "#3f7a48",
+    "escala": 2.3,
+    "reliquia": "raizes"
+   },
+   "piso": {
+    "modelo": "nn129_ground_grass",
+    "cor": "#c4d4ff",
+    "variacoes": [
+     {
+      "modelo": "nn138_ground_pathRocks",
+      "chance": 0.04
+     }
+    ],
+    "caminho": null
+   },
+   "bordas": {
+    "modelos": [
+     "kf014_Bush_3_A_Color1",
+     "kf014_Bush_3_A_Color1",
+     "kf014_Bush_3_A_Color1",
+     "kf193_Tree_Bare_1_A_Color1"
+    ],
+    "cor": "#9ab0d8",
+    "escala": 2,
+    "canto": "kf125_Rock_3_A_Color1",
+    "meia": null,
+    "ponta": null
+   },
+   "colunas": {
+    "modelo": "kf196_Tree_Bare_2_A_Color1",
+    "escala": 1.2,
+    "alto": 4.18
+   },
+   "salas": {
+    "fileiras": 0.35,
+    "centro": 0.3,
+    "nave": 0.15,
+    "arena": 0.2
+   },
+   "fileiras": [
+    {
+     "modelo": "nn307_tree_pineTallA",
+     "w": 1,
+     "h": 1,
+     "escala": 3.5,
+     "cx": 0.05,
+     "cz": 0.02,
+     "altura": 0.18,
+     "alto": 5.18
+    },
+    {
+     "modelo": "nn309_tree_pineTallB",
+     "w": 1,
+     "h": 1,
+     "escala": 3.5,
+     "cx": 0.05,
+     "cz": 0.02,
+     "altura": 0.18,
+     "alto": 6.58
+    },
+    {
+     "modelo": "kf178_Tree_4_A_Color1",
+     "w": 1,
+     "h": 1,
+     "escala": 1,
+     "cx": 0.05,
+     "cz": -0.02,
+     "altura": 0.34,
+     "alto": 4.93
+    }
+   ],
+   "fileirasEspaco": 1,
+   "centro": [
+    {
+     "modelo": "nv021_fountain_round_detail",
+     "w": 2,
+     "h": 2,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 0.96
+    },
+    {
+     "modelo": "nv021_fountain_round_detail",
+     "w": 2,
+     "h": 2,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 0.96
+    },
+    {
+     "modelo": "nn227_statue_ring",
+     "w": 1,
+     "h": 1,
+     "escala": 3,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.15,
+     "alto": 2.25
+    },
+    {
+     "modelo": "nn226_statue_obelisk",
+     "w": 1,
+     "h": 1,
+     "escala": 3,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.15,
+     "alto": 2.49
+    },
+    {
+     "modelo": "nn225_statue_head",
+     "w": 1,
+     "h": 1,
+     "escala": 3,
+     "cx": 0.0,
+     "cz": -0.11,
+     "altura": 0.15,
+     "alto": 2.85
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "nn166_mushroom_redGroup",
+     "escala": 3
+    },
+    {
+     "modelo": "nn169_mushroom_tanGroup",
+     "escala": 3
+    },
+    {
+     "modelo": "kf100_Rock_1_A_Color1",
+     "escala": 1.5
+    },
+    {
+     "modelo": "nn259_stump_oldTall",
+     "escala": 3
+    }
+   ],
+   "grupos": [
+    [
+     {
+      "modelo": "nn161_log",
+      "dx": 0,
+      "dy": 0,
+      "escala": 3
+     },
+     {
+      "modelo": "nn258_stump_old",
+      "dx": 1,
+      "dy": 0,
+      "escala": 3
+     }
+    ],
+    [
+     {
+      "modelo": "kf125_Rock_3_A_Color1",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.6
+     },
+     {
+      "modelo": "ky109_Mushroom",
+      "dx": 1,
+      "dy": 0,
+      "escala": 2
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "kf014_Bush_3_A_Color1",
+     "escala": 1.2,
+     "chance": 0.012
+    },
+    {
+     "modelo": "nn161_log",
+     "escala": 3,
+     "chance": 0.008
+    },
+    {
+     "modelo": "nn258_stump_old",
+     "escala": 3,
+     "chance": 0.008
+    },
+    {
+     "modelo": "ky109_Mushroom",
+     "escala": 2,
+     "chance": 0.01
+    },
+    {
+     "modelo": "qn021_DeadTree_9",
+     "escala": 1,
+     "chance": 0.006
+    },
+    {
+     "modelo": "kf008_Bush_2_A_Color1",
+     "escala": 1.6,
+     "chance": 0.01
+    }
+   ],
+   "tocha": "torch_lit",
+   "brilhoDosObjetos": null,
+   "ambiente": {
+    "fog": "#101c36",
+    "ceu": [
+     "#1c3060",
+     "#04070f"
+    ],
+    "luzCeu": "#9ab8f0",
+    "luzChao": "#24304c",
+    "sol": "#a8c4ff",
+    "tochas": "#7ab0ff",
+    "forcaSol": 1.9,
+    "forcaCeu": 1.35,
+    "brilho": 0.45,
+    "neblina": [
+     40,
+     88
+    ]
+   },
+   "inimigos": {
+    "cor": null,
+    "modelos": {
+     "minion": "ky172_PlantWarrior",
+     "warrior": "ky156_OrcBrute",
+     "rogue": "ky007_OrcRaider",
+     "mage": "ka003_Druid"
+    },
+    "escalas": {
+     "ky156_OrcBrute": 0.85,
+     "ky007_OrcRaider": 1.3
+    },
+    "cores": {
+     "ky172_PlantWarrior": "#a8e0a0",
+     "ky156_OrcBrute": "#7fbf6a",
+     "ky007_OrcRaider": "#8fcf7a",
+     "ka003_Druid": "#7fd08a"
+    },
+    "brilho": null,
+    "vagas": {
+     "longe": {
+      "efeito": "veneno"
+     },
+     "investida": {
+      "modelo": "cr_deer",
+      "cor": "#ffffff"
+     },
+     "saltador": {
+      "modelo": "ky172_PlantWarrior",
+      "cor": "#c0f0a0",
+      "escala": 0.8
+     },
+     "explosivo": {
+      "modelo": "cr_mushroom",
+      "cor": "#ffffff",
+      "escala": 1.0,
+      "efeito": "veneno"
+     },
+     "pesado": {
+      "modelo": "cr_tree",
+      "cor": "#ffffff",
+      "escala": 0.85
+     },
+     "suporte": {
+      "modelo": "ky161_Cleric",
+      "cor": "#9fe08a"
+     },
+     "voador": {
+      "modelo": "cr_bee",
+      "cor": "#ffffff",
+      "efeito": "veneno"
+     }
+    }
+   },
+   "tochaEscala": 1.4
+  },
+  {
+   "nome": "Forja Vulcânica",
+   "subtitulo": "O chão arde sob os seus pés",
+   "piso": {
+    "modelo": "kd120_floor_dirt_large",
+    "cor": "#b07060",
+    "variacoes": [
+     {
+      "modelo": "kd121_floor_dirt_large_rocky",
+      "chance": 0.22
+     },
+     {
+      "modelo": "kd139_floor_tile_grate",
+      "chance": 0.06
+     },
+     {
+      "modelo": "kd134_floor_tile_big_grate",
+      "chance": 0.04
+     }
+    ],
+    "caminho": null
+   },
+   "base": {
+    "cor": "#4a2a22"
+   },
+   "escada": {
+    "cor": "#9a6a55"
+   },
+   "bordas": {
+    "modelos": [
+     "kx047_wall_straight",
+     "kx047_wall_straight",
+     "kx048_wall_straight_gate"
+    ],
+    "escala": 2,
+    "cor": "#8a6a5a",
+    "canto": null,
+    "meia": null,
+    "ponta": null
+   },
+   "colunas": {
+    "modelo": "pillar",
+    "escala": 0.9,
+    "alto": 3.6
+   },
+   "grupos": [
+    [
+     {
+      "modelo": "barrel_large",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.8
+     },
+     {
+      "modelo": "barrel_large",
+      "dx": 1,
+      "dy": 0,
+      "escala": 0.8
+     }
+    ],
+    [
+     {
+      "modelo": "rubble_large",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.3
+     }
+    ],
+    [
+     {
+      "modelo": "column",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.4
+     },
+     {
+      "modelo": "barrel_large",
+      "dx": 1,
+      "dy": 0,
+      "escala": 0.8
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "rubble_half",
+     "escala": 0.8,
+     "chance": 0.008
+    }
+   ],
+   "tocha": "torch_lit",
+   "brilhoDosObjetos": "#ff4a10",
+   "ambiente": {
+    "fog": "#2a0d08",
+    "ceu": [
+     "#3a1208",
+     "#0a0302"
+    ],
+    "luzCeu": "#ffb08a",
+    "luzChao": "#3a1006",
+    "sol": "#ffc8a0",
+    "tochas": "#ff5a1a",
+    "lava": "#ff5a14",
+    "aguaAltura": -1.5
+   },
+   "inimigos": {
+    "cor": "#ff7a60",
+    "modelos": {
+     "minion": "ky087_Tiefling",
+     "warrior": "ky166_Monstrosity",
+     "rogue": "ky048_Werewolf_Wolf",
+     "mage": "ky114_Witch"
+    },
+    "escalas": {
+     "ky166_Monstrosity": 0.55
+    },
+    "cores": {},
+    "brilho": "#3a0800",
+    "vagas": {
+     "longe": {
+      "efeito": "queimar"
+     },
+     "investida": {
+      "modelo": "ky156_OrcBrute",
+      "cor": "#ff7a60",
+      "escala": 0.85,
+      "efeito": "empurrao"
+     },
+     "saltador": {
+      "modelo": "cr_demon",
+      "cor": "#ffffff",
+      "escala": 1.0,
+      "efeito": "queimar"
+     },
+     "explosivo": {
+      "modelo": "skel_minion",
+      "cor": "#ff5a14",
+      "escala": 0.75,
+      "efeito": "queimar"
+     },
+     "pesado": {
+      "modelo": "ka002_Barbarian_Large",
+      "cor": "#ff6a40",
+      "escala": 0.72,
+      "efeito": "empurrao",
+      "olhos": "#ffb020"
+     },
+     "suporte": {
+      "modelo": "ky161_Cleric",
+      "cor": "#ff9a70"
+     },
+     "voador": {
+      "modelo": "cr_ydragon",
+      "cor": "#ffb090",
+      "efeito": "queimar"
+     }
+    }
+   },
+   "chefao": {
+    "nome": "Demônio da Forja",
+    "titulo": "Dono do Coração de Brasa",
+    "modelo": "qm003_Demon",
+    "cor": "#ff8a6a",
+    "escala": 1.45,
+    "reliquia": "brasa"
+   },
+   "salas": {
+    "deposito": 0.3,
+    "fileiras": 0.25,
+    "centro": 0.25,
+    "arena": 0.2
+   },
+   "fileiras": [
+    {
+     "modelo": "barrel_large",
+     "w": 1,
+     "h": 1,
+     "escala": 0.9,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.8
+    },
+    {
+     "modelo": "crates_stacked",
+     "w": 1,
+     "h": 1,
+     "escala": 0.9,
+     "cx": -0.04,
+     "cz": -0.03,
+     "altura": 0.0,
+     "alto": 1.93
+    }
+   ],
+   "fileirasEspaco": 0,
+   "centro": [
+    {
+     "modelo": "ks055_terrain_mining",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 1.0,
+     "alto": 1.07
+    },
+    {
+     "modelo": "rubble_large",
+     "w": 4,
+     "h": 2,
+     "escala": 1.0,
+     "cx": -0.01,
+     "cz": 0.01,
+     "altura": 0.0,
+     "alto": 3.5
+    },
+    {
+     "modelo": "kd171_rocks_decorated",
+     "w": 1,
+     "h": 1,
+     "escala": 0.8,
+     "cx": 0.11,
+     "cz": -0.02,
+     "altura": 0.0,
+     "alto": 1.94
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "rubble_half",
+     "escala": 1.0
+    }
+   ]
+  },
+  {
+   "nome": "Abismo Glacial",
+   "subtitulo": "Cada passo ecoa no gelo eterno",
+   "piso": {
+    "modelo": "no066_snow_tile",
+    "cor": "#8298b4",
+    "variacoes": [
+     {
+      "modelo": "no029_snow_tile_bump",
+      "chance": 0.06
+     }
+    ],
+    "caminho": null
+   },
+   "base": {
+    "cor": "#6a8ab0"
+   },
+   "escada": {
+    "cor": "#d8f0ff"
+   },
+   "bordas": {
+    "modelos": [
+     "wall",
+     "wall_arched"
+    ],
+    "cor": "#cfe6ff"
+   },
+   "colunas": {
+    "modelo": "pillar",
+    "escala": 0.9,
+    "alto": 3.6
+   },
+   "grupos": [
+    [
+     {
+      "modelo": "crates_stacked",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.85
+     },
+     {
+      "modelo": "crates_stacked",
+      "dx": 1,
+      "dy": 0,
+      "escala": 0.85
+     }
+    ],
+    [
+     {
+      "modelo": "column",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.4
+     },
+     {
+      "modelo": "column",
+      "dx": 1,
+      "dy": 1,
+      "escala": 1.4
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "nf069_snow_pile",
+     "escala": 2,
+     "chance": 0.012
+    },
+    {
+     "modelo": "no026_snow_detail_rocks",
+     "escala": 3,
+     "chance": 0.005
+    }
+   ],
+   "tocha": "torch_lit",
+   "brilhoDosObjetos": "#6ad0ff",
+   "ambiente": {
+    "fog": "#0d1d33",
+    "ceu": [
+     "#123a5a",
+     "#040a14"
+    ],
+    "luzCeu": "#a8c4e0",
+    "luzChao": "#1a2a4a",
+    "sol": "#c8dcf0",
+    "tochas": "#6ad0ff",
+    "forcaSol": 1.3,
+    "forcaCeu": 0.7,
+    "brilho": 0.18
+   },
+   "inimigos": {
+    "cor": "#8fc4ff",
+    "modelos": {
+     "minion": "ky069_Ninja",
+     "warrior": "ky129_FrostGolem",
+     "rogue": "ky047_Werewolf_Man",
+     "mage": "ky103_Vampire"
+    },
+    "escalas": {
+     "ky129_FrostGolem": 0.6
+    },
+    "cores": {},
+    "brilho": "#06183a",
+    "vagas": {
+     "longe": {
+      "efeito": "lento"
+     },
+     "investida": {
+      "modelo": "ky048_Werewolf_Wolf",
+      "cor": "#9fc8ff",
+      "efeito": "empurrao"
+     },
+     "saltador": {
+      "modelo": "ky069_Ninja",
+      "cor": "#b8dcff",
+      "escala": 0.85,
+      "efeito": "lento"
+     },
+     "explosivo": {
+      "modelo": "skel_minion",
+      "cor": "#8fe4ff",
+      "escala": 0.75,
+      "efeito": "lento",
+      "brilho": {
+       "cor": "#8fe4ff",
+       "em": [
+        "Eyes"
+       ]
+      }
+     },
+     "pesado": {
+      "modelo": "cr_yeti",
+      "cor": "#ffffff",
+      "escala": 0.85
+     },
+     "suporte": {
+      "modelo": "ke020_Necromancer",
+      "cor": "#a8d4ff",
+      "escala": 0.9
+     },
+     "voador": {
+      "modelo": "cr_bat",
+      "cor": "#9fc8ff",
+      "efeito": "lento"
+     }
+    }
+   },
+   "chefao": {
+    "nome": "Necromante do Inverno",
+    "titulo": "Coração do Inverno Eterno",
+    "modelo": "ke020_Necromancer",
+    "cor": "#a8d4ff",
+    "escala": 2.6,
+    "reliquia": "gelo"
+   },
+   "salas": {
+    "fileiras": 0.35,
+    "centro": 0.3,
+    "arena": 0.2,
+    "nave": 0.15
+   },
+   "fileiras": [
+    {
+     "modelo": "nl150_tree_pine_snow",
+     "w": 1,
+     "h": 1,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 4
+    },
+    {
+     "modelo": "nl152_tree_snow",
+     "w": 1,
+     "h": 1,
+     "escala": 2,
+     "cx": 0.01,
+     "cz": 0.01,
+     "altura": 0,
+     "alto": 3.86
+    },
+    {
+     "modelo": "nl149_tree_pine_snow_small",
+     "w": 1,
+     "h": 1,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 2.8
+    }
+   ],
+   "fileirasEspaco": 1,
+   "centro": [
+    {
+     "modelo": "no021_snow_detail_crystal_large",
+     "w": 1,
+     "h": 1,
+     "escala": 4,
+     "cx": 0.06,
+     "cz": 0.04,
+     "altura": 0,
+     "alto": 2.2
+    },
+    {
+     "modelo": "no025_snow_detail_rocks_large",
+     "w": 1,
+     "h": 1,
+     "escala": 4,
+     "cx": 0.06,
+     "cz": 0.04,
+     "altura": 0,
+     "alto": 1.64
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "no022_snow_detail_crystal",
+     "escala": 3
+    },
+    {
+     "modelo": "no028_snow_detail_tree",
+     "escala": 3
+    }
+   ]
+  },
+  {
+   "nome": "Cidadela Astral",
+   "subtitulo": "O tempo se curva no topo do mundo",
+   "piso": {
+    "modelo": "kd141_floor_tile_large",
+    "cor": "#e4dcff",
+    "variacoes": [
+     {
+      "modelo": "floor_tile_small_decorated",
+      "chance": 0.1
+     }
+    ],
+    "caminho": null
+   },
+   "base": {
+    "cor": "#5a4a8a"
+   },
+   "escada": {
+    "cor": "#e8dcff"
+   },
+   "bordas": {
+    "modelos": [
+     "wall_arched",
+     "wall"
+    ],
+    "cor": "#c8b8ff"
+   },
+   "colunas": {
+    "modelo": "pillar_decorated",
+    "escala": 0.8,
+    "alto": 3.2
+   },
+   "grupos": [
+    [
+     {
+      "modelo": "chest_gold",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.9
+     },
+     {
+      "modelo": "column",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.4
+     }
+    ],
+    [
+     {
+      "modelo": "banner_patternA_blue",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.8
+     },
+     {
+      "modelo": "banner_patternA_blue",
+      "dx": 1,
+      "dy": 0,
+      "escala": 0.8
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "kd099_candle_lit",
+     "escala": 1,
+     "chance": 0.006
+    }
+   ],
+   "tocha": "torch_lit",
+   "brilhoDosObjetos": "#b07bff",
+   "ambiente": {
+    "fog": "#1a0f33",
+    "ceu": [
+     "#2a1660",
+     "#06040f"
+    ],
+    "luzCeu": "#d8c8ff",
+    "luzChao": "#2a1a4a",
+    "sol": "#fff0d8",
+    "tochas": "#c58bff"
+   },
+   "inimigos": {
+    "cor": "#b89cff",
+    "modelos": {
+     "minion": "ky179_4GTN",
+     "warrior": "ky012_Paladin",
+     "rogue": "ky186_AvianSwordsman",
+     "mage": "ky143_MagicalGirl"
+    },
+    "escalas": {
+     "ky179_4GTN": 0.55
+    },
+    "cores": {},
+    "brilho": "#2a1070",
+    "vagas": {
+     "investida": {
+      "modelo": "cr_alien_tall",
+      "cor": "#ffffff",
+      "escala": 1.0
+     },
+     "saltador": {
+      "modelo": "cr_alien",
+      "cor": "#ffffff",
+      "escala": 1.0
+     },
+     "explosivo": {
+      "modelo": "ky180_4GTN_Forgotten",
+      "cor": "#ff80ff",
+      "escala": 0.4,
+      "efeito": "empurrao"
+     },
+     "pesado": {
+      "modelo": "ka002_Barbarian_Large",
+      "cor": "#8a6aff",
+      "escala": 0.72,
+      "efeito": "empurrao"
+     },
+     "suporte": {
+      "modelo": "ky161_Cleric",
+      "cor": "#d0b8ff"
+     },
+     "voador": {
+      "modelo": "cr_ydragon",
+      "cor": "#c8a8ff"
+     }
+    }
+   },
+   "chefao": {
+    "nome": "Guardião do Tempo",
+    "titulo": "Mestre da Ampulheta",
+    "modelo": "ky139_Lorekeeper",
+    "cor": "#ffffff",
+    "escala": 1.8,
+    "reliquia": "ampulheta"
+   },
+   "salas": {
+    "fileiras": 0.35,
+    "centro": 0.3,
+    "nave": 0.25,
+    "arena": 0.1
+   },
+   "fileiras": [
+    {
+     "modelo": "kd079_bookcase_double_decoratedA",
+     "w": 2,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.01,
+     "altura": 0.0,
+     "alto": 3.0
+    },
+    {
+     "modelo": "kd078_bookcase_double",
+     "w": 2,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 3.0
+    }
+   ],
+   "fileirasEspaco": 0,
+   "centro": [
+    {
+     "modelo": "nv023_fountain_square_detail",
+     "w": 2,
+     "h": 2,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 0.96
+    },
+    {
+     "modelo": "nv023_fountain_square_detail",
+     "w": 2,
+     "h": 2,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 0.96
+    },
+    {
+     "modelo": "kd227_table_round_large",
+     "w": 2,
+     "h": 2,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.0
+    },
+    {
+     "modelo": "kd228_table_round_medium",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.0
+    },
+    {
+     "modelo": "chest_gold",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.03,
+     "altura": 0.0,
+     "alto": 1.3
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "kd099_candle_lit",
+     "escala": 1.0
+    },
+    {
+     "modelo": "kd103_candle_triple",
+     "escala": 1.0
+    }
+   ],
+   "estatuas": {
+    "modelos": [
+     "ka006_Mage"
+    ],
+    "cor": "#ffe9a0"
+   }
+  },
+  {
+   "nome": "Porto Naufragado",
+   "subtitulo": "A maré devolve o que afundou",
+   "oculta": true,
+   "base": {
+    "cor": "#4a5a60"
+   },
+   "escada": {
+    "cor": "#b89a70"
+   },
+   "chefao": {
+    "nome": "Capitão Saqueador",
+    "titulo": "Senhor dos Canhões Afundados",
+    "modelo": "ky183_Hoarder",
+    "cor": "#9fe0d0",
+    "escala": 2.4,
+    "reliquia": "ancora"
+   },
+   "piso": {
+    "modelo": "kd150_floor_wood_large",
+    "cor": "#c8d8e0",
+    "variacoes": [
+     {
+      "modelo": "kd151_floor_wood_large_dark",
+      "chance": 0.12
+     }
+    ],
+    "caminho": null
+   },
+   "bordas": {
+    "modelos": [
+     "nr055_structure_fence",
+     "nr055_structure_fence",
+     "nr054_structure_fence_sides"
+    ],
+    "cor": "#c0d0d8",
+    "escala": 1.6,
+    "canto": "nr001_barrel",
+    "meia": null,
+    "ponta": null
+   },
+   "colunas": {
+    "modelo": "nr033_palm_straight",
+    "escala": 1.1,
+    "alto": 4.6
+   },
+   "salas": {
+    "fileiras": 0.3,
+    "centro": 0.3,
+    "deposito": 0.2,
+    "arena": 0.2
+   },
+   "fileiras": [
+    {
+     "modelo": "nr001_barrel",
+     "w": 1,
+     "h": 1,
+     "escala": 1.2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.48
+    },
+    {
+     "modelo": "nr015_crate",
+     "w": 1,
+     "h": 1,
+     "escala": 1.4,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.08
+    },
+    {
+     "modelo": "nr008_cannon",
+     "w": 1,
+     "h": 1,
+     "escala": 1.3,
+     "cx": 0.0,
+     "cz": 0.04,
+     "altura": 0.0,
+     "alto": 1.37
+    }
+   ],
+   "fileirasEspaco": 1,
+   "centro": [
+    {
+     "modelo": "nv022_fountain_round",
+     "w": 2,
+     "h": 2,
+     "escala": 2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0,
+     "alto": 0.56
+    },
+    {
+     "modelo": "nr053_ship_wreck",
+     "w": 1,
+     "h": 3,
+     "escala": 0.55,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 5.48
+    },
+    {
+     "modelo": "nr072_tower_watch",
+     "w": 2,
+     "h": 2,
+     "escala": 1.2,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 3.35
+    },
+    {
+     "modelo": "nr003_boat_row_small",
+     "w": 2,
+     "h": 2,
+     "escala": 1.3,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.1
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "nr045_rocks_sand_c",
+     "escala": 0.5
+    },
+    {
+     "modelo": "nr013_chest",
+     "escala": 1.1
+    },
+    {
+     "modelo": "nr030_palm_bend",
+     "escala": 0.9
+    },
+    {
+     "modelo": "nr022_flag_pirate",
+     "escala": 1.4
+    }
+   ],
+   "grupos": [
+    [
+     {
+      "modelo": "nr014_crate_bottles",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.4
+     },
+     {
+      "modelo": "nr001_barrel",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.2
+     }
+    ],
+    [
+     {
+      "modelo": "nr008_cannon",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.3
+     },
+     {
+      "modelo": "nr015_crate",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.4
+     }
+    ],
+    [
+     {
+      "modelo": "nr013_chest",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.1
+     },
+     {
+      "modelo": "nr014_crate_bottles",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.4
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "nr004_bottle_large",
+     "escala": 1.2,
+     "chance": 0.012
+    },
+    {
+     "modelo": "nr006_cannon_ball",
+     "escala": 1.2,
+     "chance": 0.012
+    },
+    {
+     "modelo": "nr025_grass_plant",
+     "escala": 1.4,
+     "chance": 0.012
+    },
+    {
+     "modelo": "nr001_barrel",
+     "escala": 1.2,
+     "chance": 0.008
+    },
+    {
+     "modelo": "nr043_rocks_sand_a",
+     "escala": 0.4,
+     "chance": 0.006
+    },
+    {
+     "modelo": "nr015_crate",
+     "escala": 1.4,
+     "chance": 0.008
+    }
+   ],
+   "tocha": "hw_lantern_standing",
+   "tochaEscala": 1.6,
+   "brilhoDosObjetos": null,
+   "ambiente": {
+    "agua": "#155a74",
+    "aguaAltura": -1.3,
+    "fog": "#0e2a30",
+    "ceu": [
+     "#14404a",
+     "#030a0e"
+    ],
+    "luzCeu": "#9fe0e8",
+    "luzChao": "#2a4a54",
+    "sol": "#c8f0ff",
+    "tochas": "#ffc060",
+    "forcaSol": 2.1,
+    "forcaCeu": 1.7,
+    "brilho": 0.45,
+    "neblina": [
+     38,
+     84
+    ]
+   },
+   "inimigos": {
+    "cor": null,
+    "modelos": {
+     "minion": "ka008_Rogue",
+     "warrior": "ka002_Barbarian_Large",
+     "rogue": "ky141_Marksman",
+     "mage": "skel_mage"
+    },
+    "escalas": {
+     "ka002_Barbarian_Large": 0.62
+    },
+    "cores": {
+     "ka008_Rogue": "#b8f0e0",
+     "ka002_Barbarian_Large": "#c0e8f0",
+     "ky141_Marksman": "#c8f0e0",
+     "skel_mage": "#a0f0e0"
+    },
+    "brilho": null,
+    "vagas": {
+     "longe": {
+      "efeito": "lento"
+     },
+     "investida": {
+      "modelo": "cr_crab",
+      "cor": "#ffffff",
+      "escala": 1.0
+     },
+     "saltador": {
+      "modelo": "ka008_Rogue",
+      "cor": "#a8e8d8",
+      "escala": 0.85
+     },
+     "explosivo": {
+      "modelo": "skel_minion",
+      "cor": "#a0f0e0",
+      "escala": 0.75,
+      "efeito": "lento"
+     },
+     "pesado": {
+      "modelo": "ky156_OrcBrute",
+      "cor": "#9fe0d0",
+      "escala": 1.0,
+      "efeito": "empurrao"
+     },
+     "suporte": {
+      "modelo": "ky161_Cleric",
+      "cor": "#a0f0e0"
+     },
+     "voador": {
+      "modelo": "cr_cthulhu",
+      "cor": "#ffffff",
+      "efeito": "lento"
+     }
+    }
+   }
+  },
+  {
+   "nome": "Mina Esquecida",
+   "subtitulo": "Algo ainda cava lá embaixo",
+   "oculta": true,
+   "base": {
+    "cor": "#4a3a2c"
+   },
+   "escada": {
+    "cor": "#a08060"
+   },
+   "chefao": {
+    "nome": "Colosso de Engrenagens",
+    "titulo": "Vigia da Mina Selada",
+    "modelo": "ky136_Clanker",
+    "cor": "#ffc070",
+    "escala": 2.3,
+    "reliquia": "engrenagem"
+   },
+   "piso": {
+    "modelo": "nk030_template_floor_detail",
+    "cor": "#8a98b0",
+    "variacoes": [
+     {
+      "modelo": "nk029_template_floor_detail_a",
+      "chance": 0.2
+     }
+    ],
+    "caminho": {
+     "modelo": "kd151_floor_wood_large_dark",
+     "cor": "#c0a080"
+    }
+   },
+   "bordas": {
+    "modelos": [
+     "nk027_template_detail"
+    ],
+    "cor": "#98a0b0",
+    "escala": 1.5,
+    "canto": "nk027_template_detail",
+    "meia": null,
+    "ponta": null
+   },
+   "colunas": {
+    "modelo": "pillar",
+    "escala": 0.9,
+    "alto": 3.6
+   },
+   "salas": {
+    "fileiras": 0.25,
+    "centro": 0.3,
+    "deposito": 0.3,
+    "arena": 0.15
+   },
+   "fileiras": [
+    {
+     "modelo": "barrel_large",
+     "w": 1,
+     "h": 1,
+     "escala": 0.9,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.8
+    },
+    {
+     "modelo": "crates_stacked",
+     "w": 1,
+     "h": 1,
+     "escala": 0.9,
+     "cx": -0.04,
+     "cz": -0.03,
+     "altura": 0.0,
+     "alto": 1.93
+    },
+    {
+     "modelo": "kd097_bucket_pickaxes",
+     "w": 1,
+     "h": 1,
+     "escala": 1.3,
+     "cx": 0.15,
+     "cz": 0.1,
+     "altura": 0.0,
+     "alto": 1.81
+    }
+   ],
+   "fileirasEspaco": 1,
+   "centro": [
+    {
+     "modelo": "kd171_rocks_decorated",
+     "w": 2,
+     "h": 2,
+     "escala": 1.2,
+     "cx": 0.17,
+     "cz": -0.02,
+     "altura": 0.0,
+     "alto": 2.92
+    },
+    {
+     "modelo": "no021_snow_detail_crystal_large",
+     "w": 1,
+     "h": 1,
+     "escala": 3,
+     "cx": 0.05,
+     "cz": 0.03,
+     "altura": 0,
+     "alto": 1.65
+    },
+    {
+     "modelo": "nr041_rocks_b",
+     "w": 1,
+     "h": 1,
+     "escala": 0.55,
+     "cx": -0.09,
+     "cz": -0.08,
+     "altura": 0.0,
+     "alto": 2.01
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "no022_snow_detail_crystal",
+     "escala": 3
+    },
+    {
+     "modelo": "kd097_bucket_pickaxes",
+     "escala": 1.3
+    },
+    {
+     "modelo": "barrel_small",
+     "escala": 1
+    },
+    {
+     "modelo": "ky109_Mushroom",
+     "escala": 1.6
+    }
+   ],
+   "grupos": [
+    [
+     {
+      "modelo": "crates_stacked",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.9
+     },
+     {
+      "modelo": "kd097_bucket_pickaxes",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.3
+     }
+    ],
+    [
+     {
+      "modelo": "barrel_large",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.9
+     },
+     {
+      "modelo": "barrel_small_stack",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1
+     }
+    ],
+    [
+     {
+      "modelo": "chest_gold",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1
+     },
+     {
+      "modelo": "barrel_small",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "no022_snow_detail_crystal",
+     "escala": 2.5,
+     "chance": 0.014
+    },
+    {
+     "modelo": "kd097_bucket_pickaxes",
+     "escala": 1.2,
+     "chance": 0.008
+    },
+    {
+     "modelo": "barrel_small",
+     "escala": 1,
+     "chance": 0.01
+    },
+    {
+     "modelo": "ky109_Mushroom",
+     "escala": 1.4,
+     "chance": 0.01
+    },
+    {
+     "modelo": "nr040_rocks_a",
+     "escala": 0.35,
+     "chance": 0.008
+    }
+   ],
+   "tocha": "hw_lantern_standing",
+   "tochaEscala": 1.6,
+   "brilhoDosObjetos": "#ffb040",
+   "ambiente": {
+    "fog": "#1c140c",
+    "ceu": [
+     "#2a1c10",
+     "#060403"
+    ],
+    "luzCeu": "#ffd8a0",
+    "luzChao": "#3a2c20",
+    "sol": "#ffe0b0",
+    "tochas": "#ffb040",
+    "forcaSol": 1.9,
+    "forcaCeu": 1.5,
+    "brilho": 0.4,
+    "neblina": [
+     34,
+     78
+    ]
+   },
+   "inimigos": {
+    "cor": null,
+    "modelos": {
+     "minion": "ky109_Mushroom",
+     "warrior": "ky180_4GTN_Forgotten",
+     "rogue": "ky135_Caveman",
+     "mage": "ky161_Cleric"
+    },
+    "escalas": {
+     "ky180_4GTN_Forgotten": 0.58
+    },
+    "cores": {
+     "ky109_Mushroom": "#e0b080",
+     "ky180_4GTN_Forgotten": "#d8a070",
+     "ky135_Caveman": "#e8c090",
+     "ky161_Cleric": "#f0b060"
+    },
+    "brilho": null,
+    "vagas": {
+     "investida": {
+      "modelo": "ky156_OrcBrute",
+      "cor": "#e0b080",
+      "efeito": "empurrao"
+     },
+     "saltador": {
+      "modelo": "ky109_Mushroom",
+      "cor": "#e8c090",
+      "escala": 0.7
+     },
+     "explosivo": {
+      "modelo": "ky109_Mushroom",
+      "cor": "#ff9040",
+      "escala": 0.6,
+      "efeito": "veneno"
+     },
+     "pesado": {
+      "modelo": "cr_cyclops",
+      "cor": "#ffffff",
+      "escala": 0.85
+     },
+     "suporte": {
+      "modelo": "ka004_Engineer",
+      "cor": "#f0c080"
+     },
+     "voador": {
+      "modelo": "cr_bat",
+      "cor": "#c09060",
+      "brilho": {
+       "cor": "#5a3410",
+       "em": [
+        "Bat"
+       ]
+      }
+     }
+    }
+   }
+  },
+  {
+   "nome": "Solar dos Ecos",
+   "subtitulo": "Quem entra aprende a atravessar paredes",
+   "oculta": true,
+   "base": {
+    "cor": "#3a4450"
+   },
+   "escada": {
+    "cor": "#9ab0b8"
+   },
+   "chefao": {
+    "nome": "O Sem-Rosto",
+    "titulo": "Senhor do Véu Espectral",
+    "modelo": "kz002_Mannequin_Large",
+    "cor": "#b8f4e8",
+    "escala": 1.25,
+    "reliquia": "fantasma"
+   },
+   "piso": {
+    "modelo": "kd151_floor_wood_large_dark",
+    "cor": "#b8dcd8",
+    "variacoes": [],
+    "caminho": null
+   },
+   "bordas": {
+    "modelos": [
+     "kd246_wall",
+     "kd246_wall",
+     "kd252_wall_archedwindow_open",
+     "kd270_wall_inset_candles",
+     "kd253_wall_broken"
+    ],
+    "cor": "#9fc0c4",
+    "canto": "kd257_wall_corner_small",
+    "meia": "kd266_wall_half",
+    "ponta": "kd264_wall_endcap"
+   },
+   "colunas": {
+    "modelo": "kh066_pillar",
+    "escala": 1,
+    "alto": 4.4
+   },
+   "salas": {
+    "fileiras": 0.35,
+    "centro": 0.3,
+    "nave": 0.2,
+    "arena": 0.15
+   },
+   "fileiras": [
+    {
+     "modelo": "kh004_bench_decorated",
+     "w": 1,
+     "h": 1,
+     "escala": 1,
+     "cx": 0.0,
+     "cz": 0.01,
+     "altura": 0,
+     "alto": 1.68
+    },
+    {
+     "modelo": "kh003_bench",
+     "w": 1,
+     "h": 1,
+     "escala": 1,
+     "cx": 0.0,
+     "cz": -0.01,
+     "altura": 0,
+     "alto": 0.5
+    },
+    {
+     "modelo": "kh032_coffin",
+     "w": 1,
+     "h": 2,
+     "escala": 0.8,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.06
+    }
+   ],
+   "fileirasEspaco": 1,
+   "centro": [
+    {
+     "modelo": "kh081_shrine",
+     "w": 1,
+     "h": 1,
+     "escala": 1.3,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 3.12
+    },
+    {
+     "modelo": "kh082_shrine_candles",
+     "w": 1,
+     "h": 1,
+     "escala": 1.3,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 2.33
+    },
+    {
+     "modelo": "kh033_coffin_decorated",
+     "w": 1,
+     "h": 1,
+     "escala": 0.9,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 0.81
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "kh011_candle_triple",
+     "escala": 1.0
+    },
+    {
+     "modelo": "kh071_post_lantern",
+     "escala": 0.9
+    },
+    {
+     "modelo": "kh080_scarecrow",
+     "escala": 0.9
+    },
+    {
+     "modelo": "kh087_skull_candle",
+     "escala": 0.8
+    }
+   ],
+   "grupos": [
+    [
+     {
+      "modelo": "kh032_coffin",
+      "dx": 0,
+      "dy": 0,
+      "escala": 0.8
+     },
+     {
+      "modelo": "kh011_candle_triple",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1
+     }
+    ],
+    [
+     {
+      "modelo": "kh003_bench",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1
+     },
+     {
+      "modelo": "kh087_skull_candle",
+      "dx": 1,
+      "dy": 0,
+      "escala": 0.8
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "kh008_candle",
+     "escala": 1,
+     "chance": 0.014
+    },
+    {
+     "modelo": "kh009_candle_melted",
+     "escala": 1,
+     "chance": 0.012
+    },
+    {
+     "modelo": "kh072_post_skull",
+     "escala": 0.8,
+     "chance": 0.006
+    },
+    {
+     "modelo": "kh010_candle_thin",
+     "escala": 1,
+     "chance": 0.012
+    },
+    {
+     "modelo": "kh086_skull",
+     "escala": 0.6,
+     "chance": 0.006
+    }
+   ],
+   "tocha": "kh071_post_lantern",
+   "tochaEscala": 0.9,
+   "brilhoDosObjetos": "#7fe8d8",
+   "estatuas": {
+    "modelos": [
+     "kz001_Mannequin_Medium"
+    ],
+    "cor": "#c8d8d8"
+   },
+   "ambiente": {
+    "fog": "#0e2226",
+    "ceu": [
+     "#16363c",
+     "#03080a"
+    ],
+    "luzCeu": "#b8f4e8",
+    "luzChao": "#1c2c34",
+    "sol": "#d0fff4",
+    "tochas": "#7fe8d8",
+    "forcaSol": 1.6,
+    "forcaCeu": 1.3,
+    "brilho": 0.4,
+    "neblina": [
+     30,
+     74
+    ]
+   },
+   "inimigos": {
+    "cor": null,
+    "modelos": {
+     "minion": "kz001_Mannequin_Medium",
+     "warrior": "ky039_Monster",
+     "rogue": "ky040_MonsterCostume",
+     "mage": "ky013_Paladin_with_Helmet"
+    },
+    "escalas": {},
+    "cores": {
+     "kz001_Mannequin_Medium": "#c8fff0",
+     "ky039_Monster": "#a8e8e0",
+     "ky040_MonsterCostume": "#b8f0f0",
+     "ky013_Paladin_with_Helmet": "#a0e0f0"
+    },
+    "brilho": "#1a5a50",
+    "vagas": {
+     "investida": {
+      "modelo": "kz001_Mannequin_Medium",
+      "cor": "#a0f0e0",
+      "escala": 1.1,
+      "efeito": "empurrao"
+     },
+     "saltador": {
+      "modelo": "kz001_Mannequin_Medium",
+      "cor": "#c8fff0",
+      "escala": 0.7
+     },
+     "explosivo": {
+      "modelo": "ky039_Monster",
+      "cor": "#c8fff0",
+      "escala": 0.6,
+      "efeito": "empurrao"
+     },
+     "pesado": {
+      "modelo": "kz002_Mannequin_Large",
+      "cor": "#b8f4e8",
+      "escala": 0.75,
+      "efeito": "empurrao"
+     },
+     "suporte": {
+      "modelo": "ky103_Vampire",
+      "cor": "#b8f0f0"
+     },
+     "voador": {
+      "modelo": "cr_ghost",
+      "cor": "#c8fff0"
+     },
+     "perto": {
+      "olhos": "#7fffe0"
+     }
+    }
+   }
+  }
+ ]
+}

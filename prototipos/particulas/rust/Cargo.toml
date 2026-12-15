@@ -1,0 +1,19 @@
+[package]
+name = "particulas"
+version = "0.1.0"
+edition = "2021"
+description = "Protótipo: simulação de partículas em Rust/WASM escrevendo direto nos buffers do three.js"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-bindgen = "=0.2.100"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"

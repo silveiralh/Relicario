@@ -1,0 +1,543 @@
+{
+  "_leia": "Direção de luz por fase (por nome da fase). Sobrepõe o 'ambiente' do etapas.json só no que estiver aqui. luz principal = sol/lua; lateral = luz de preenchimento com outra cor (dá volume); tochas = cores que se alternam nas luzes pontuais; tint = cor multiplicada nas paredes/objetos/piso/base; piso.reflexo liga o piso espelhado; particulas = efeitos do ar; vestir = peças pequenas em grupinhos junto a colunas e paredes (não bloqueiam).",
+  "fases": {
+    "Cripta Esquecida": {
+      "ideia": "Pedra fria iluminada só por velas: lua azul-arroxeada de cima, poças de luz âmbar nas tochas.",
+      "ceu": [
+        "#141233",
+        "#05040c"
+      ],
+      "fog": "#120f26",
+      "neblina": [
+        42,
+        90
+      ],
+      "luzCeu": "#7f7fc8",
+      "luzChao": "#1c1428",
+      "forcaCeu": 0.9,
+      "sol": "#a9b4ff",
+      "forcaSol": 1.55,
+      "lateral": {
+        "cor": "#ff9d52",
+        "forca": 0.45
+      },
+      "tochas": [
+        "#ffa040",
+        "#ff8a30"
+      ],
+      "forcaTocha": 1.25,
+      "tint": {
+        "paredes": "#a8acc8",
+        "objetos": "#d8d4e4",
+        "piso": "#b8b4cc",
+        "base": "#8a86a8"
+      },
+      "particulas": [
+        {
+          "tipo": "poeira",
+          "cor": "#ffcf8a",
+          "qtd": 70
+        },
+        {
+          "tipo": "nevoa",
+          "cor": "#6a5c9a",
+          "qtd": 26
+        }
+      ],
+      "vestir": [
+        "kd098_candle",
+        "kd100_candle_melted",
+        "hw_bone_A",
+        "hw_skull"
+      ],
+      "brilho": 0.55
+    },
+    "Cemitério Assombrado": {
+      "ideia": "Noite de lua verde-água com garoa; postes com luz amarela quente e fogos-fátuos verdes rondando as lápides.",
+      "ceu": [
+        "#10302a",
+        "#030807"
+      ],
+      "fog": "#0f201c",
+      "neblina": [
+        36,
+        82
+      ],
+      "luzCeu": "#8fe8c4",
+      "luzChao": "#14201a",
+      "forcaCeu": 0.8,
+      "sol": "#b8e0ff",
+      "forcaSol": 1.5,
+      "lateral": {
+        "cor": "#5fffb0",
+        "forca": 0.35
+      },
+      "tochas": [
+        "#ffc070",
+        "#ffb050"
+      ],
+      "forcaTocha": 1.15,
+      "tint": {
+        "paredes": "#a8bca8",
+        "objetos": "#c4d4c4",
+        "piso": "#a8bc9c",
+        "base": "#6c7a66"
+      },
+      "particulas": [
+        {
+          "tipo": "chuva",
+          "cor": "#a8d8e8",
+          "qtd": 170
+        },
+        {
+          "tipo": "nevoa",
+          "cor": "#4f8a6c",
+          "qtd": 34
+        },
+        {
+          "tipo": "vagalumes",
+          "cor": "#7dffb0",
+          "qtd": 22
+        }
+      ],
+      "vestir": [
+        "kh086_skull",
+        "nl145_stones",
+        "kh008_candle",
+        "kx073_rock_single_E"
+      ],
+      "brilho": 0.55,
+      "piso": {
+        "reflexo": true,
+        "aspereza": 0.5,
+        "metal": 0.1,
+        "forca": 0.5,
+        "ceu": [
+          "#4a8a7a",
+          "#061210"
+        ],
+        "luzes": [
+          "#ffc070"
+        ]
+      }
+    },
+    "Bosque do Luar": {
+      "ideia": "Clareira ao luar: verde-musgo escuro com a lua azul por cima, vaga-lumes dourados, folhas caindo e névoa baixa.",
+      "ceu": [
+        "#16284f",
+        "#03060d"
+      ],
+      "fog": "#0d1a2e",
+      "neblina": [
+        40,
+        88
+      ],
+      "luzCeu": "#8fb0e8",
+      "luzChao": "#1a2a1c",
+      "forcaCeu": 1.2,
+      "sol": "#b4ccff",
+      "forcaSol": 1.8,
+      "lateral": {
+        "cor": "#ffd27a",
+        "forca": 0.3
+      },
+      "tochas": [
+        "#9fd0ff",
+        "#ffcf70"
+      ],
+      "forcaTocha": 1.0,
+      "tint": {
+        "paredes": "#9aae9a",
+        "objetos": "#c8d8c4",
+        "piso": "#b8e890",
+        "base": "#3a4a40"
+      },
+      "particulas": [
+        {
+          "tipo": "vagalumes",
+          "cor": "#ffe27a",
+          "qtd": 40
+        },
+        {
+          "tipo": "folhas",
+          "cor": "#7fa860",
+          "qtd": 40
+        },
+        {
+          "tipo": "nevoa",
+          "cor": "#4a6a8a",
+          "qtd": 28
+        }
+      ],
+      "vestir": [
+        "nn166_mushroom_redGroup",
+        "nn169_mushroom_tanGroup",
+        "kf100_Rock_1_A_Color1",
+        "kf008_Bush_2_A_Color1"
+      ],
+      "brilho": 0.5,
+      "manchas": 0.6,
+      "manchasEscala": 2.2,
+      "mato": {
+        "pe": "#14301a",
+        "ponta": "#8fc060",
+        "tamanho": 1.15,
+        "densidade": 1.2
+      }
+    },
+    "Forja Vulcânica": {
+      "ideia": "Tudo banhado de baixo pela lava: céu de fumaça vermelha, luz principal laranja, paredes carbonizadas puxando para o vinho, brasas subindo e cinza caindo.",
+      "ceu": [
+        "#3a0c06",
+        "#080201"
+      ],
+      "fog": "#2a0805",
+      "neblina": [
+        40,
+        86
+      ],
+      "luzCeu": "#ff8a5a",
+      "luzChao": "#ff4a10",
+      "forcaCeu": 1.25,
+      "sol": "#ffae70",
+      "forcaSol": 2.3,
+      "lateral": {
+        "cor": "#ff3a10",
+        "forca": 0.9
+      },
+      "tochas": [
+        "#ff5a1a",
+        "#ff8a20"
+      ],
+      "forcaTocha": 1.35,
+      "tint": {
+        "paredes": "#b07868",
+        "objetos": "#d09484",
+        "piso": "#f0b098",
+        "base": "#6a2a1e"
+      },
+      "particulas": [
+        {
+          "tipo": "brasas",
+          "cor": "#ff7a20",
+          "qtd": 150
+        },
+        {
+          "tipo": "cinzas",
+          "cor": "#6a5a56",
+          "qtd": 70
+        },
+        {
+          "tipo": "fumaca",
+          "cor": "#2a1410",
+          "qtd": 18
+        }
+      ],
+      "vestir": [
+        "rubble_half",
+        "brasa",
+        "brasa"
+      ],
+      "brilho": 0.62,
+      "manchas": 0.4,
+      "manchasEscala": 1.8
+    },
+    "Abismo Glacial": {
+      "ideia": "Gelo azul com luz fria e lateral ciano; cristais brilhando junto às paredes, neve fina e brilhos no ar. Piso fosco.",
+      "ceu": [
+        "#103452",
+        "#030912"
+      ],
+      "fog": "#0b1a2e",
+      "neblina": [
+        40,
+        88
+      ],
+      "luzCeu": "#a8c8ee",
+      "luzChao": "#14243e",
+      "forcaCeu": 0.75,
+      "sol": "#d4e8ff",
+      "forcaSol": 1.4,
+      "lateral": {
+        "cor": "#5fd8ff",
+        "forca": 0.45
+      },
+      "tochas": [
+        "#6ad0ff",
+        "#a8e8ff"
+      ],
+      "forcaTocha": 1.0,
+      "tint": {
+        "paredes": "#c8e0f8",
+        "objetos": "#d8ecff",
+        "piso": "#7e96b4",
+        "base": "#4a6a90"
+      },
+      "particulas": [
+        {
+          "tipo": "neve",
+          "cor": "#f2f8ff",
+          "qtd": 520
+        },
+        {
+          "tipo": "neve",
+          "cor": "#cfe4ff",
+          "qtd": 220
+        },
+        {
+          "tipo": "estrelas",
+          "cor": "#a8ecff",
+          "qtd": 30
+        }
+      ],
+      "vestir": [
+        "cristal",
+        "no022_snow_detail_crystal",
+        "nf069_snow_pile"
+      ],
+      "cristal": "#6ad8ff",
+      "brilho": 0.2,
+      "manchas": 0.2,
+      "neveNoChao": 0.8
+    },
+    "Cidadela Astral": {
+      "ideia": "Piso espelhado refletindo um céu roxo; luzes pontuais alaranjadas contrastando com o roxo (ar mágico); pó de estrela dourado e faíscas arcanas subindo.",
+      "ceu": [
+        "#2c1466",
+        "#070314"
+      ],
+      "fog": "#1a0d38",
+      "neblina": [
+        42,
+        92
+      ],
+      "luzCeu": "#b49cff",
+      "luzChao": "#2a1250",
+      "forcaCeu": 1.1,
+      "sol": "#d8c4ff",
+      "forcaSol": 1.35,
+      "lateral": {
+        "cor": "#ff9a4a",
+        "forca": 0.8
+      },
+      "tochas": [
+        "#ffc46a",
+        "#ffb860",
+        "#ffd080"
+      ],
+      "forcaTocha": 0.9,
+      "tint": {
+        "paredes": "#ece4ff",
+        "objetos": "#ece4ff",
+        "piso": "#857ab4",
+        "base": "#3e2c78"
+      },
+      "piso": {
+        "reflexo": true,
+        "aspereza": 0.5,
+        "metal": 0.12,
+        "forca": 0.45,
+        "ceu": [
+          "#6a3cd8",
+          "#12062e"
+        ],
+        "luzes": [
+          "#ffc870",
+          "#9a70e0"
+        ]
+      },
+      "particulas": [
+        {
+          "tipo": "estrelas",
+          "cor": "#ffd890",
+          "qtd": 70
+        },
+        {
+          "tipo": "faiscas",
+          "cor": "#c58bff",
+          "qtd": 60
+        }
+      ],
+      "vestir": [
+        "cristal",
+        "kd099_candle_lit",
+        "cristal"
+      ],
+      "cristal": "#b07bff",
+      "brilho": 0.62,
+      "manchas": 0.3,
+      "manchasEscala": 1.4
+    },
+    "Porto Naufragado": {
+      "ideia": "Noite de tempestade no cais: azul-petróleo, chuva forte e névoa do mar; lanternas amarelas que fazem poças quentes na madeira molhada.",
+      "ceu": [
+        "#123842",
+        "#02080b"
+      ],
+      "fog": "#0c2228",
+      "neblina": [
+        36,
+        82
+      ],
+      "luzCeu": "#8fd0dc",
+      "luzChao": "#1c3640",
+      "forcaCeu": 1.5,
+      "sol": "#b8e4ff",
+      "forcaSol": 1.9,
+      "lateral": {
+        "cor": "#ffc070",
+        "forca": 0.3
+      },
+      "tochas": [
+        "#ffc060",
+        "#ffb048"
+      ],
+      "forcaTocha": 1.25,
+      "tint": {
+        "paredes": "#a8bcc4",
+        "objetos": "#c8d4d8",
+        "piso": "#c8d4dc",
+        "base": "#3a4a52"
+      },
+      "piso": {
+        "reflexo": true,
+        "aspereza": 0.35,
+        "metal": 0.08,
+        "forca": 0.6,
+        "ceu": [
+          "#2a6a7a",
+          "#04141a"
+        ],
+        "luzes": [
+          "#ffc060",
+          "#6ad0e0"
+        ]
+      },
+      "particulas": [
+        {
+          "tipo": "chuva",
+          "cor": "#b8e0f0",
+          "qtd": 260
+        },
+        {
+          "tipo": "nevoa",
+          "cor": "#3a6a78",
+          "qtd": 30
+        }
+      ],
+      "vestir": [
+        "nr006_cannon_ball",
+        "nr004_bottle_large",
+        "nr043_rocks_sand_a"
+      ],
+      "brilho": 0.45
+    },
+    "Mina Esquecida": {
+      "ideia": "Túnel quente de lampião: âmbar nas lanternas, rocha marrom-acinzentada, cristais roxos como contraponto e poeira no ar.",
+      "ceu": [
+        "#24180c",
+        "#050302"
+      ],
+      "fog": "#181008",
+      "neblina": [
+        34,
+        78
+      ],
+      "luzCeu": "#ffd0a0",
+      "luzChao": "#2a1e14",
+      "forcaCeu": 1.7,
+      "sol": "#ffe0b8",
+      "forcaSol": 2.4,
+      "lateral": {
+        "cor": "#a070ff",
+        "forca": 0.35
+      },
+      "tochas": [
+        "#ffb040",
+        "#ffa030"
+      ],
+      "forcaTocha": 1.3,
+      "tint": {
+        "paredes": "#c4b4a4",
+        "objetos": "#d0c4b4",
+        "piso": "#b4b4c4",
+        "base": "#3a2e24"
+      },
+      "particulas": [
+        {
+          "tipo": "poeira",
+          "cor": "#ffcf90",
+          "qtd": 110
+        },
+        {
+          "tipo": "estrelas",
+          "cor": "#c8a0ff",
+          "qtd": 20
+        }
+      ],
+      "vestir": [
+        "cristal",
+        "kd097_bucket_pickaxes",
+        "nr040_rocks_a"
+      ],
+      "cristal": "#a070ff",
+      "brilho": 0.45,
+      "trilhos": true
+    },
+    "Solar dos Ecos": {
+      "ideia": "Casarão assombrado em verde-espectral: lua fria, velas fracas, espíritos (fogos-fátuos) flutuando e névoa rasteira.",
+      "ceu": [
+        "#123236",
+        "#020708"
+      ],
+      "fog": "#0c1e22",
+      "neblina": [
+        30,
+        74
+      ],
+      "luzCeu": "#a8e8dc",
+      "luzChao": "#14222a",
+      "forcaCeu": 1.2,
+      "sol": "#c8fff0",
+      "forcaSol": 1.6,
+      "lateral": {
+        "cor": "#ff9a60",
+        "forca": 0.25
+      },
+      "tochas": [
+        "#7fe8d8",
+        "#ffb070"
+      ],
+      "forcaTocha": 1.1,
+      "tint": {
+        "paredes": "#a0bcbc",
+        "objetos": "#c4d8d4",
+        "piso": "#a8c4c0",
+        "base": "#2e3a40"
+      },
+      "particulas": [
+        {
+          "tipo": "vagalumes",
+          "cor": "#a8fff0",
+          "qtd": 26
+        },
+        {
+          "tipo": "poeira",
+          "cor": "#d8fff4",
+          "qtd": 50
+        },
+        {
+          "tipo": "nevoa",
+          "cor": "#4a8a84",
+          "qtd": 18
+        }
+      ],
+      "vestir": [
+        "kh009_candle_melted",
+        "kh086_skull",
+        "kh010_candle_thin"
+      ],
+      "brilho": 0.42
+    }
+  }
+}

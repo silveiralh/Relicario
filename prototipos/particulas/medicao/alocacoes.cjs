@@ -1,0 +1,23 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 640, height: 360 } }); const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
+  await p.addInitScript(() => { localStorage.setItem('magoquest.previa','1'); localStorage.setItem('magoquest.perfil.v1', JSON.stringify({ v: 1, school: 'fogo', basic: {}, mastery: {}, basicXp: {}, seenHelp: true, muted: true, cls: 'mago', kits: { mago: [7, 6, 2] } })); });
+  await p.goto('http://localhost:4173/?previa=1'); await p.waitForFunction(() => window.game);
+  await p.evaluate(() => window.game.startTraining()); await p.waitForFunction(() => game.mode === 'play'); await p.waitForTimeout(800);
+  await p.evaluate(() => { const g = game; g.composer.render = () => {}; g.renderer.setAnimationLoop(null); g.clock.getDelta = () => 1 / 60; g.setTrainLevel(3);
+    window.__go = n => { for (let i = 0; i < n; i++) { if (i % 9 === 0) g.pressed.add('Digit' + (1 + ((i / 9) % 3))); g.keys.add('Space'); g.mouseL = true; g.frame(); } }; });
+  await p.evaluate(() => __go(120));
+  await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 4096, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+  await p.evaluate(() => __go(600));
+  const { profile } = await cdp.send('HeapProfiler.stopSampling');
+  const agg = {}; let total = 0;
+  const walk = (n) => { const k = (n.callFrame.functionName || '(anon)') + ':' + n.callFrame.lineNumber; agg[k] = (agg[k] || 0) + n.selfSize; total += n.selfSize; n.children.forEach(walk); };
+  walk(profile.head);
+  console.log('alloc total MB (sampled, 10s de jogo):', (total / 1e6).toFixed(1));
+  console.log(Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => (v / 1e6).toFixed(2) + ' MB ' + k).join('\n'));
+  const r = await p.evaluate(() => { const g = game, st = g.state; const t = performance.now(); let c; for (let i = 0; i < 20; i++) c = window.dbg.state.cloneState(st); const ms = (performance.now() - t) / 20;
+    const pools = [...g.spellFx.add.values(), ...g.spellFx.norm.values()]; const slots = pools.reduce((s, x) => s + x.size.length, 0);
+    return { cloneMs: +ms.toFixed(3), stateKB: Math.round(JSON.stringify(st).length / 1024), pools: pools.length, slots, uploadKBperFrame: Math.round(slots * 9 * 4 / 1024) }; });
+  console.log(JSON.stringify(r));
+  await b.close();
+})();

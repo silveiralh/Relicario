@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bancada de partículas</title>
+<style>
+  body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: #0e0b14; color: #eee; display: grid; grid-template-rows: auto 1fr; height: 100vh; }
+  header { padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #1b1526; }
+  header b { margin-right: 8px; }
+  button, select { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #5a4a78; background: #2a2140; color: #fff; }
+  main { display: grid; grid-template-columns: 1fr minmax(280px, 40%); min-height: 0; }
+  #view { position: relative; min-height: 0; } #view canvas { width: 100%; height: 100%; display: block; }
+  #hud { position: absolute; left: 8px; top: 8px; background: #000a; padding: 4px 8px; border-radius: 4px; }
+  #out { overflow: auto; padding: 10px; } table { border-collapse: collapse; width: 100%; font-size: 12px; }
+  td, th { border-bottom: 1px solid #333; padding: 4px; text-align: right; } td:first-child, th:first-child { text-align: left; }
+  .ok { color: #8f8; font-size: 11px; }
+  @media (max-aspect-ratio: 1/1) { main { grid-template-columns: 1fr; grid-template-rows: 45% 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <b>Bancada de partículas</b>
+  <button id="run">Medir tudo (~1 min)</button>
+  <select id="engine"><option value="quarks">three.quarks (jogo hoje)</option><option value="js">TypeScript</option><option value="wasm">Rust/WASM</option><option value="wasm-simd">Rust/WASM + SIMD</option><option value="gpu">GPU (fórmula no shader)</option></select>
+  <select id="count"><option>2000</option><option selected>10000</option><option>40000</option><option>100000</option></select>
+  <button id="free">Ver rodando / parar</button>
+</header>
+<main><div id="view"><div id="hud">Escolha um motor e toque em "Ver rodando", ou meça tudo.</div></div><div id="out"></div></main>
+<script type="module" src="./src/main.ts"></script>
+</body>
+</html>

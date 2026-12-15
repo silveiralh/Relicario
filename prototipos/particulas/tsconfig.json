@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.json", "compilerOptions": { "noUnusedLocals": false }, "include": ["src", "pkg/*.d.ts", "pkg-simd/*.d.ts"] }

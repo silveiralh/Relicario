@@ -1,0 +1,603 @@
+import { isPassiveRelic, levelsInStage, RELIC_KEYS, RELICS, RelicId, THEMES, themeOf, cycleOf } from './progression';
+import { BASIC_BY_ID, BASICS, basicsOf, SCHOOL_LIST, SCHOOLS, SchoolId, Upgrade, upgradesFor } from './schools';
+import { loadBest, setVolumePref } from './save';
+import { ClassId, CLASSES, CLASS_LIST, schoolFor } from './classes';
+import { icon, medal } from './icons';
+import { IntroRelics } from './render/intro';
+import { GAME_LOGO, GAME_NAME, GAME_TAGLINE } from './config';
+import { getVolumes, setVolumes, uiSfx, spellSfx } from './sfx';
+
+const $ = (id: string) => document.getElementById(id)!;
+const screen = () => $('screen');
+
+const RELIC_ICON: Record<RelicId, string> = { tempo: 'rotate-ccw-clock', escudo: 'energy-shield', passo: 'star-swirl', brasa: 'flame', gelo: 'snowflake', ampulheta: 'hourglass', raizes: 'sprout', fantasma: 'spectre', ancora: 'anchor', engrenagem: 'cog' };
+export { RELIC_ICON, icon, medal };
+
+const fmt = (n: number) => n.toLocaleString('pt-BR');
+const isTouch = () => document.body.classList.contains('touch');
+
+// ícones fixos dos botões de toque
+document.getElementById('btn-fire')!.innerHTML = medal('sparkles', 40);
+document.getElementById('btn-pause')!.innerHTML = icon('pause', 20, 2);
+document.getElementById('grim-ic')!.innerHTML = icon('book-open', 18, 2);
+document.querySelector('#btn-grim .gem-ic')!.innerHTML = icon('gem', 14);
+
+function show(html: string, sheet = false) {
+  const s = screen();
+  s.innerHTML = `<div class="panel${sheet ? ' sheet' : ''}">${html}</div>`;
+  s.classList.remove('hub-on', 'wm-on');
+  s.classList.add('on');
+}
+export function hideScreen() { screen().classList.remove('on', 'hub-on', 'loading', 'wm-on'); screen().innerHTML = ''; }
+
+
+// sons da interface em todos os botões (passar o mouse e clicar)
+let lastHover: Element | null = null;
+document.addEventListener('pointerover', e => {
+  const b = (e.target as HTMLElement).closest('button, .card, .school, .node');
+  if (b && b !== lastHover && (e as PointerEvent).pointerType === 'mouse') uiSfx.hover();
+  lastHover = b;
+});
+document.addEventListener('click', e => { if ((e.target as HTMLElement).closest('button:not(.sound-btn), .card, .node')) uiSfx.click(); });
+
+let intro: IntroRelics | null = null;
+/** Abertura: relíquias 3D girando em volta do nome, que surge aos poucos. */
+export function loading(done: number, total: number) {
+  if (!screen().querySelector('#load-bar')) {
+    show(`<canvas class="ld-3d" id="ld-3d"></canvas><div class="ld">
+      <div class="logo logo-gold ld-name"><span class="ld-mask"><span class="lg-name">${GAME_NAME}</span></span><span class="lg-orn"><i></i><b></b><i></i></span></div>
+      <div class="ld-foot"><div class="bar"><div id="load-bar"></div></div><div class="small" id="load-text">Preparando o mundo…</div></div></div>`);
+    try { intro = new IntroRelics($('ld-3d') as HTMLCanvasElement); } catch { intro = null; /* sem WebGL: fica só o nome */ }
+  }
+  ($('load-bar') as HTMLElement).style.width = `${(done / total) * 100}%`;
+  $('load-text').textContent = `Preparando o mundo… ${Math.round((done / total) * 100)}%`;
+}
+/** Tudo carregado: troca a barra pelo botão Começar. O menu só abre depois do clique. */
+export function loadingReady(onStart: () => void) {
+  const foot = screen().querySelector('.ld-foot');
+  if (!foot) return onStart();
+  foot.innerHTML = `<button class="btn ld-start" id="ld-start">Começar</button>`;
+  let go = false;
+  const start = () => { if (go) return; go = true; window.removeEventListener('keydown', key); intro?.dispose(); intro = null; onStart(); };
+  const key = (e: KeyboardEvent) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); start(); } };
+  $('ld-start').onclick = start;
+  window.addEventListener('keydown', key);
+}
+
+// ---------- menu principal (mago 3D no centro) ----------
+function showHub(html: string, cls = '') {
+  const s = screen();
+  s.innerHTML = `<div class="hub ${cls}">${html}</div>`;
+  s.classList.remove('wm-on');
+  s.classList.add('on', 'hub-on');
+}
+
+export interface HubInfo {
+  school: SchoolId; basic: string; basicLv: number; mastery: number;
+  saved: { where: string; when: string } | null;
+}
+
+function masteryBar(school: SchoolId, m: number) {
+  const next = basicsOf(school).find(b => b.unlock > m);
+  const prev = [...basicsOf(school)].reverse().find(b => b.unlock <= m)?.unlock ?? 0;
+  const frac = next ? (m - prev) / (next.unlock - prev) : 1;
+  return `<div class="mastery"><div class="m-row"><span>${icon('laurels', 14)} Maestria <b class="num">${fmt(m)}</b></span><span class="m-next">${next ? `${next.name} em ${fmt(next.unlock - m)}` : 'Todos os ataques liberados'}</span></div>
+    <div class="m-bar"><div style="width:${Math.min(100, frac * 100)}%"></div></div></div>`;
+}
+
+export function hub(info: HubInfo, on: { cont: () => void; play: () => void; school: () => void; help: () => void; train: () => void }) {
+  const best = loadBest();
+  const sc = SCHOOLS[info.school], b = BASIC_BY_ID[info.basic];
+  showHub(`
+    <div class="hub-logo"><span class="lg-tx"><span class="lg-small">${GAME_LOGO.small}</span><span class="lg-name">${GAME_LOGO.big}</span><span class="lg-orn"><i></i><b></b><i></i></span><span class="lg-tag">${GAME_TAGLINE}</span></span></div>
+    <nav class="hub-nav glass">
+      ${info.saved ? `<button class="nav-btn primary" id="h-cont"><span><b>Continuar</b><small>${info.saved.where} · ${info.saved.when}</small></span></button>` : ''}
+      <button class="nav-btn${info.saved ? '' : ' primary'}" id="h-play"><span><b>Nova jornada</b>${info.saved ? '<small>Apaga a jornada salva</small>' : '<small>Começa da primeira fase</small>'}</span></button>
+      <button class="nav-btn" id="h-school"><span><b>Herói</b><small>Classe, escola e golpes</small></span></button>
+      <button class="nav-btn" id="h-train"><span><b>Treinamento</b><small>Teste classes e poderes contra bots</small></span></button>
+      <button class="nav-btn" id="h-opts"><span><b>Opções</b></span></button>
+      <button class="nav-btn" id="h-help"><span><b>Como jogar</b></span></button>
+      ${best ? `<div class="record">Recorde <b class="num">${fmt(best.score)}</b></div>` : ''}
+    </nav>
+    <button class="hub-card hc-clean" id="h-card" style="--c:${sc.css}">
+      <span class="eyebrow">Seu herói</span>
+      <b class="hc-name"><i></i>${sc.name}</b>
+      <span class="hc-line">${b.name} <span class="lv">Nv ${info.basicLv + 1}</span></span>
+      ${masteryBar(info.school, info.mastery)}
+      <span class="hc-go">Trocar classe, escola e golpes</span>
+    </button>`, 'hub-home');
+  if (info.saved) $('h-cont').onclick = on.cont;
+  let armed = !info.saved;
+  $('h-play').onclick = () => {
+    if (armed) return on.play();
+    armed = true; // pede um segundo toque para não apagar a jornada sem querer
+    $('h-play').classList.add('confirm');
+    $('h-play').querySelector('small')!.textContent = 'Toque de novo para confirmar';
+  };
+  $('h-school').onclick = on.school;
+  $('h-card').onclick = on.school;
+  $('h-help').onclick = on.help;
+  $('h-opts').onclick = () => options(() => hub(info, on));
+  $('h-train').onclick = on.train;
+  menuKeys();
+}
+
+/** Menu como nos jogos: setas para cima/baixo escolhem, Enter confirma, o mouse também marca. */
+let navKeyHandler: ((e: KeyboardEvent) => void) | null = null;
+function menuKeys() {
+  const items = () => Array.from(screen().querySelectorAll<HTMLElement>('.hub-nav .nav-btn'));
+  const mark = (el: HTMLElement) => { items().forEach(b => b.classList.toggle('sel', b === el)); };
+  let sel = items()[0];
+  if (sel) mark(sel);
+  screen().querySelector('.hub-nav')?.addEventListener('pointerover', e => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('.nav-btn');
+    if (b && b !== sel) { sel = b; mark(b); }
+  });
+  if (navKeyHandler) window.removeEventListener('keydown', navKeyHandler);
+  navKeyHandler = e => {
+    const list = items();
+    if (!list.length || !screen().querySelector('.hub-home')) { window.removeEventListener('keydown', navKeyHandler!); navKeyHandler = null; return; }
+    const i = Math.max(0, list.indexOf(sel));
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { sel = list[(i + 1) % list.length]; mark(sel); uiSfx.hover(); e.preventDefault(); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { sel = list[(i - 1 + list.length) % list.length]; mark(sel); uiSfx.hover(); e.preventDefault(); }
+    else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); sel?.click(); }
+  };
+  window.addEventListener('keydown', navKeyHandler);
+}
+
+// ---------- escola: roupa, ataques básicos e aprimoramentos ----------
+export interface SchoolScreenOpts {
+  mode: 'start' | 'browse' | 'run';
+  school: SchoolId;
+  mastery: (s: SchoolId) => number;
+  equipped: (s: SchoolId) => string;
+  unlocked: (s: SchoolId, id: string) => boolean;
+  level: (id: string) => number;
+  testUnlock: boolean;
+  up?: Record<string, number>; // aprimoramentos da jornada atual
+  onPreview: (s: SchoolId) => void;
+  onEquip: (s: SchoolId, id: string) => void;
+  onTestUnlock: (on: boolean) => void;
+  onConfirm: (s: SchoolId) => void;
+  onBack: () => void;
+  /** Texto do botão de confirmar e do cabeçalho (jogo em dupla: "Entrar na sala"). */
+  okLabel?: string;
+  heading?: string;
+  /** Classe do herói e golpes nas teclas 1, 2 e 3. */
+  cls?: ClassId;
+  kit?: (c: ClassId) => number[];
+  onClass?: (c: ClassId) => void;
+  onKit?: (c: ClassId, slots: number[]) => void;
+}
+
+const ALL_B = BASICS.map(b => {
+  const sc = SCHOOLS[b.school];
+  return { b, dmg: sc.dmg * b.dmgMul * b.shots, rate: 1 / (sc.cd * b.cdMul), reach: sc.speed * b.speedMul * sc.life * b.lifeMul };
+});
+const MAXS = { dmg: Math.max(...ALL_B.map(x => x.dmg)), rate: Math.max(...ALL_B.map(x => x.rate)), reach: Math.max(...ALL_B.map(x => x.reach)) };
+const bar = (label: string, v: number) => `<span class="st"><span>${label}</span><i><em style="width:${Math.max(8, v * 100)}%"></em></i></span>`;
+
+/** Nome curto do tipo de golpe, para o jogador entender sem ler a descrição. */
+const MOVE_KIND: Record<string, string> = {
+  proj: 'Projétil', arrow: 'Flecha', throw: 'Arremesso', beam: 'Raio contínuo', summon: 'Área no chão', nova: 'Explosão em volta',
+  slash: 'Corte', slam: 'Golpe no chão', spin: 'Giro', rain: 'Chuva', shield: 'Defesa', dodge: 'Esquiva', dash: 'Investida',
+  heal: 'Cura', turret: 'Torre', bomb: 'Bomba',
+};
+type HeroTab = 'escola' | 'golpes' | 'ataque' | 'mais';
+let lastTab: HeroTab = 'escola';
+
+/**
+ * Tela do herói: classes numa coluna à esquerda, personagem livre no centro e um painel à direita
+ * com abas (Escola, Golpes, Ataque básico, Mais). Só o conteúdo da aba rola; título e botões ficam fixos.
+ */
+export function schoolScreen(o: SchoolScreenOpts) {
+  let cur = o.school;
+  let cl: ClassId = o.cls ?? 'mago';
+  let tab: HeroTab = o.mode === 'run' && lastTab === 'escola' ? 'ataque' : lastTab;
+  let slotSel = 0; // tecla escolhida na aba Golpes
+  const schoolsOf = (c: ClassId) => SCHOOL_LIST.filter(x => CLASSES[c].schools.includes(x.id));
+  if (o.mode !== 'run' && !CLASSES[cl].schools.includes(cur)) { cur = schoolFor(cl, cur); o.onPreview(cur); }
+  const render = () => {
+    const sc = SCHOOLS[cur], m = o.mastery(cur), eq = o.equipped(cur);
+    const C = CLASSES[cl], slots = o.kit?.(cl) ?? [...C.slots];
+    const tabs: [HeroTab, string][] = [];
+    if (o.mode !== 'run') tabs.push(['escola', 'Escola']);
+    if (o.kit) tabs.push(['golpes', 'Golpes']);
+    tabs.push(['ataque', 'Ataque básico'], ['mais', 'Mais']);
+    if (!tabs.some(t => t[0] === tab)) tab = tabs[0][0];
+
+    const classCol = o.mode === 'run' || !o.onClass ? '' : `<aside class="hero-classes">
+      <div class="hc-label">Classe</div>
+      <div class="hc-scroll">${CLASS_LIST.map(c => `<button class="cl-item${c.id === cl ? ' on' : ''}" data-cl="${c.id}" title="${c.desc}">${icon(c.icon, 18)}<span>${c.name}</span></button>`).join('')}</div>
+    </aside>`;
+
+    let body = '';
+    if (tab === 'escola') {
+      body = `<p class="hint">${C.desc}</p>
+        <div class="sc-grid">${schoolsOf(cl).map((x, i) => `<button class="sc-item${x.id === cur ? ' on' : ''}" data-id="${x.id}" style="--c:${x.css}"><span class="dot"></span><span class="tx"><b>${x.name}</b><small>${x.tagline}</small></span>${isTouch() ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('')}</div>
+        ${masteryBar(cur, m)}`;
+    } else if (tab === 'golpes') {
+      const slotHtml = [0, 1, 2].map(k => { const mv = C.moves[slots[k]]; return `<button class="slot${k === slotSel ? ' sel' : ''}" data-slot="${k}"><kbd>${k + 1}</kbd><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></button>`; }).join('')
+        + `<div class="slot fixed"><kbd>4</kbd><b>${C.heal.name}</b><small>Cura</small></div>`;
+      const list = C.moves.map((mv, i) => {
+        const at = slots.indexOf(i);
+        return `<button class="mv${at === slotSel ? ' on' : ''}" data-mv="${i}">${icon(mv.icon, 18)}<span class="tx"><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></span>${at >= 0 ? `<kbd>${at + 1}</kbd>` : ''}</button>`;
+      }).join('');
+      body = `<div class="slots">${slotHtml}</div>
+        <div class="sec">Golpe da tecla ${slotSel + 1}</div>
+        <div class="mv-list">${list}</div>`;
+    } else if (tab === 'ataque') {
+      const melee = CLASSES[cl].range === 'near';
+      body = `<p class="hint">${melee ? `${CLASSES[cl].name} luta de perto: o ataque básico é um golpe da arma em arco, com o efeito da escola. O ataque escolhido muda a força e o ritmo do golpe.` : 'Sai sozinho ao mirar ou com o botão grande.'} Mais ataques abrem com a maestria.</p>` + basicsOf(cur).map(b => {
+        const st = ALL_B.find(x => x.b === b)!;
+        const open = o.unlocked(cur, b.id), on = b.id === eq, lv = o.level(b.id);
+        return `<div class="atk${on ? ' on' : ''}${open ? '' : ' locked'}">
+          <span class="tx"><b>${open ? '' : icon('lock', 14)}${b.name}</b>${open ? ` <span class="lv">Nv ${lv + 1}</span>` : ''}<small>${b.desc}</small>
+            <span class="stats3">${bar('Dano', st.dmg / MAXS.dmg)}${bar('Ritmo', st.rate / MAXS.rate)}${bar('Alcance', st.reach / MAXS.reach)}</span></span>
+          ${on ? `<span class="tag">Equipado</span>` : open ? `<button class="btn sm" data-eq="${b.id}">Equipar</button>` : `<span class="tag dim">Maestria ${fmt(b.unlock)}</span>`}
+        </div>`;
+      }).join('');
+    } else {
+      const ups = upgradesFor(cur).filter(u => u.school || (o.up && o.up[u.id]));
+      body = `<div class="sec">Aprimoramentos ${o.up ? 'desta jornada' : 'da escola'}</div>
+        <p class="hint">Aparecem como cartas nos checkpoints e no Grimório.</p>
+        <div class="ups">${ups.map(u => { const l = o.up?.[u.id] ?? 0; return `<span class="chip${l ? ' got' : ''}" title="${u.desc}">${u.name}${l ? ` <b>${l}</b>` : ''}</span>`; }).join('')}</div>
+        <div class="sec">Teste</div>
+        <label class="test"><input type="checkbox" id="sc-test"${o.testUnlock ? ' checked' : ''}> Liberar todos os ataques básicos</label>`;
+    }
+    const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${icon(o.okLabel ? 'portal' : 'play', 18)} ${o.okLabel ?? 'Começar'}</button>` : '';
+    const html = `${classCol}
+      <section class="hero-panel" style="--c:${sc.css}">
+        <header class="hp-head">
+          <div class="eyebrow">${o.heading ?? (o.mode === 'start' ? 'Nova jornada' : o.mode === 'run' ? 'Nesta jornada' : 'Seu herói')}</div>
+          <div class="hp-title"><b>${C.name}</b><span class="hp-school"><i></i>${sc.name}</span></div>
+        </header>
+        <nav class="hp-tabs" role="tablist">${tabs.map(([id, n]) => `<button role="tab" class="${id === tab ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('')}</nav>
+        <div class="hp-body" data-tab="${tab}">${body}</div>
+        <footer class="hp-foot">${confirm}<button class="btn ghost" id="sc-back">Voltar</button></footer>
+      </section>`;
+    const keep = screen().querySelector('.hc-scroll')?.scrollTop ?? 0;
+    if (o.mode === 'run') show(`<div class="hub inrun hero">${html}</div>`, false);
+    else showHub(html, 'hub-school hero');
+    const hs = screen().querySelector('.hc-scroll'); if (hs) hs.scrollTop = keep;
+    screen().querySelectorAll<HTMLElement>('[data-tab]').forEach(el => { if (el.tagName === 'BUTTON') el.onclick = () => { tab = lastTab = el.dataset.tab as HeroTab; uiSfx.swap(); render(); }; });
+    screen().querySelectorAll<HTMLElement>('.sc-item').forEach(el => el.onclick = () => pick(el.dataset.id as SchoolId));
+    screen().querySelectorAll<HTMLElement>('.cl-item').forEach(el => el.onclick = () => {
+      const id = el.dataset.cl as ClassId;
+      if (id === cl) return;
+      cl = id; slotSel = 0; o.onClass?.(id);
+      if (!CLASSES[id].schools.includes(cur)) pick(schoolFor(id, cur)); else render();
+    });
+    screen().querySelectorAll<HTMLElement>('[data-slot]').forEach(el => el.onclick = () => { slotSel = Number(el.dataset.slot); render(); });
+    screen().querySelectorAll<HTMLElement>('[data-mv]').forEach(el => el.onclick = () => {
+      const i = Number(el.dataset.mv), k = slotSel;
+      const next = [...slots];
+      const was = next.indexOf(i);
+      if (was >= 0) next[was] = next[k]; // já estava em outra tecla: troca de lugar
+      next[k] = i;
+      o.onKit?.(cl, next);
+      slotSel = (k + 1) % 3; // passa para a próxima tecla
+      render();
+    });
+    screen().querySelectorAll<HTMLElement>('[data-eq]').forEach(el => el.onclick = () => { o.onEquip(cur, el.dataset.eq!); render(); });
+    const t = document.getElementById('sc-test') as HTMLInputElement | null;
+    if (t) t.onchange = e => { o.onTestUnlock((e.target as HTMLInputElement).checked); render(); };
+    if (confirm) $('sc-ok').onclick = () => done(() => o.onConfirm(cur));
+    $('sc-back').onclick = () => done(o.onBack);
+  };
+  const pick = (id: SchoolId) => { if (id === cur) return; cur = id; o.onPreview(id); render(); };
+  const onKey = (e: KeyboardEvent) => {
+    if (o.mode === 'run' || tab !== 'escola') return;
+    const i = Number(e.key) - 1;
+    const L = schoolsOf(cl);
+    if (i >= 0 && i < L.length) pick(L[i].id);
+    if (e.code === 'Enter' && o.mode === 'start') done(() => o.onConfirm(cur));
+  };
+  const done = (f: () => void) => { window.removeEventListener('keydown', onKey); f(); };
+  window.addEventListener('keydown', onKey);
+  render();
+}
+
+/** Telinha de instruções: tudo o que antes ficava espalhado na tela. */
+export function help(school: SchoolId, touch: boolean, onOk: () => void) {
+  const sc = SCHOOLS[school];
+  const k = (...keys: string[]) => keys.map(x => `<kbd>${x}</kbd>`).join('');
+  const rows: [string, string, string][] = touch ? [
+    ['move', 'Andar', 'Arraste à esquerda'],
+    [sc.icon, `Magia de ${sc.name}`, 'Botão grande (mira sozinha)'],
+    ['circle-dot', 'Nova', 'Botão roxo'],
+    ['sword-slice', 'Golpes da classe', 'Botões 1, 2, 3 e cura'],
+    ['rotate-ccw-clock', 'Voltar no tempo', 'Ampulheta, até ao cair'],
+    ['book-open', 'Grimório', 'Livro no topo: gaste cristais'],
+    ['gift', 'Baú de poder', 'Siga a luz dourada'],
+  ] : [
+    ['move', 'Andar', k('W', 'A', 'S', 'D')],
+    [sc.icon, `Magia de ${sc.name}`, 'Clique (mira no mouse)'],
+    ['circle-dot', 'Nova', k('Espaço')],
+    ['sword-slice', 'Golpes da classe', `${k('1', '2', '3')} cura ${k('4')}`],
+    ['rotate-ccw-clock', 'Voltar no tempo', `${k('Q')} até ao cair`],
+    ['sparkles', 'Relíquias (3 equipadas)', k('Q', 'E', 'R')],
+    ['book-open', 'Grimório', `${k('Tab')} gaste cristais`],
+    ['gift', 'Baú de poder', 'Siga a luz dourada'],
+  ];
+  show(`
+    <div class="eyebrow" style="color:${sc.css}">${sc.name}</div>
+    <div class="title">Como jogar</div>
+    <div class="help">${rows.map(([ic, a, b]) => `<div class="row"><span class="ic">${medal(ic, 20)}</span><span class="a">${a}</span><span class="b">${b}</span></div>`).join('')}</div>
+    <div class="small">Limpe o andar para abrir a escada. No topo, o chefão guarda uma relíquia.</div>
+    <div class="actions"><button class="btn" id="ok">Começar</button></div>`, true);
+  const go = () => { window.removeEventListener('keydown', onKey); onOk(); };
+  const onKey = (e: KeyboardEvent) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); go(); } };
+  window.addEventListener('keydown', onKey);
+  $('ok').onclick = go;
+}
+
+/** Botão de ataque (toque) e cor de destaque seguem a escola escolhida. */
+export function setSchool(school: SchoolId) {
+  previewSchool = school;
+  const sc = SCHOOLS[school];
+  const fire = $('btn-fire');
+  fire.innerHTML = medal(sc.icon, 40);
+  fire.style.setProperty('--fc', sc.css);
+}
+
+const lvTag = (n: number) => n ? `<span class="lv">Nv ${n} → ${n + 1}</span>` : '<span class="lv new">Novo</span>';
+
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+const roman = (n: number) => ROMAN[n - 1] ?? String(n);
+const UI_IMG = import.meta.env.BASE_URL + 'ui/';
+// ponto da prévia do mapa que fica no centro do card (% horizontal), por chefão
+const PREVIEW_X: Record<string, number> = { qm004_Orc: 45, ke021_Skeleton_Golem: 55, ky172_PlantWarrior: 50, qm003_Demon: 30, ke020_Necromancer: 50, ky139_Lorekeeper: 55, ky183_Hoarder: 35, ky136_Clanker: 50, kz002_Mannequin_Large: 40 };
+const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 3 5.8 3 10.5c0 2.6 1.2 4.4 3 5.6V20h3v-2h2v2h2v-2h2v2h3v-3.9c1.8-1.2 3-3 3-5.6C21 5.8 17.5 2 12 2zm-3.5 12a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zm7 0a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z"/></svg>';
+let wmKey: ((e: KeyboardEvent) => void) | null = null;
+
+/**
+ * Tela de fases: as etapas do ciclo em painéis altos (acordeão). O painel aberto mostra a prévia do mapa,
+ * o chefão em 3D, a relíquia que ele guarda e o tamanho da fase. Sem rótulos: ícone, cor e posição dizem o que é.
+ */
+export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void) {
+  const cycle = cycleOf(stage), first = cycle * THEMES.length, cur = stage - first;
+  let open = cur;
+  const draw = () => {
+    const cards = THEMES.map((t, i) => {
+      const st = first + i, s = st < stage ? 'done' : st === stage ? 'cur' : 'lock';
+      const m = t.boss.model, r = t.boss.relic, c = RELICS[r].color;
+      const floors = levelsInStage(st);
+      const act = i === cur ? `<button class="wm-go" id="go">Entrar${isTouch() ? '' : ' <kbd>Enter</kbd>'}</button>`
+        : onJump ? `<button class="wm-jump" data-jump="${i}" title="Modo de teste: ir direto para esta fase">Ir para esta fase</button>` : '';
+      return `<div class="wm-cd ${s}${i === open ? ' big' : ''}" data-i="${i}" style="--c:${c};--px:${PREVIEW_X[m] ?? 50}%" role="button" tabindex="0">
+        <div class="wm-art" style="background-image:url(${UI_IMG}fases/${m}.webp)"></div>
+        <div class="wm-boss"><img src="${UI_IMG}chefes/${m}.webp" alt=""></div>
+        <div class="wm-num">${roman(i + 1)}</div>
+        <div class="wm-rel"><img src="${UI_IMG}reliquias/${r}.webp" alt=""></div>
+        <div class="wm-tx"><div class="wm-tt">${t.name}</div>${s === 'lock' ? '' : `<div class="wm-bs">${t.boss.name}</div><div class="wm-fl">${t.subtitle}</div>`}
+          <div class="wm-pips">${'<i></i>'.repeat(floors)}${SKULL}</div>${act}</div></div>`;
+    }).join('');
+    const eq = relics.map(r => {
+      const k = equip.indexOf(r), passive = isPassiveRelic(r);
+      return `<button class="wm-sock${k >= 0 || passive ? ' on' : ''}" data-r="${r}" title="${RELICS[r].name}" style="--c:${RELICS[r].color}"${passive || !onEquip ? ' disabled' : ''}><img src="${UI_IMG}reliquias/${r}.webp" alt="${RELICS[r].name}">${passive ? '' : `<kbd>${k >= 0 ? RELIC_KEYS[k] : '+'}</kbd>`}</button>`;
+    }).join('');
+    const s = screen();
+    s.innerHTML = `<div class="wm" style="--bg:url(${UI_IMG}fases/${THEMES[open].boss.model}.webp)">
+      <div class="wm-top"><div class="wm-cyc"><span>Ciclo ${roman(cycle + 1)}</span><div class="wm-dots">${THEMES.map((t, i) => `<i class="${i < cur ? 'd' : i === cur ? 'c' : ''}" style="--c:${RELICS[t.boss.relic].color}"></i>`).join('')}</div></div>
+        <div class="wm-eq">${eq}<div class="wm-gems">${icon('gem', 16)}<span class="num">${fmt(score)}</span></div></div></div>
+      <div class="wm-acc">${cards}</div></div>`;
+    s.classList.remove('hub-on'); s.classList.add('on', 'wm-on');
+    const go = document.getElementById('go'); if (go) go.onclick = e => { e.stopPropagation(); onGo(); };
+    s.querySelectorAll<HTMLElement>('.wm-cd').forEach(el => el.onclick = e => {
+      if ((e.target as HTMLElement).closest('button')) return;
+      const i = Number(el.dataset.i); if (i !== open) { open = i; draw(); }
+    });
+    s.querySelectorAll<HTMLElement>('.wm-jump').forEach(b => b.onclick = e => { e.stopPropagation(); onJump!(Number(b.dataset.jump)); });
+    if (onEquip) s.querySelectorAll<HTMLButtonElement>('.wm-sock:not([disabled])').forEach(b => { b.onclick = () => onEquip(b.dataset.r as RelicId); });
+  };
+  draw();
+  if (wmKey) window.removeEventListener('keydown', wmKey);
+  wmKey = (e: KeyboardEvent) => {
+    if (!document.querySelector('#screen .wm')) { window.removeEventListener('keydown', wmKey!); wmKey = null; return; }
+    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); window.removeEventListener('keydown', wmKey!); wmKey = null; onGo(); }
+    else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { open = Math.max(0, Math.min(THEMES.length - 1, open + (e.code === 'ArrowRight' ? 1 : -1))); draw(); }
+  };
+  window.addEventListener('keydown', wmKey);
+}
+
+export function upgradeChoice(options: Upgrade[], title: string, levels: Record<string, number>, school: SchoolId, onPick: (u: Upgrade) => void) {
+  const sc = SCHOOLS[school];
+  show(`
+    <div class="eyebrow">${title}</div>
+    <div class="title">Escolha um aprimoramento</div>
+    <div class="cards">${options.map((u, i) => `<button class="card${u.school ? ' own' : ''}" data-i="${i}" style="--c:${sc.css}"><div class="ic">${medal(u.icon, 32)}</div><div class="nm">${u.name} ${lvTag(levels[u.id] ?? 0)}</div><div class="ds">${u.desc}</div>${isTouch() ? '' : `<kbd class="key">${i + 1}</kbd>`}</button>`).join('')}</div>`);
+  const pick = (i: number) => { window.removeEventListener('keydown', onKey); onPick(options[i]); };
+  const onKey = (e: KeyboardEvent) => { const i = Number(e.key) - 1; if (i >= 0 && i < options.length) pick(i); };
+  window.addEventListener('keydown', onKey);
+  screen().querySelectorAll('.card').forEach(c => (c as HTMLElement).onclick = () => pick(Number((c as HTMLElement).dataset.i)));
+}
+
+/** Grimório: todos os aprimoramentos, comprados com cristais, sem limite. */
+export function grimoire(list: Upgrade[], levels: Record<string, number>, crystals: number, school: SchoolId, cost: (lv: number) => number, onBuy: (u: Upgrade) => void, onClose: () => void) {
+  const sc = SCHOOLS[school];
+  show(`
+    <div class="grim-head"><div><div class="eyebrow" style="color:${sc.css}">Grimório · ${sc.name}</div><div class="title">Aprimorar</div></div>
+      <div class="purse">${icon('gem', 18)} <b class="num">${fmt(crystals)}</b></div></div>
+    <div class="grim" id="grim">${list.map((u, i) => {
+      const lv = levels[u.id] ?? 0, c = cost(lv), ok = crystals >= c;
+      return `<button class="g-item${u.school ? ' own' : ''}${ok ? '' : ' off'}" data-i="${i}" style="--c:${sc.css}"><span class="ic">${medal(u.icon, 22)}</span><span class="tx"><span class="nm">${u.name} ${lv ? `<span class="lv">Nv ${lv}</span>` : ''}</span><span class="ds">${u.desc}</span></span><span class="cost">${icon('gem', 13)} ${c}</span></button>`;
+    }).join('')}</div>
+    <div class="actions"><button class="btn ghost" id="close">${icon('x', 18)} Voltar ao jogo${isTouch() ? '' : ' <span class="kbd">Tab</span>'}</button></div>`, true);
+  screen().querySelector('.panel')!.classList.add('wide');
+  screen().querySelectorAll('.g-item').forEach(c => (c as HTMLElement).onclick = () => onBuy(list[Number((c as HTMLElement).dataset.i)]));
+  $('close').onclick = onClose;
+}
+
+export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
+  const r = RELICS[id];
+  show(`
+    <div class="eyebrow">${upgraded ? 'Relíquia fortalecida' : 'Nova relíquia'}</div>
+    <div class="relic-big" style="--c:${r.color}">${medal(RELIC_ICON[id], 60)}</div>
+    <div class="title">${r.name}</div>
+    <div class="subtitle">${upgraded ? 'Recarga 25% mais rápida.' : r.desc}</div>
+    ${!upgraded && r.key !== '—' && !isTouch() ? `<div class="keychip">Equipe até 3 relíquias: teclas <kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd></div>` : ''}
+    <div class="actions"><button class="btn" id="ok">Continuar</button></div>`, true);
+  $('ok').onclick = onOk;
+}
+
+export function gameOver(score: number, stage: number, floor: number, kills: number, gems: number, record: boolean, onRetry: () => void, onMenu: () => void) {
+  const best = loadBest();
+  show(`
+    <div class="eyebrow" style="color:var(--danger)">Você caiu</div>
+    <div class="title">Fim da jornada</div>
+    <div class="where-ended">${themeOf(stage).name} · etapa ${stage + 1}, andar ${floor + 1}</div>
+    <div class="stats">
+      <div class="stat"><b>${fmt(score)}</b><span>pontos</span></div>
+      <div class="stat"><b>${fmt(kills)}</b><span>monstros</span></div>
+      <div class="stat"><b>${fmt(gems)}</b><span>cristais</span></div>
+    </div>
+    ${record ? `<div class="record big">${icon('trophy', 18)} Novo recorde!</div>` : best ? `<div class="record">${icon('trophy', 16)} Recorde <b class="num">${fmt(best.score)}</b></div>` : ''}
+    <div class="actions"><button class="btn" id="retry">${icon('rotate-ccw', 18, 2.25)} Recomeçar${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">${icon('house', 18)} Menu</button></div>`, true);
+  $('retry').onclick = onRetry;
+  $('menu').onclick = onMenu;
+}
+
+export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void) {
+  show(`<div class="eyebrow">Jogo pausado · progresso salvo</div><div class="title">Pausa</div>
+    <div class="actions pause-actions"><button class="btn" id="resume">${icon('play', 18, 2.25)} Continuar</button><button class="btn ghost" id="school">${icon('wizard-staff', 18)} Escola e ataques</button><button class="btn ghost" id="help">${icon('info', 18)} Como jogar</button><button class="btn ghost" id="menu">${icon('house', 18)} Salvar e sair</button><button class="btn ghost danger" id="quit">${icon('log-out', 18)} Desistir</button></div>
+    <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
+  volumeSliders();
+  $('resume').onclick = onResume;
+  $('school').onclick = onSchool;
+  $('menu').onclick = onMenu;
+  $('help').onclick = onHelp;
+  $('quit').onclick = onQuit;
+}
+
+/** Opções do jogo: uma folha só, com seções. */
+export function options(onBack: () => void) {
+  show(`<div class="eyebrow">Opções</div>
+    <div class="opt-sec">Som</div>
+    <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>
+    <p class="opt-hint">A tecla M ou o botão de som no canto liga e desliga tudo.</p>
+    <div class="opt-sec">Tela</div>
+    <div class="actions"><button class="btn ghost" id="opt-fs">Tela cheia</button></div>
+    <div class="actions"><button class="btn" id="opt-back">Voltar</button></div>`, true);
+  volumeSliders();
+  $('opt-fs').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.().catch(() => {}); };
+  $('opt-back').onclick = onBack;
+}
+
+/** Liga os controles de volume (música e efeitos) da tela aberta. */
+function volumeSliders() {
+  const v = getVolumes();
+  const m = $('vol-music') as HTMLInputElement, f = $('vol-sfx') as HTMLInputElement;
+  m.value = String(Math.round(v.music * 100)); f.value = String(Math.round(v.sfx * 100));
+  const save = () => { const nv = { music: +m.value / 100, sfx: +f.value / 100 }; setVolumes(nv); setVolumePref(nv); };
+  m.oninput = save; f.oninput = save;
+  f.onchange = () => spellSfx.cast(getSchoolForPreview());
+}
+let previewSchool: SchoolId = 'arcano';
+const getSchoolForPreview = () => previewSchool;
+
+/** Painel da sala de treinamento: liga os bots e escolhe a dificuldade. */
+export function trainPanel(levels: string[] | null, cur = 0, onPick?: (i: number) => void, stages?: { names: string[]; cur: number; onPick: (i: number) => void }) {
+  const el = $('train');
+  el.classList.toggle('hidden', !levels);
+  if (!levels) { el.innerHTML = ''; return; }
+  el.innerHTML = `<span class="tr-t">Bots <small>tecla B</small></span>` + levels.map((n, i) => `<button class="tr-b${i === cur ? ' on' : ''}" data-i="${i}">${n}</button>`).join('')
+    + (stages ? `<span class="tr-t tr-f">Fase</span><select class="tr-s">${stages.names.map((n, i) => `<option value="${i}"${i === stages.cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` : '');
+  const sel = el.querySelector<HTMLSelectElement>('.tr-s');
+  if (sel && stages) { sel.onpointerdown = e => e.stopPropagation(); sel.onchange = () => { sel.blur(); stages.onPick(+sel.value); }; }
+  el.querySelectorAll<HTMLElement>('.tr-b').forEach(b => { b.onpointerdown = e => { e.stopPropagation(); onPick?.(+b.dataset.i!); }; });
+}
+
+// ---------- HUD ----------
+let bannerTimer = 0;
+export function banner(title: string, sub = '', ms = 2400) {
+  const b = $('banner');
+  b.querySelector('.b-title')!.textContent = title;
+  b.querySelector('.b-sub')!.textContent = sub;
+  b.classList.add('show');
+  clearTimeout(bannerTimer);
+  bannerTimer = window.setTimeout(() => b.classList.remove('show'), ms);
+}
+
+export function centerMsg(text: string, color = '#fff') {
+  const c = $('center-msg');
+  c.textContent = text;
+  c.style.color = color;
+}
+
+export function fx(id: 'rewind' | 'hurt' | 'dying', opacity: number) {
+  ($(`fx-${id}`) as HTMLElement).style.opacity = String(opacity);
+}
+
+export function showHud(on: boolean) { $('hud').classList.toggle('hidden', !on); if (!on) $('train').classList.add('hidden'); }
+
+export interface HudData {
+  hp: number; maxHp: number; where: string; objective: string; score: number; best: number; crystals: number; canBuy: boolean;
+  boss: { name: string; frac: number } | null;
+  slots: { icon: string; key: string; code: string; color: string; frac: number }[];
+  relics: RelicId[]; equip?: RelicId[]; canEquip?: boolean;
+  /** Recurso da classe: chi do Monge (orbes) ou Fúria do Licantropo (barra). */
+  res?: { label: string; v: number; max: number; dots?: boolean };
+}
+
+let lastSlotsKey = '';
+let lastRelics = '';
+export function updateHud(d: HudData) {
+  ($('hp-fill') as HTMLElement).style.width = `${Math.max(0, d.hp / d.maxHp) * 100}%`;
+  $('hp-text').textContent = `${Math.ceil(d.hp)} / ${d.maxHp}`;
+  let res = document.getElementById('res');
+  if (d.res && !res) { res = document.createElement('div'); res.id = 'res'; res.className = 'res'; $('hp-text').closest('.hp')!.after(res); }
+  if (res) {
+    res.classList.toggle('hidden', !d.res);
+    if (d.res) {
+      const k = `${d.res.label}|${d.res.v}`;
+      if (res.dataset.k !== k) {
+        res.dataset.k = k;
+        res.innerHTML = `<span class="res-l">${d.res.label}</span>` + (d.res.dots
+          ? `<span class="res-dots">${Array.from({ length: d.res.max }, (_, i) => `<i class="${i < d.res!.v ? 'on' : ''}"></i>`).join('')}</span>`
+          : `<span class="res-bar"><b style="width:${(d.res.v / d.res.max) * 100}%"></b></span><span class="res-n num">${Math.round(d.res.v)}</span>`);
+      }
+    }
+  }
+  $('where').textContent = d.where;
+  $('objective').innerHTML = d.objective;
+  $('score').textContent = d.score.toLocaleString('pt-BR');
+  $('crys').textContent = String(d.crystals);
+  $('btn-grim').classList.toggle('glow', d.canBuy);
+  $('best').textContent = `Recorde: ${Math.max(d.best, d.score).toLocaleString('pt-BR')}`;
+  $('bossbar').classList.toggle('hidden', !d.boss);
+  if (d.boss) { $('boss-name').textContent = d.boss.name; ($('boss-fill') as HTMLElement).style.width = `${d.boss.frac * 100}%`; }
+  const key = d.slots.map(s => s.key + s.icon).join('|');
+  const bar = $('hotbar');
+  if (key !== lastSlotsKey) {
+    lastSlotsKey = key;
+    // grupos para o celular: habilidades em fila à esquerda do ataque, relíquias em arco acima dele
+    let nSk = 0, nRl = 0;
+    bar.innerHTML = d.slots.map(s => { const rel = s.code.startsWith('Key'); const g = rel ? 'relic' : 'skill', gi = rel ? nRl++ : nSk++; return `<div class="slot g-${g}" data-code="${s.code}" style="--c:${s.color};--i:${gi}">${medal(s.icon, 32)}<div class="cd"></div><div class="k">${s.key === 'ESPAÇO' ? 'Esp' : s.key === 'NOVA' ? '' : s.key}</div></div>`; }).join('');
+  }
+  d.slots.forEach((s, i) => {
+    const el = bar.children[i] as HTMLElement;
+    if (!el) return;
+    (el.querySelector('.cd') as HTMLElement).style.setProperty('--p', `${(1 - s.frac) * 100}%`);
+    const ready = s.frac >= 1;
+    if (ready && !el.classList.contains('ready') && el.dataset.seen) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    el.dataset.seen = '1';
+    el.classList.toggle('ready', ready);
+  });
+  const eq = d.equip ?? d.relics;
+  const rk = d.relics.join(',') + '|' + eq.join(',') + (d.canEquip ? '!' : '');
+  if (rk !== lastRelics) {
+    lastRelics = rk;
+    $('relics-owned').classList.toggle('pick', !!d.canEquip);
+    $('relics-owned').innerHTML = d.relics.map(r => `<div class="r${eq.includes(r) || isPassiveRelic(r) ? '' : ' off'}" data-r="${r}" title="${RELICS[r].name}" style="--c:${RELICS[r].color}">${medal(RELIC_ICON[r], 16)}</div>`).join('');
+  }
+}
+
+/** Na sala de treinamento, tocar numa relíquia do canto equipa ou tira. */
+export function onRelicPick(fn: (r: RelicId) => void) {
+  $('relics-owned').addEventListener('pointerdown', e => {
+    const el = (e.target as HTMLElement).closest<HTMLElement>('.r');
+    if (!el || !$('relics-owned').classList.contains('pick')) return;
+    e.stopPropagation(); fn(el.dataset.r as RelicId);
+  });
+}
