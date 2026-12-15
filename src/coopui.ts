@@ -18,8 +18,8 @@ export function addMenuButtons(onCreate: () => void, onJoin: () => void) {
   const help = document.getElementById('h-help');
   if (!help || document.getElementById('coop-create')) return;
   help.insertAdjacentHTML('beforebegin', `
-    <button class="nav-btn" id="coop-create">${icon('users', 18)}<span><b>Criar sala</b><small>Jogue em dupla pelo código</small></span></button>
-    <button class="nav-btn" id="coop-join">${icon('portal', 18)}<span><b>Entrar numa sala</b><small>Use o código do outro mago</small></span></button>`);
+    <button class="nav-btn" id="coop-create">${icon('users', 18)}<span><b>Criar sala</b></span></button>
+    <button class="nav-btn" id="coop-join">${icon('portal', 18)}<span><b>Entrar em sala</b></span></button>`);
   $('coop-create').onclick = onCreate;
   $('coop-join').onclick = onJoin;
 }
