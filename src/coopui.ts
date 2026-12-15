@@ -19,8 +19,8 @@ export function addMenuButtons(onCreate: () => void, onJoin: () => void) {
   const help = document.getElementById('h-help');
   if (!help || document.getElementById('coop-create')) return;
   help.insertAdjacentHTML('beforebegin', `
-    <button class="nav-btn" id="coop-create">${icon('users', 18)}<span><b>Criar sala</b><small>Jogue em dupla pelo código</small></span></button>
-    <button class="nav-btn" id="coop-join">${icon('portal', 18)}<span><b>Entrar numa sala</b><small>Use o código do outro mago</small></span></button>`);
+    <button class="nav-btn" id="coop-create">${icon('users', 18)}<span><b>Criar sala</b></span></button>
+    <button class="nav-btn" id="coop-join">${icon('portal', 18)}<span><b>Entrar em sala</b></span></button>`);
   $('coop-create').onclick = onCreate;
   $('coop-join').onclick = onJoin;
 }
@@ -69,15 +69,15 @@ function copy(text: string, btn: string, ok: string) {
 export function askNick(prefill: string, onOk: () => void, onCancel: () => void) {
   show(`
     <div class="eyebrow">Jogo em dupla</div>
-    <div class="title">Como te chamam?</div>
+    <div class="title">Seu apelido</div>
     <div class="subtitle">Esse nome aparece para o outro mago, em cima do seu herói e no chat.</div>
-    <input class="room-input nick-input" id="nick-input" maxlength="${NICK_MAX}" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Seu nick" />
+    <input class="room-input nick-input" id="nick-input" maxlength="${NICK_MAX}" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Seu apelido" />
     <div class="coop-err" id="coop-err"></div>
     <div class="actions">
       <button class="btn" id="nick-ok">${icon('check', 18)} Continuar</button>
       <button class="btn ghost" id="cancel">${icon('x', 18)} Voltar</button>
     </div>
-    <div class="small">De ${NICK_MIN} a ${NICK_MAX} letras ou números. Dá para trocar depois em Opções.</div>`);
+    <div class="small">De ${NICK_MIN} a ${NICK_MAX} letras ou números. Dá para trocar depois em Conta e save.</div>`);
   const inp = $('nick-input') as HTMLInputElement;
   inp.value = prefill || getNick();
   const go = () => {

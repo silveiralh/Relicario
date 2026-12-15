@@ -1,10 +1,10 @@
-// Nome do jogador ("nick") no jogo em dupla e no chat.
-// Ponto ÚNICO do código para o nome: hoje fica só no navegador (localStorage); quando existir
-// uma conta de verdade, basta trocar getNick/setNick para ler e gravar o nome da conta.
+// Nome do jogador ("apelido") no jogo em dupla e no chat.
+// O apelido mora no perfil (save.ts) e vem da conta quando a pessoa entra com o Google;
+// aqui só se aplica a regra do chat (letras, números, 2 a 16) em quem escreve e em quem chega.
+import * as save from './save';
 
-const KEY = 'mq-nick';
 export const NICK_MIN = 2;
-export const NICK_MAX = 16;
+export const NICK_MAX = save.NICK_MAX;
 
 /**
  * Limpa um nick (digitado aqui ou vindo do outro navegador, que nunca é confiável):
@@ -18,12 +18,12 @@ export function cleanNick(v: unknown): string {
 }
 
 export function getNick(): string {
-  try { return cleanNick(localStorage.getItem(KEY)); } catch { return ''; }
+  return cleanNick(save.getNick());
 }
 
 export function setNick(v: string): string {
   const n = cleanNick(v);
-  if (n) try { localStorage.setItem(KEY, n); } catch { /* navegador sem armazenamento: vale só nesta visita */ }
+  if (n) save.setNick(n);
   return n;
 }
 

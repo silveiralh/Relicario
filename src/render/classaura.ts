@@ -265,7 +265,7 @@ export class ClassRig {
 
   private schoolParts(fx: SpellFx, st: number, hp: THREE.Vector3, T: number) {
     const c = this.c1, c2 = this.c2, R = rnd, ring = (r0: number, r1: number, y0: number, y1: number) => { const a = R(0, 6.28), r = R(r0, r1); return hp.clone().add(V(Math.cos(a) * r, R(y0, y1), Math.sin(a) * r)); };
-    const necro = this.cls === 'necromante';
+    const soft = this.cls === 'necromante' || this.cls === 'licantropo'; // aura mais fraca: não pode apagar o boneco
     switch (this.sk) {
       case 'fogo': { const n = Math.random() < st * 9 ? 3 : 2; for (let j = 0; j < n; j++) fx.P({ tex: 'ember', p: ring(0.35, 0.8, 0.2, 1.6), v: V(R(-0.12, 0.12), R(0.25, 0.6), R(-0.12, 0.12)), c: [0xff8a1a, 0xffc23a, 0xff4a10][j % 3], s0: R(0.09, 0.13), s1: 0.01, a0: 1, a1: 0, life: R(1.2, 1.8), vr: R(-2, 2) }, true); break; }
       case 'gelo': { const n = Math.random() < st * 8 ? 2 : 1; for (let j = 0; j < n; j++) fx.P({ tex: 'flake', p: ring(0.4, 0.8, 0.8, 1.9), v: V(R(-0.12, 0.12), R(-0.35, -0.2), R(-0.12, 0.12)), c: Math.random() < 0.5 ? 0xbfe8ff : c, s0: R(0.17, 0.22), s1: 0.08, a0: 0.9, a1: 0, life: R(1.6, 2.2), vr: R(-1.2, 1.2) }, true); break; }
@@ -282,7 +282,7 @@ export class ClassRig {
         break;
       }
       case 'sombra': {
-        for (let j = 0; j < (necro ? 1 : 2); j++) fx.P({ tex: 'flame_03', p: ring(0.15, 0.55, 0.05, 0.3), v: V(R(-0.05, 0.05), R(0.45, 0.8), R(-0.05, 0.05)), c: j ? 0x7a1fe0 : 0xc060ff, s0: R(0.42, 0.58), s1: 0.05, a0: 0.7, a1: 0, life: R(0.5, 0.75), rot: R(-0.25, 0.25) }, true);
+        for (let j = 0; j < (soft ? 1 : 2); j++) fx.P({ tex: 'flame_03', p: ring(0.15, 0.55, 0.05, 0.3), v: V(R(-0.05, 0.05), R(0.45, 0.8), R(-0.05, 0.05)), c: j ? 0x7a1fe0 : 0xc060ff, s0: R(0.42, 0.58), s1: 0.05, a0: 0.7, a1: 0, life: R(0.5, 0.75), rot: R(-0.25, 0.25) }, true);
         if (Math.random() < st * 5) fx.P({ tex: 'smoke_04', norm: true, p: ring(0.2, 0.6, 0.1, 0.6), v: V(R(-0.1, 0.1), R(0.3, 0.55), R(-0.1, 0.1)), c: Math.random() < 0.5 ? 0x3a0a80 : 0x14061e, s0: 0.35, s1: 0.85, a0: 0.4, a1: 0, life: 1.4 }, true);
         break;
       }
@@ -294,7 +294,7 @@ export class ClassRig {
       }
       case 'almas': {
         const G = [0x1fd04a, 0x6ad81e, 0x2cff5e, 0xb6ff3a, 0x0a8a2a];
-        for (let j = 0; j < (necro ? 1 : 3); j++) fx.P({ tex: 'flame_03', p: ring(0.15, 0.6, 0.05, 0.4), v: V(R(-0.05, 0.05), R(0.5, 0.85), R(-0.05, 0.05)), c: G[Math.floor(R(0, 5))], s0: R(0.35, 0.55), s1: 0.04, a0: 0.8, a1: 0, life: R(0.5, 0.8), rot: R(-0.25, 0.25) }, true);
+        for (let j = 0; j < (soft ? 1 : 3); j++) fx.P({ tex: 'flame_03', p: ring(0.15, 0.6, 0.05, 0.4), v: V(R(-0.05, 0.05), R(0.5, 0.85), R(-0.05, 0.05)), c: G[Math.floor(R(0, 5))], s0: R(0.35, 0.55), s1: 0.04, a0: 0.8, a1: 0, life: R(0.5, 0.8), rot: R(-0.25, 0.25) }, true);
         break;
       }
     }
