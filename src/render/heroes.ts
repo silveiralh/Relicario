@@ -29,6 +29,12 @@ const GLOW: Record<SchoolId, [number, number, number]> = {
   arcano: [0, 0.7, 0], fogo: [0, 1, 0], gelo: [0, 0.5, 0], raio: [0, 0.9, 0], sombra: [0, 0.8, 0], tempo: [0, 0.8, 0], agua: [0.6, 0.4, 0], natureza: [0.5, 0, 0], almas: [0, 0.9, 0],
 };
 /**
+ * Classes com roupa grande na segunda cor (camisa do Licantropo, também na forma de lobo):
+ * brilho da roupa mais fraco e segunda cor um pouco mais escura, para o boneco continuar legível.
+ */
+const GLOW_K: Partial<Record<ClassId, number>> = { licantropo: 0.3 };
+const TINT2_K: Partial<Record<ClassId, number>> = { licantropo: 0.72 };
+/**
  * Roupa de cada classe em cada escola: [principal, segunda cor, detalhes].
  * Nenhuma cor principal ou segunda cor se repete entre as combinações.
  * O Necromante tem preto predominante; o Vampiro tem a roupa vermelho-sangue.
@@ -185,12 +191,12 @@ export class Hero {
       const h = this.hands[side];
       const names = c.weapons.filter(w => w[1] === side).map(w => w[0]).join(' ');
       if (!h || !names) continue;
-      const staff = /staff/i.test(names), shield = /shield/i.test(names);
+      const staff = /staff/i.test(names), shield = /shield/i.test(names), lyc = this.cls === 'licantropo';
       if (!staff) h.traverse(o => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         const m = (mesh.material as THREE.MeshStandardMaterial).clone();
-        m.emissiveIntensity = shield ? (this.cls === 'cavaleiro' ? 0.55 : 0.3) : this.cls === 'bruxa' ? 0.6 : 0.45;
+        m.emissiveIntensity = shield ? (this.cls === 'cavaleiro' ? 0.55 : 0.3) : this.cls === 'bruxa' ? 0.6 : lyc ? 0.12 : 0.45;
         mesh.material = m; this.glows.push({ m });
       });
       if (shield) continue;
@@ -206,7 +212,7 @@ export class Hero {
       if (bb.isEmpty()) continue;
       const tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: fxTex.light_02, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
       tip.position.set((bb.min.x + bb.max.x) / 2, bb.max.y, (bb.min.z + bb.max.z) / 2);
-      const k = staff ? 0.75 : this.cls === 'bruxa' ? 0.45 : 0.3;
+      const k = staff ? 0.75 : this.cls === 'bruxa' ? 0.45 : lyc ? 0.14 : 0.3;
       tip.scale.setScalar(k); h.add(tip); this.glows.push({ tip, k });
       if (staff) { const core = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffffff })); core.position.copy(tip.position); h.add(core); }
     }
@@ -262,8 +268,8 @@ export class Hero {
       if (x.eye) (x.eye.material as THREE.MeshBasicMaterial).color.copy(white ? W : gc.clone().lerp(W, 0.55));
     }
     if (this.u) {
-      this.u.uTint.value.setHex(P[0]); this.u.uTint2.value.setHex(this.cls === 'vampiro' ? hueToward(P[1], P[0], 0.035) : P[1]); this.u.uTint3.value.setHex(P[2]);
-      const g = GLOW[id]; this.u.uGlow.value.set(g[0], g[1], g[2]);
+      this.u.uTint.value.setHex(P[0]); this.u.uTint2.value.setHex(this.cls === 'vampiro' ? hueToward(P[1], P[0], 0.035) : P[1]); this.u.uTint2.value.multiplyScalar(TINT2_K[this.cls] ?? 1); this.u.uTint3.value.setHex(P[2]);
+      const g = GLOW[id], gk = GLOW_K[this.cls] ?? 1; this.u.uGlow.value.set(g[0] * gk, g[1] * gk, g[2] * gk);
     }
     (this.ring.material as THREE.ShaderMaterial).uniforms.color.value.setHex(SCHOOLS[id].color);
     this.rig?.setSchool(id, P[0]);
@@ -307,9 +313,9 @@ export class Hero {
       }
     }
     if (this.u) {
-      const g = GLOW[this.school];
+      const g = GLOW[this.school], gk = GLOW_K[this.cls] ?? 1;
       const k = this.pulseT > 0 ? 0.6 * Math.sin(Math.min(1, this.pulseT) * Math.PI) : 0;
-      this.u.uGlow.value.set(g[0] + k, g[1] + k, g[2] + k);
+      this.u.uGlow.value.set(g[0] * gk + k, g[1] * gk + k, g[2] * gk + k);
     }
     this.pulseT = Math.max(0, this.pulseT - dt);
     for (const x of this.glows) if (x.tip) x.tip.scale.setScalar((x.k ?? 0.45) * (0.85 + 0.15 * Math.sin(heroTime.value * 7)));
