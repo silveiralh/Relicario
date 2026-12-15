@@ -633,6 +633,7 @@ export class Game {
   }
 
   private pvK = 0;
+  private pvFree = 1; // fração da largura livre à esquerda do painel do herói (prévia)
   private pvSpan = 0;
   private pvCenter = new THREE.Vector3(); // centro da prévia (a câmera desliza até ele)
   private showcaseToken = 0;
@@ -692,7 +693,10 @@ export class Game {
     const pdt = Math.min(0.1, dt);
     this.pvK += ((pv ? 1 : 0) - this.pvK) * Math.min(1, pdt * 4);
     if (pv) this.pvSpan = pv.span;
-    if (this.pvK > 0.001) { const pk = this.pvK * this.pvK * (3 - 2 * this.pvK); vis += (Math.max(5.4, (this.pvSpan + 3.2) / a) - vis) * pk; at += ((short ? 0.38 : 0.45) - at) * pk; }
+    // o painel do herói continua à direita: a cena se encaixa no espaço livre à esquerda dele
+    if (pv) { const r = document.querySelector('.hero-panel')?.getBoundingClientRect(); this.pvFree = r && r.left > w * 0.3 ? r.left / w : 1; }
+    let pk = 0;
+    if (this.pvK > 0.001) { pk = this.pvK * this.pvK * (3 - 2 * this.pvK); vis += (Math.max(5.4, (this.pvSpan + 3.2) / (a * this.pvFree)) - vis) * pk; at += ((short ? 0.38 : 0.45) - at) * pk; }
     const cam = this.showCam;
     cam.aspect = a;
     const d = vis / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)));
@@ -702,6 +706,8 @@ export class Game {
     const dir = new THREE.Vector3(0.18 + sway, 0.2, 1).normalize();
     cam.position.copy(target).addScaledVector(dir, d);
     cam.lookAt(target);
+    const off = (1 - this.pvFree) * w / 2 * pk;
+    if (off > 0.5) cam.setViewOffset(w, h, off, 0, w, h); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
     this.renderPass.camera = cam;
     const fog = this.scene.fog as THREE.Fog | null;

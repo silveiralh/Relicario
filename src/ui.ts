@@ -179,8 +179,8 @@ export interface SchoolScreenOpts {
 export interface SkillCtl { play(ref: SkillRef): boolean; again(): void; loop(on: boolean): void; stop(): void }
 let pvLoop = true; // lembra a escolha de "Repetir" entre uma prévia e outra
 
-/** Botão de ver a habilidade (olho no canto). */
-const pvBtn = (ref: string, name: string) => `<button class="pv-btn" data-pv="${ref}" title="Ver ${name}" aria-label="Ver ${name}">${icon('play', 14)}</button>`;
+/** Marca de "toque para ver" no canto da habilidade (a que está passando diz "Vendo"). */
+const pvTag = (on: boolean) => `<span class="pv-tag">${icon('play', 11)}${on ? 'Vendo' : ''}</span>`;
 
 const ALL_B = BASICS.map(b => {
   const sc = SCHOOLS[b.school];
@@ -207,9 +207,11 @@ export function schoolScreen(o: SchoolScreenOpts) {
   let cl: ClassId = o.cls ?? 'mago';
   let tab: HeroTab = o.mode === 'run' && lastTab === 'escola' ? 'ataque' : lastTab;
   let slotSel = 0; // tecla escolhida na aba Golpes
+  let pvKey = ''; // habilidade passando na prévia ('move:2', 'heal', 'basic:fo_bola', 'relic:brasa')
+  const pvOn = (k: string) => (pvKey === k ? ' pv-cur' : '');
   const schoolsOf = (c: ClassId) => SCHOOL_LIST.filter(x => CLASSES[c].schools.includes(x.id));
   if (o.mode !== 'run' && !CLASSES[cl].schools.includes(cur)) { cur = schoolFor(cl, cur); o.onPreview(cur); }
-  const render = () => {
+  const render = (full = false) => {
     const sc = SCHOOLS[cur], m = o.mastery(cur), eq = o.equipped(cur);
     const C = CLASSES[cl], slots = o.kit?.(cl) ?? [...C.slots];
     const tabs: [HeroTab, string][] = [];
@@ -229,25 +231,28 @@ export function schoolScreen(o: SchoolScreenOpts) {
         <div class="sc-grid">${schoolsOf(cl).map((x, i) => `<button class="sc-item${x.id === cur ? ' on' : ''}" data-id="${x.id}" style="--c:${x.css}"><span class="dot"></span><span class="tx"><b>${x.name}</b><small>${x.tagline}</small></span>${isTouch() ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('')}</div>
         ${masteryBar(cur, m)}`;
     } else if (tab === 'golpes') {
-      const slotHtml = [0, 1, 2].map(k => { const mv = C.moves[slots[k]]; return `<button class="slot${k === slotSel ? ' sel' : ''}" data-slot="${k}"><kbd>${k + 1}</kbd><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></button>`; }).join('')
-        + `<div class="slot fixed"><kbd>4</kbd><b>${C.heal.name}</b><small>Cura</small>${o.skill ? pvBtn('heal', C.heal.name) : ''}</div>`;
+      const slotHtml = [0, 1, 2].map(k => { const mv = C.moves[slots[k]]; return `<button class="slot${k === slotSel ? ' sel' : ''}${pvOn(`move:${slots[k]}`)}" data-slot="${k}"><kbd>${k + 1}</kbd><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></button>`; }).join('')
+        + (o.skill ? `<button class="slot fixed${pvOn('heal')}" data-pv="heal"><kbd>4</kbd><b>${C.heal.name}</b><small>Cura</small></button>` : `<div class="slot fixed"><kbd>4</kbd><b>${C.heal.name}</b><small>Cura</small></div>`);
       const list = C.moves.map((mv, i) => {
-        const at = slots.indexOf(i);
-        const row = `<button class="mv${at === slotSel ? ' on' : ''}" data-mv="${i}">${icon(mv.icon, 18)}<span class="tx"><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></span>${at >= 0 ? `<kbd>${at + 1}</kbd>` : ''}</button>`;
-        return o.skill ? `<div class="mv-row">${row}${pvBtn(`move:${i}`, mv.name)}</div>` : row;
+        const at = slots.indexOf(i), k = `move:${i}`, cur = pvKey === k;
+        // com prévia: tocar só mostra o golpe; "Usar na tecla" troca a tecla escolhida (a lista não muda de lugar)
+        const use = o.skill && cur && at !== slotSel ? `<button class="btn sm mv-use" data-use="${i}">Usar na tecla ${slotSel + 1}</button>` : '';
+        return `<div class="mv-row"><button class="mv${at === slotSel ? ' on' : ''}${pvOn(k)}" data-mv="${i}">${icon(mv.icon, 18)}<span class="tx"><b>${mv.name}</b><small>${MOVE_KIND[mv.type] ?? ''}</small></span>${o.skill ? pvTag(cur) : ''}${at >= 0 ? `<kbd>${at + 1}</kbd>` : ''}</button>${use}</div>`;
       }).join('');
       body = `<div class="slots">${slotHtml}</div>
         <div class="sec">Golpe da tecla ${slotSel + 1}</div>
+        ${o.skill ? '<p class="hint">Toque num golpe para ver como ele é.</p>' : ''}
         <div class="mv-list">${list}</div>`;
     } else if (tab === 'ataque') {
       const melee = CLASSES[cl].range === 'near';
       body = `<p class="hint">${melee ? `${CLASSES[cl].name} luta de perto: o ataque básico é um golpe da arma em arco, com o efeito da escola. O ataque escolhido muda a força e o ritmo do golpe.` : 'Sai sozinho ao mirar ou com o botão grande.'} Mais ataques abrem com a maestria.</p>` + basicsOf(cur).map(b => {
         const st = ALL_B.find(x => x.b === b)!;
         const open = o.unlocked(cur, b.id), on = b.id === eq, lv = o.level(b.id);
-        return `<div class="atk${on ? ' on' : ''}${open ? '' : ' locked'}">
+        const pk = `basic:${b.id}`;
+        return `<div class="atk${on ? ' on' : ''}${open ? '' : ' locked'}${open && o.skill ? ' pv-ok' : ''}${pvOn(pk)}"${open && o.skill ? ` data-pv="${pk}"` : ''}>
           <span class="tx"><b>${open ? '' : icon('lock', 14)}${b.name}</b>${open ? ` <span class="lv">Nv ${lv + 1}</span>` : ''}<small>${b.desc}</small>
             <span class="stats3">${bar('Dano', st.dmg / MAXS.dmg)}${bar('Ritmo', st.rate / MAXS.rate)}${bar('Alcance', st.reach / MAXS.reach)}</span></span>
-          <span class="atk-act">${open && o.skill ? pvBtn(`basic:${b.id}`, b.name) : ''}${on ? `<span class="tag">Equipado</span>` : open ? `<button class="btn sm" data-eq="${b.id}">Equipar</button>` : `<span class="tag dim">Maestria ${fmt(b.unlock)}</span>`}</span>
+          <span class="atk-act">${open && o.skill ? pvTag(pvKey === pk) : ''}${on ? `<span class="tag">Equipado</span>` : open ? `<button class="btn sm" data-eq="${b.id}">Equipar</button>` : `<span class="tag dim">Maestria ${fmt(b.unlock)}</span>`}</span>
         </div>`;
       }).join('');
     } else {
@@ -256,7 +261,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
       const rel = o.skill ? `<div class="sec">Relíquias</div>
         <p class="hint">Toque numa relíquia conquistada para ver o poder dela.</p>
         <div class="pv-relics">${(Object.keys(RELICS) as RelicId[]).map(r => own.has(r)
-          ? `<button class="pv-rel" data-pv="relic:${r}" title="Ver ${RELICS[r].name}" style="--c:${RELICS[r].color}"><img src="${UI_IMG}reliquias/${r}.webp" alt=""><span>${RELICS[r].name}</span></button>`
+          ? `<button class="pv-rel${pvOn(`relic:${r}`)}" data-pv="relic:${r}" title="Ver ${RELICS[r].name}" style="--c:${RELICS[r].color}"><img src="${UI_IMG}reliquias/${r}.webp" alt=""><span>${RELICS[r].name}</span></button>`
           : `<span class="pv-rel locked" title="Ainda não conquistada">${icon('lock', 16)}<span>${RELICS[r].name}</span></span>`).join('')}</div>` : '';
       body = `${rel}<div class="sec">Aprimoramentos ${o.up ? 'desta jornada' : 'da escola'}</div>
         <p class="hint">Aparecem como cartas nos checkpoints e no Grimório.</p>
@@ -276,7 +281,23 @@ export function schoolScreen(o: SchoolScreenOpts) {
         <footer class="hp-foot">${confirm}<button class="btn ghost" id="sc-back">Voltar</button></footer>
       </section>`;
     const keep = screen().querySelector('.hc-scroll')?.scrollTop ?? 0;
-    if (o.mode === 'run') show(`<div class="hub inrun hero">${html}</div>`, false);
+    const panel = screen().querySelector<HTMLElement>('.hero-panel'), oldBody = panel?.querySelector<HTMLElement>('.hp-body');
+    if (!full && panel && oldBody) {
+      // já está na tela: troca só o conteúdo, sem animação de entrada e sem mexer na rolagem
+      const same = oldBody.dataset.tab === tab, top = oldBody.scrollTop;
+      const tmp = document.createElement('div'); tmp.innerHTML = html;
+      const np = tmp.querySelector<HTMLElement>('.hero-panel')!;
+      panel.style.cssText = np.style.cssText;
+      panel.querySelector('.hp-head')!.replaceWith(np.querySelector('.hp-head')!);
+      panel.querySelector('.hp-tabs')!.replaceWith(np.querySelector('.hp-tabs')!);
+      const nb = np.querySelector<HTMLElement>('.hp-body')!;
+      if (same) nb.classList.add('still');
+      oldBody.replaceWith(nb);
+      if (same) nb.scrollTop = top;
+      panel.querySelector('.hp-foot')!.replaceWith(np.querySelector('.hp-foot')!);
+      const ncol = tmp.querySelector('.hero-classes'), ocol = screen().querySelector('.hero-classes');
+      if (ncol && ocol) ocol.querySelectorAll('.cl-item').forEach(el => el.classList.toggle('on', (el as HTMLElement).dataset.cl === cl));
+    } else if (o.mode === 'run') show(`<div class="hub inrun hero">${html}</div>`, false);
     else showHub(html, 'hub-school hero');
     const hs = screen().querySelector('.hc-scroll'); if (hs) hs.scrollTop = keep;
     screen().querySelectorAll<HTMLElement>('[data-tab]').forEach(el => { if (el.tagName === 'BUTTON') el.onclick = () => { tab = lastTab = el.dataset.tab as HeroTab; uiSfx.swap(); render(); }; });
@@ -284,28 +305,31 @@ export function schoolScreen(o: SchoolScreenOpts) {
     screen().querySelectorAll<HTMLElement>('.cl-item').forEach(el => el.onclick = () => {
       const id = el.dataset.cl as ClassId;
       if (id === cl) return;
-      cl = id; slotSel = 0; o.onClass?.(id);
+      closeSkill(false); cl = id; slotSel = 0; o.onClass?.(id);
       if (!CLASSES[id].schools.includes(cur)) pick(schoolFor(id, cur)); else render();
     });
-    screen().querySelectorAll<HTMLElement>('[data-slot]').forEach(el => el.onclick = () => { slotSel = Number(el.dataset.slot); render(); });
-    screen().querySelectorAll<HTMLElement>('[data-mv]').forEach(el => el.onclick = () => {
-      const i = Number(el.dataset.mv), k = slotSel;
-      const next = [...slots];
+    const assign = (i: number) => {
+      const k = slotSel, next = [...slots];
       const was = next.indexOf(i);
       if (was >= 0) next[was] = next[k]; // já estava em outra tecla: troca de lugar
       next[k] = i;
       o.onKit?.(cl, next);
-      slotSel = (k + 1) % 3; // passa para a próxima tecla
+      if (!o.skill) slotSel = (k + 1) % 3; // sem prévia: passa para a próxima tecla
+      uiSfx.equip();
       render();
-    });
-    screen().querySelectorAll<HTMLElement>('[data-eq]').forEach(el => el.onclick = () => { o.onEquip(cur, el.dataset.eq!); render(); });
+    };
+    // tecla 1-3: escolhe a tecla e mostra o golpe dela
+    screen().querySelectorAll<HTMLElement>('[data-slot]').forEach(el => el.onclick = () => { slotSel = Number(el.dataset.slot); if (o.skill) showSkill(`move:${slots[slotSel]}`); else render(); });
+    screen().querySelectorAll<HTMLElement>('[data-mv]').forEach(el => el.onclick = () => { const i = Number(el.dataset.mv); if (o.skill) showSkill(`move:${i}`); else assign(i); });
+    screen().querySelectorAll<HTMLElement>('[data-use]').forEach(el => el.onclick = e => { e.stopPropagation(); assign(Number(el.dataset.use)); });
+    screen().querySelectorAll<HTMLElement>('[data-eq]').forEach(el => el.onclick = e => { e.stopPropagation(); o.onEquip(cur, el.dataset.eq!); render(); });
     screen().querySelectorAll<HTMLElement>('[data-pv]').forEach(el => el.onclick = e => { e.stopPropagation(); showSkill(el.dataset.pv!); });
     const t = document.getElementById('sc-test') as HTMLInputElement | null;
     if (t) t.onchange = e => { o.onTestUnlock((e.target as HTMLInputElement).checked); render(); };
     if (confirm) $('sc-ok').onclick = () => done(() => o.onConfirm(cur));
     $('sc-back').onclick = () => done(o.onBack);
   };
-  /** Abre a prévia: os painéis somem e fica a barra com o nome, "De novo", "Repetir" e "Fechar". */
+  /** Abre a prévia: a habilidade fica marcada na lista e a barra ao lado do painel tem "De novo", "Repetir" e "Fechar". */
   const showSkill = (key: string) => {
     if (!o.skill) return;
     const [k, v] = key.split(':'), C = CLASSES[cl];
@@ -317,6 +341,8 @@ export function schoolScreen(o: SchoolScreenOpts) {
     if (!o.skill.play(ref)) return;
     uiSfx.swap();
     o.skill.loop(pvLoop);
+    pvKey = key;
+    render();
     document.getElementById('pv-bar')?.remove();
     const bar = document.createElement('div');
     bar.id = 'pv-bar'; bar.className = 'pv-bar'; bar.style.setProperty('--c', SCHOOLS[cur].css);
@@ -327,17 +353,27 @@ export function schoolScreen(o: SchoolScreenOpts) {
       <button class="btn sm" id="pv-close">${icon('x', 16)} Fechar</button>`;
     screen().appendChild(bar);
     screen().classList.add('pv-on');
+    placeBar();
     $('pv-again').onclick = () => o.skill!.again();
     $('pv-loop').onclick = e => { pvLoop = !pvLoop; o.skill!.loop(pvLoop); const b = e.currentTarget as HTMLElement; b.innerHTML = loopLbl(); b.classList.toggle('on', pvLoop); };
-    $('pv-close').onclick = closeSkill;
+    $('pv-close').onclick = () => closeSkill();
   };
-  const closeSkill = () => {
+  const closeSkill = (redraw = true) => {
     if (!document.getElementById('pv-bar')) return;
     document.getElementById('pv-bar')?.remove();
     screen().classList.remove('pv-on');
     o.skill?.stop();
+    pvKey = '';
+    if (redraw) render();
   };
-  const pick = (id: SchoolId) => { if (id === cur) return; cur = id; o.onPreview(id); render(); };
+  /** A barra fica no meio do espaço livre à esquerda do painel (onde a cena aparece). */
+  const placeBar = () => {
+    const bar = document.getElementById('pv-bar'), p = screen().querySelector('.hero-panel');
+    if (!bar || !p) return;
+    const r = p.getBoundingClientRect();
+    bar.style.left = `${Math.max(bar.offsetWidth / 2 + 8, r.left / 2)}px`;
+  };
+  const pick = (id: SchoolId) => { if (id === cur) return; closeSkill(false); cur = id; o.onPreview(id); render(); };
   const onKey = (e: KeyboardEvent) => {
     if (document.getElementById('pv-bar')) { if (e.code === 'Escape') { e.stopPropagation(); closeSkill(); } return; }
     if (o.mode === 'run' || tab !== 'escola') return;
@@ -346,9 +382,10 @@ export function schoolScreen(o: SchoolScreenOpts) {
     if (i >= 0 && i < L.length) pick(L[i].id);
     if (e.code === 'Enter' && o.mode === 'start') done(() => o.onConfirm(cur));
   };
-  const done = (f: () => void) => { window.removeEventListener('keydown', onKey); closeSkill(); f(); };
+  const done = (f: () => void) => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', placeBar); closeSkill(false); f(); };
   window.addEventListener('keydown', onKey);
-  render();
+  window.addEventListener('resize', placeBar);
+  render(true);
 }
 
 /** Telinha de instruções: tudo o que antes ficava espalhado na tela. */
