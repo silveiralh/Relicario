@@ -154,7 +154,7 @@ export class ClassRig {
   }
 
   /** Cor própria para a aura (inimigos pintados): troca a cor da escola por outra. */
-  tint(c: number) { this.c1 = c; this.c2 = new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35).getHex(); for (const g of this.glows) if (!g.armor) g.m.emissive.setHex(c); }
+  tint(c: number, c2?: number) { this.c1 = c; this.c2 = c2 ?? new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35).getHex(); for (const g of this.glows) if (!g.armor) g.m.emissive.setHex(c); }
 
   /** Troca a cor dos brilhos e monta as peças da aura da escola. */
   setSchool(s: SchoolId, armor: number) {

@@ -7,14 +7,19 @@ import * as THREE from 'three';
  * - tinta: cor que cobre o que não tem cor própria;
  * - detalhe: 0 = cor lisa, 1 = mantém as sombras do desenho original por baixo;
  * - olhos: cor e força da malha de olhos (ou pontos de luz na cabeça, se o modelo não tem olhos).
+ * - opacidade: abaixo de 1 o corpo fica translúcido.
  * Ordem: tinta < parte < cor da textura < parte marcada com "sobre".
  */
 export interface Paint {
   detalhe?: number;
   tinta?: string | null;
+  /** brilho da tinta (o que não tem cor própria acende junto). */
+  tintaBrilho?: number;
   cores?: Record<string, { cor?: string; brilho?: number }>;
   partes?: Record<string, { cor?: string; brilho?: number; sobre?: boolean }>;
   olhos?: { cor: string; forca: number } | null;
+  /** 0-1: corpo translúcido (fantasmas). */
+  opacidade?: number;
 }
 
 type RGB = [number, number, number];
@@ -55,7 +60,7 @@ function bake(src: THREE.MeshStandardMaterial, p: Paint, parte: { cor?: string; 
       if (!out) {
         const r = d[i], gg = d[i + 1], b = d[i + 2];
         const c = pick(r, gg, b);
-        let cor = p.tinta ?? null, br = 0;
+        let cor = p.tinta ?? null, br = p.tinta ? p.tintaBrilho ?? 0 : 0;
         if (parte?.cor) cor = parte.cor;
         if (parte?.brilho) br = parte.brilho;
         if (c?.cor) cor = c.cor;
@@ -90,7 +95,7 @@ function bake(src: THREE.MeshStandardMaterial, p: Paint, parte: { cor?: string; 
     // sem textura: a cor do material faz o papel da cor original
     const hex = '#' + src.color.getHexString(), [r, gg, b] = rgbOf(hex);
     const c = pick(r, gg, b), cor = parte?.sobre && parte.cor ? parte.cor : c?.cor ?? parte?.cor ?? p.tinta;
-    const br = parte?.sobre && parte.brilho != null ? parte.brilho : c?.brilho ?? parte?.brilho ?? 0;
+    const br = parte?.sobre && parte.brilho != null ? parte.brilho : c?.brilho ?? parte?.brilho ?? (p.tinta ? p.tintaBrilho ?? 0 : 0);
     if (cor) mat.color.set(cor);
     if (br > 0 && cor) { mat.emissive = new THREE.Color(cor); mat.emissiveIntensity = br * 1.2; }
   }
@@ -99,7 +104,7 @@ function bake(src: THREE.MeshStandardMaterial, p: Paint, parte: { cor?: string; 
 
 /** Pinta todas as malhas do inimigo (armas presas na mão também). true = o modelo tem malha de olhos. */
 export function paintModel(root: THREE.Object3D, p: Paint): boolean {
-  const pk = JSON.stringify([p.detalhe, p.tinta, p.cores, p.partes]);
+  const pk = JSON.stringify([p.detalhe, p.tinta, p.tintaBrilho, p.cores, p.partes, p.opacidade]);
   let eyes = false;
   root.traverse(o => {
     const m = o as THREE.Mesh;
@@ -119,7 +124,11 @@ export function paintModel(root: THREE.Object3D, p: Paint): boolean {
     const parte = nome ? p.partes![nome] : undefined;
     const k = `${src.uuid}|${pk}|${nome ?? ''}`;
     let mat = cache.get(k);
-    if (!mat) { mat = bake(src, p, parte); cache.set(k, mat); }
+    if (!mat) {
+      mat = bake(src, p, parte);
+      if (p.opacidade != null && p.opacidade < 1) { mat.transparent = true; mat.opacity = p.opacidade; mat.depthWrite = false; }
+      cache.set(k, mat);
+    }
     m.material = mat;
   });
   return eyes;

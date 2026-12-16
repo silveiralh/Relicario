@@ -64,7 +64,7 @@ export interface Theme {
   /** Vagas do mapa (perto, longe, investida, saltador...): cor, tamanho e efeito valem só para a vaga, neste mapa. */
   slots: Partial<Record<MonsterKind, { tint?: number; scale?: number; fx?: Afflict; glow?: { color: number; parts: string[] }; eyes?: number; paint?: Paint }>>;
   emissiveProp?: number;
-  boss: { name: string; relic: RelicId; model: string; tint: number; scale: number; title: string; paint?: Paint; aura?: SchoolId; auraColor?: number };
+  boss: { name: string; relic: RelicId; model: string; tint: number; scale: number; title: string; paint?: Paint; aura?: SchoolId; auraColor?: number; auraColor2?: number };
   hidden?: boolean; // pronta, mas fora da versão lançada (só aparece na prévia)
 }
 
@@ -83,7 +83,7 @@ interface RawStage {
   ambiente: { fog: string; ceu: string[]; luzCeu: string; luzChao: string; sol: string; tochas: string; forcaSol?: number; forcaCeu?: number; brilho?: number; neblina?: number[]; agua?: string; lava?: string; aguaAltura?: number };
   inimigos: { cor: string | null; modelos: Record<string, string>; escalas?: Record<string, number>; cores?: Record<string, string>; brilho?: string | null;
     vagas?: Record<string, { modelo?: string; cor?: string; escala?: number; efeito?: Afflict; brilho?: { cor: string; em: string[] }; olhos?: string; pintura?: Paint }> };
-  chefao: { nome: string; titulo: string; modelo: string; cor: string; escala: number; reliquia: string; pintura?: Paint; aura?: string; auraCor?: string };
+  chefao: { nome: string; titulo: string; modelo: string; cor: string; escala: number; reliquia: string; pintura?: Paint; aura?: string; auraCor?: string; auraCor2?: string };
   oculta?: boolean; // true = fase pronta, mas ainda não lançada
 }
 
@@ -120,7 +120,7 @@ const ALL_THEMES: Theme[] = (data.etapas as unknown as RawStage[]).map(e => ({
   monsterTints: Object.fromEntries(Object.entries(e.inimigos.cores ?? {}).map(([k, v]) => [k, hex(v)])),
   monsterGlow: e.inimigos.brilho ? hex(e.inimigos.brilho) : null,
   emissiveProp: e.brilhoDosObjetos ? hex(e.brilhoDosObjetos) : undefined,
-  boss: { name: e.chefao.nome, title: e.chefao.titulo, model: e.chefao.modelo, tint: hex(e.chefao.cor), scale: e.chefao.escala, relic: e.chefao.reliquia as RelicId, paint: e.chefao.pintura, aura: e.chefao.aura as SchoolId | undefined, auraColor: e.chefao.auraCor ? hex(e.chefao.auraCor) : undefined },
+  boss: { name: e.chefao.nome, title: e.chefao.titulo, model: e.chefao.modelo, tint: hex(e.chefao.cor), scale: e.chefao.escala, relic: e.chefao.reliquia as RelicId, paint: e.chefao.pintura, aura: e.chefao.aura as SchoolId | undefined, auraColor: e.chefao.auraCor ? hex(e.chefao.auraCor) : undefined, auraColor2: e.chefao.auraCor2 ? hex(e.chefao.auraCor2) : undefined },
 }));
 
 /**

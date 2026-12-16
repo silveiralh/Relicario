@@ -2010,7 +2010,7 @@ export class Game {
         if (m.boss && bth.aura) {
           // aura da escola em volta do chefão, a mesma dos heróis (na cor da pintura, se houver)
           const rig = new ClassRig('mago', a.rig.root, bth.aura, 0xffffff);
-          if (bth.auraColor != null) rig.tint(bth.auraColor);
+          if (bth.auraColor != null) rig.tint(bth.auraColor, bth.auraColor2);
           rig.obj.scale.setScalar(m.scale);
           a.root.add(rig.obj);
           this.bossRigs.set(m.id, rig);
