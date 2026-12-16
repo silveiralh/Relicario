@@ -3,6 +3,8 @@
 import { basicLevel, basicsOf, defaultBasic, SCHOOL_LIST, SchoolId } from './schools';
 import type { GameState } from './state';
 import { ClassId, CLASSES, CLASS_LIST, isClass, schoolFor } from './classes';
+import { bossKey, heroesOfBoss, unlockStage } from './herois';
+import { PREVIEW, THEMES } from './progression';
 
 const KEY = 'magoquest.recorde.v1';
 const PROFILE = 'magoquest.perfil.v1';
@@ -49,6 +51,8 @@ export interface Profile {
   kits?: Partial<Record<ClassId, number[]>>; // golpes nas teclas 1, 2 e 3 de cada classe
   nick?: string; // apelido mostrado ao parceiro no jogo em dupla
   at?: string; // quando o perfil mudou pela última vez
+  chefoes?: string[]; // fases cujo chefão já foi vencido alguma vez (nome do lugar): liberam heróis
+  novos?: ClassId[]; // heróis liberados que o jogador ainda não abriu (marca "Novo")
 }
 
 const loadProfile = (): Profile => {
@@ -61,6 +65,16 @@ const loadProfile = (): Profile => {
 };
 let profile: Profile = loadProfile();
 
+/** Quem já jogava antes dos heróis bloqueados: o recorde e a jornada salva mostram até onde chegou. */
+function creditPastProgress(p: Profile) {
+  const reach = Math.max(read<Record_>(KEY)?.stage ?? 0, read<SavedRun>(RUN)?.state?.stage ?? 0);
+  if (reach <= 0) return;
+  const got = new Set(p.chefoes ?? []);
+  for (let k = 0; k < Math.min(reach, THEMES.length); k++) got.add(bossKey(k));
+  p.chefoes = [...got];
+}
+creditPastProgress(profile);
+
 export const getProfile = () => profile;
 export function saveProfile() { profile.at = new Date().toISOString(); write(PROFILE, profile); }
 
@@ -70,8 +84,28 @@ export const getNick = () => cleanNick(profile.nick);
 export function setNick(n: string) { profile.nick = cleanNick(n) || undefined; saveProfile(); }
 
 export function setSchool(s: SchoolId) { profile.school = s; saveProfile(); }
-export const getClass = (): ClassId => (isClass(profile.cls) && CLASS_LIST.some(c => c.id === profile.cls) ? profile.cls : 'mago');
-export function setClass(c: ClassId) { profile.cls = c; profile.school = schoolFor(c, profile.school); saveProfile(); }
+// ---------- heróis liberados por progresso ----------
+/** Aberto desde o começo, liberado por um chefão vencido, ou tudo aberto na prévia/teste. */
+export function isHeroOpen(c: ClassId): boolean {
+  const i = unlockStage(c);
+  return i == null || PREVIEW || !!profile.testUnlock || (profile.chefoes ?? []).includes(bossKey(i));
+}
+export const isHeroNew = (c: ClassId) => (profile.novos ?? []).includes(c);
+export function seeHero(c: ClassId) { if (isHeroNew(c)) { profile.novos = profile.novos!.filter(x => x !== c); saveProfile(); } }
+/** Marca o chefão da fase como vencido. Devolve os heróis que acabaram de ser liberados. */
+export function beatBoss(stage: number): ClassId[] {
+  const key = bossKey(stage);
+  if ((profile.chefoes ?? []).includes(key)) return [];
+  const before = heroesOfBoss(key).filter(isHeroOpen);
+  profile.chefoes = [...(profile.chefoes ?? []), key];
+  const fresh = heroesOfBoss(key).filter(c => !before.includes(c));
+  if (fresh.length) profile.novos = [...new Set([...(profile.novos ?? []), ...fresh])];
+  saveProfile();
+  return fresh;
+}
+
+export const getClass = (): ClassId => (isClass(profile.cls) && CLASS_LIST.some(c => c.id === profile.cls) && isHeroOpen(profile.cls) ? profile.cls : 'mago');
+export function setClass(c: ClassId) { if (!isHeroOpen(c)) return; profile.cls = c; profile.school = schoolFor(c, profile.school); saveProfile(); }
 // cada classe tem as suas escolas: um perfil antigo pode ter uma escola que a classe não usa
 profile.school = schoolFor(getClass(), profile.school);
 export const kitSlots = (c: ClassId): number[] => {
@@ -155,6 +189,9 @@ export function mergeBlobs(a: SaveBlob | null, b: SaveBlob | null): SaveBlob {
       seenHelp: old.seenHelp || neu.seenHelp,
       testUnlock: old.testUnlock || neu.testUnlock,
       nick: neu.nick ?? old.nick,
+      chefoes: [...new Set([...(old.chefoes ?? []), ...(neu.chefoes ?? [])])],
+      // "Novo" segue o perfil mais recente, mais o que só a outra cópia liberou
+      novos: [...new Set([...(neu.novos ?? []), ...(old.novos ?? []).filter(c => { const i = unlockStage(c); return i != null && !(neu.chefoes ?? []).includes(bossKey(i)); })])],
     };
   }
   const recorde = !a.recorde ? b.recorde : !b.recorde ? a.recorde : a.recorde.score >= b.recorde.score ? a.recorde : b.recorde;
@@ -171,6 +208,7 @@ export function applyBlob(b: SaveBlob) {
   const set = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem espaço */ } };
   set(PROFILE, b.perfil); set(KEY, b.recorde); set(RUN, b.jornada); set(RUN_END, b.fim);
   profile = loadProfile();
+  creditPastProgress(profile);
   profile.school = schoolFor(getClass(), profile.school);
 }
 

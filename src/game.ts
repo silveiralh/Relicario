@@ -522,7 +522,9 @@ export class Game {
       relics: save.loadRun()?.state.relics ?? ['tempo'],
       cls: p?.cls ?? save.getClass(),
       kit: c => (p ? (p.kitSlots ?? save.kitSlots(c)) : save.kitSlots(c)),
-      onClass: c => { save.setClass(c); this.showcaseClass(c); },
+      onClass: c => { save.setClass(c); save.seeHero(c); this.showcaseClass(c); },
+      heroOpen: save.isHeroOpen, heroNew: save.isHeroNew,
+      onPeek: c => this.showcaseClass(c ?? save.getClass()),
       onKit: (c, slots) => { save.setKitSlots(c, slots); if (p && (p.cls ?? 'mago') === c) { p.kitSlots = slots; p.act = undefined; } },
       onConfirm: id => { if (!coop) this.startRun(id); else { save.setSchool(id); if ('code' in coop) this.connectRoom(coop.code); else this.openRoom(); } },
       onBack: () => { if (inRun) this.togglePauseBack(); else this.showMenu(); },
@@ -1007,7 +1009,8 @@ export class Game {
       sfx2.relic();
       this.mode = 'choice';
       this.keys.clear(); this.mouseL = false;
-      ui.relicGained(id, !!e?.had, () => this.offerUpgrade('Etapa concluída!', () => { this.mode = 'map'; coopui.waitHost('Esperando o outro mago'); }));
+      const heroes = s.training ? [] : save.beatBoss(s.stage);
+      ui.relicGained(id, !!e?.had, () => this.showNewHeroes(heroes, () => this.offerUpgrade('Etapa concluída!', () => { this.mode = 'map'; coopui.waitHost('Esperando o outro mago'); })));
       return;
     }
     const had = s.relics.includes(id);
@@ -1020,7 +1023,8 @@ export class Game {
     sfx2.relic();
     this.mode = 'choice';
     this.keys.clear(); this.mouseL = false;
-    ui.relicGained(id, had, () => {
+    const heroes = s.training ? [] : save.beatBoss(s.stage);
+    ui.relicGained(id, had, () => this.showNewHeroes(heroes, () => {
       this.offerUpgrade('Etapa concluída!', () => {
         s.player.hp = s.player.maxHp;
         if (s.ally) { s.ally.hp = s.ally.maxHp; s.ally.dead = false; }
@@ -1028,7 +1032,14 @@ export class Game {
         this.clearWorld();
         this.showMap();
       });
-    });
+    }));
+  }
+
+  /** Um aviso por herói liberado, em sequência. */
+  private showNewHeroes(list: ClassId[], then: () => void) {
+    if (!list.length) { then(); return; }
+    sfx2.relic();
+    ui.heroUnlocked(list[0], () => this.showNewHeroes(list.slice(1), then));
   }
 
   private gameOver() {
