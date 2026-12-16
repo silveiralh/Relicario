@@ -154,10 +154,11 @@ function makeFloor(stage: number, i: number): Floor {
       }
   };
   // liga dois cômodos; se estão quase alinhados, o corredor é uma reta só
+  const W2 = 2; // meia largura do corredor: 5 casas, para o grupo lutar sem engarrafar
   const link = (a: Room, b: Room) => {
-    if (Math.abs(a.cy - b.cy) <= 2) { const y0 = Math.min(a.cy, b.cy) - 1, y1 = Math.max(a.cy, b.cy) + 1; carve(a.cx, y0, b.cx, y1); return; }
-    if (Math.abs(a.cx - b.cx) <= 2) { const x0 = Math.min(a.cx, b.cx) - 1, x1 = Math.max(a.cx, b.cx) + 1; carve(x0, a.cy, x1, b.cy); return; }
-    carve(a.cx, a.cy - 1, b.cx, a.cy + 1); carve(b.cx - 1, a.cy, b.cx + 1, b.cy);
+    if (Math.abs(a.cy - b.cy) <= 2) { const y0 = Math.min(a.cy, b.cy) - W2, y1 = Math.max(a.cy, b.cy) + W2; carve(a.cx, y0, b.cx, y1); return; }
+    if (Math.abs(a.cx - b.cx) <= 2) { const x0 = Math.min(a.cx, b.cx) - W2, x1 = Math.max(a.cx, b.cx) + W2; carve(x0, a.cy, x1, b.cy); return; }
+    carve(a.cx, a.cy - W2, b.cx, a.cy + W2); carve(b.cx - W2, a.cy, b.cx + W2, b.cy);
   };
 
   if (isBoss) {
@@ -175,8 +176,8 @@ function makeFloor(stage: number, i: number): Floor {
     for (let gx = 0; gx < g; gx++) for (let gy = 0; gy < g; gy++) {
       if (skip.has(`${gx},${gy}`)) continue;
       const cx = Math.round((gx + 0.5) * cs), cy = Math.round((gy + 0.5) * cs);
-      const maxS = Math.floor(cs) - 3;
-      const w = ri(Math.max(7, Math.floor(maxS * 0.7)), maxS), h = ri(Math.max(7, Math.floor(maxS * 0.7)), maxS);
+      const maxS = Math.floor(cs) - 3, lo = 0.88; // cômodos ocupam quase toda a célula da grade
+      const w = ri(Math.max(7, Math.floor(maxS * lo)), maxS), h = ri(Math.max(7, Math.floor(maxS * lo)), maxS);
       const r = rand();
       const shape = r < 0.55 ? 'rect' : r < 0.85 ? 'oct' : 'oval';
       slot.set(`${gx},${gy}`, rooms.length);
