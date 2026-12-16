@@ -1,4 +1,6 @@
 import { Afflict, MonsterKind, VAGAS } from './config';
+import type { Paint } from './render/monsterpaint';
+import type { SchoolId } from './schools';
 
 export type RelicId = 'tempo' | 'escudo' | 'passo' | 'brasa' | 'gelo' | 'ampulheta' | 'raizes' | 'fantasma' | 'ancora' | 'engrenagem';
 
@@ -60,9 +62,9 @@ export interface Theme {
   monsterModels: Record<string, string>;
   monsterTints: Record<string, number>; monsterGlow: number | null;
   /** Vagas do mapa (perto, longe, investida, saltador...): cor, tamanho e efeito valem só para a vaga, neste mapa. */
-  slots: Partial<Record<MonsterKind, { tint?: number; scale?: number; fx?: Afflict; glow?: { color: number; parts: string[] }; eyes?: number }>>;
+  slots: Partial<Record<MonsterKind, { tint?: number; scale?: number; fx?: Afflict; glow?: { color: number; parts: string[] }; eyes?: number; paint?: Paint }>>;
   emissiveProp?: number;
-  boss: { name: string; relic: RelicId; model: string; tint: number; scale: number; title: string };
+  boss: { name: string; relic: RelicId; model: string; tint: number; scale: number; title: string; paint?: Paint; aura?: SchoolId; auraColor?: number };
   hidden?: boolean; // pronta, mas fora da versão lançada (só aparece na prévia)
 }
 
@@ -80,8 +82,8 @@ interface RawStage {
   tocha: string; brilhoDosObjetos?: string | null;
   ambiente: { fog: string; ceu: string[]; luzCeu: string; luzChao: string; sol: string; tochas: string; forcaSol?: number; forcaCeu?: number; brilho?: number; neblina?: number[]; agua?: string; lava?: string; aguaAltura?: number };
   inimigos: { cor: string | null; modelos: Record<string, string>; escalas?: Record<string, number>; cores?: Record<string, string>; brilho?: string | null;
-    vagas?: Record<string, { modelo?: string; cor?: string; escala?: number; efeito?: Afflict; brilho?: { cor: string; em: string[] }; olhos?: string }> };
-  chefao: { nome: string; titulo: string; modelo: string; cor: string; escala: number; reliquia: string };
+    vagas?: Record<string, { modelo?: string; cor?: string; escala?: number; efeito?: Afflict; brilho?: { cor: string; em: string[] }; olhos?: string; pintura?: Paint }> };
+  chefao: { nome: string; titulo: string; modelo: string; cor: string; escala: number; reliquia: string; pintura?: Paint; aura?: string; auraCor?: string };
   oculta?: boolean; // true = fase pronta, mas ainda não lançada
 }
 
@@ -114,11 +116,11 @@ const ALL_THEMES: Theme[] = (data.etapas as unknown as RawStage[]).map(e => ({
   fogNear: e.ambiente.neblina?.[0] ?? 48, fogFar: e.ambiente.neblina?.[1] ?? 95,
   monsterTint: e.inimigos.cor ? hex(e.inimigos.cor) : null,
   monsterModels: { ...e.inimigos.modelos, ...Object.fromEntries(Object.entries(e.inimigos.vagas ?? {}).filter(([k, v]) => VAGAS[k] && v.modelo).map(([k, v]) => [VAGAS[k], v.modelo!])) },
-  slots: Object.fromEntries(Object.entries(e.inimigos.vagas ?? {}).filter(([k]) => VAGAS[k]).map(([k, v]) => [VAGAS[k], { tint: v.cor ? hex(v.cor) : undefined, scale: v.escala, fx: v.efeito, glow: v.brilho ? { color: hex(v.brilho.cor), parts: v.brilho.em } : undefined, eyes: v.olhos ? hex(v.olhos) : undefined }])),
+  slots: Object.fromEntries(Object.entries(e.inimigos.vagas ?? {}).filter(([k]) => VAGAS[k]).map(([k, v]) => [VAGAS[k], { tint: v.cor ? hex(v.cor) : undefined, scale: v.escala, fx: v.efeito, glow: v.brilho ? { color: hex(v.brilho.cor), parts: v.brilho.em } : undefined, eyes: v.olhos ? hex(v.olhos) : undefined, paint: v.pintura }])),
   monsterTints: Object.fromEntries(Object.entries(e.inimigos.cores ?? {}).map(([k, v]) => [k, hex(v)])),
   monsterGlow: e.inimigos.brilho ? hex(e.inimigos.brilho) : null,
   emissiveProp: e.brilhoDosObjetos ? hex(e.brilhoDosObjetos) : undefined,
-  boss: { name: e.chefao.nome, title: e.chefao.titulo, model: e.chefao.modelo, tint: hex(e.chefao.cor), scale: e.chefao.escala, relic: e.chefao.reliquia as RelicId },
+  boss: { name: e.chefao.nome, title: e.chefao.titulo, model: e.chefao.modelo, tint: hex(e.chefao.cor), scale: e.chefao.escala, relic: e.chefao.reliquia as RelicId, paint: e.chefao.pintura, aura: e.chefao.aura as SchoolId | undefined, auraColor: e.chefao.auraCor ? hex(e.chefao.auraCor) : undefined },
 }));
 
 /**
