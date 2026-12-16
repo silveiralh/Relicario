@@ -186,7 +186,7 @@ export interface LevelParams {
 export const KIND_WEIGHT: Partial<Record<MonsterKind, number>> = { minion: 3, mage: 2, warrior: 1.4, rogue: 1.3, charger: 1.2, leaper: 1.2, bomber: 1, brute: 0.7, healer: 0.6, flyer: 1 };
 export const KIND_CAP: Partial<Record<MonsterKind, number>> = { brute: 3, healer: 2, bomber: 4, flyer: 5 };
 
-export type PuzzleKind = 'plates' | 'targets' | 'sequence' | 'timed';
+export type PuzzleKind = 'plates' | 'targets' | 'sequence' | 'timed' | 'alavanca' | 'braseiros' | 'bloco' | 'dupla' | 'parede';
 
 export function levelParams(stage: number, level: number, rand: () => number): LevelParams {
   const d = difficulty(stage, level);
@@ -206,6 +206,11 @@ export function levelParams(stage: number, level: number, rand: () => number): L
   if (d >= 1.5) puzzles.push('targets');
   if (d >= 2.4) puzzles.push('sequence');
   if (d >= 4) puzzles.push('timed');
+  if (d >= 1) puzzles.push('alavanca');
+  if (d >= 1.2) puzzles.push('dupla');
+  if (d >= 1.6) puzzles.push('bloco');
+  if (d >= 1.8) puzzles.push('braseiros');
+  if (d >= 2) puzzles.push('parede');
   const puzzle = level === 0 && stage === 0 ? null : puzzles.length ? puzzles[Math.floor(rand() * puzzles.length)] : null;
   return {
     size,

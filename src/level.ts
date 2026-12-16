@@ -21,7 +21,8 @@ export interface Floor {
   decor: { x: number; y: number; rot: number; modelo: string; escala: number }[]; // enfeites que não bloqueiam
   lane: (x: number, y: number) => boolean; // trilha principal da entrada até a escada
   spikes: { x: number; y: number; phase: number }[];
-  puzzle: { kind: PuzzleKind; cells: Cell[] } | null;
+  /** cells = casas que contam para resolver; extra = o outro objeto do puzzle (grade do baú, barril, bloco). */
+  puzzle: { kind: PuzzleKind; cells: Cell[]; extra?: Cell[] } | null;
   params: LevelParams;
   entry: { x: number; y: number };
   rooms: Room[]; // cômodos em coordenadas do mundo
@@ -438,7 +439,44 @@ function makeFloor(stage: number, i: number): Floor {
     const one = order[ri(0, Math.min(2, order.length - 1))] ?? null;
     const cells: Cell[] = [];
     const tmpTargets: string[] = [];
-    for (let n = 0; n < count; n++) {
+    let extra: Cell[] | undefined;
+    // objeto sólido do puzzle (braseiro, alavanca, grade, entulho): não pode fechar nenhum canto do andar
+    const solidPick = (room: Room | null): Cell | null => {
+      for (let t = 0; t < 12; t++) {
+        const c2 = pickIn(t < 6 ? room : null, true);
+        if (!c2) continue;
+        const k = key(c2.x, c2.y);
+        blocked.set(k, { modelo: 'alvo', escala: 1, rot: 0 });
+        if (connected(1)) { freeCount -= 1; tmpTargets.push(k); return c2; }
+        blocked.delete(k);
+      }
+      return null;
+    };
+    const far = order[order.length - 1] ?? one, near = order[Math.min(1, order.length - 1)] ?? one;
+    const kind = params.puzzle;
+    if (kind === 'braseiros') { for (let n = 0; n < 3; n++) { const c2 = solidPick(one); if (c2) cells.push(c2); } }
+    else if (kind === 'dupla') { for (const r of [near, far]) { const c2 = pickIn(r, true) ?? pickIn(null, true); if (c2) cells.push(c2); } }
+    else if (kind === 'alavanca') { const lever = solidPick(far), cage = solidPick(near); if (lever && cage) { cells.push(lever); extra = [cage]; } }
+    else if (kind === 'parede') { const rub = solidPick(near), keg = pickIn(far, true); if (rub && keg) { cells.push(rub); extra = [keg]; } }
+    else if (kind === 'bloco') {
+      // placa e bloco no mesmo cômodo, com o retângulo entre os dois (e uma casa em volta) livre para manobrar
+      const freeAt = (gx: number, gy: number) => isFloor(gx - ox, gy - oy) && !blocked.has(key(gx, gy)) && !spikes.some(q => q.x === gx && q.y === gy);
+      const ice = themeOf(stage).name.startsWith('Abismo');
+      for (let t = 0; t < 40 && !cells.length; t++) {
+        const pl = pickIn(t < 25 ? one : null, true);
+        if (!pl) continue;
+        const dx = (rand() < 0.5 ? -1 : 1) * ri(2, 4), dy = ice ? 0 : (rand() < 0.5 ? -1 : 1) * ri(1, 3);
+        const bx = pl.x + (ice && rand() < 0.5 ? 0 : dx), by = pl.y + (ice && bx === pl.x ? dx : dy);
+        let ok = !used.has(key(bx, by));
+        for (let x = Math.min(pl.x, bx) - 1; ok && x <= Math.max(pl.x, bx) + 1; x++) for (let y = Math.min(pl.y, by) - 1; y <= Math.max(pl.y, by) + 1; y++) if (!freeAt(x, y)) { ok = false; break; }
+        if (!ok) { used.delete(key(pl.x, pl.y)); continue; }
+        used.add(key(bx, by)); cells.push(pl); extra = [{ x: bx, y: by }];
+      }
+    }
+    const isNew = kind === 'braseiros' || kind === 'dupla' || kind === 'alavanca' || kind === 'parede' || kind === 'bloco';
+    const need = kind === 'braseiros' ? 3 : kind === 'dupla' ? 2 : 1;
+    if (isNew && cells.length < need) cells.length = 0; // não coube: o andar fica sem puzzle
+    for (let n = 0; n < (isNew ? 0 : count); n++) {
       const room = spread ? order[(n * 2 + 1) % order.length] : one;
       let c2: Cell | null = null;
       for (let t = 0; t < 12 && !c2; t++) {
@@ -456,7 +494,7 @@ function makeFloor(stage: number, i: number): Floor {
       if (c2) cells.push(c2);
     }
     for (const k of tmpTargets) { blocked.delete(k); freeCount += 1; }
-    puzzle = { kind: params.puzzle, cells };
+    puzzle = isNew && !cells.length ? null : { kind: params.puzzle, cells, ...(extra ? { extra } : {}) };
   }
 
   const cells: Cell[] = [];

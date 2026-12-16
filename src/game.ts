@@ -75,6 +75,13 @@ const AFFLICT_COLOR: Record<string, number> = {
   escuro: 0x7a4ad8, dreno: 0xc8f2ff, marca: 0xff5ad0, encharcado: 0x4aa8ff, choque: 0xffe45a, raiz: 0xb07a3c, atraso: 0xffb84a, gelo: 0xcfeeff,
 };
 /** Nome curto de cada efeito na barra de vida. */
+/** Anel aceso no chão, para marcar um objeto que o herói pode pegar. */
+function flat2(color: number) {
+  const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 20), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  m.rotation.x = -Math.PI / 2; m.position.y = 0.08;
+  return m;
+}
+
 const AFFLICT_NAME: Record<string, string> = { lento: 'Lento', veneno: 'Veneno', queimar: 'Queimando', escuro: 'Escuridão', marca: 'Marcado', choque: 'Choque', raiz: 'Preso', atraso: 'Atraso', gelo: 'Congelado' };
 /** Cor da barra de vida por tipo de inimigo. */
 const HPBAR: Record<string, number> = { mage: 0xff6ad5, warrior: 0xffa040, rogue: 0xffe060, charger: 0xff5a3a, leaper: 0xffb060, bomber: 0xfff04a, brute: 0xd07a40, healer: 0x6aff9a, flyer: 0x9ad0ff };
@@ -173,6 +180,7 @@ export class Game {
     }
     return this.softTexC;
   }
+  private pzMeshes = new Map<string, THREE.Object3D>();
   private hazDrops: { o: THREE.Object3D; t: number; T: number; y: number }[] = [];
   private ambMeshes = new Map<number, { g: THREE.Group; ring: THREE.Mesh; bars: THREE.Group }>();
   private roots!: RootFx;
@@ -466,7 +474,7 @@ export class Game {
     }
     if (!best) {
       const f = getFloor(p.floor), pz = s.puzzles[p.floor];
-      if (f.puzzle?.kind === 'targets' && pz) f.puzzle.cells.forEach((c, i) => {
+      if ((f.puzzle?.kind === 'targets' || (f.puzzle?.kind === 'braseiros' && !pz?.solved)) && pz) f.puzzle.cells.forEach((c, i) => {
         const d = Math.hypot(c.x + 0.5 - p.x, c.y + 0.5 - p.y);
         if (!pz.active[i] && d < bd) { bd = d; best = { x: c.x + 0.5, y: c.y + 0.5 }; }
       });
@@ -968,6 +976,8 @@ export class Game {
     this.teleMeshes.clear();
     for (const m of this.hazMeshes.values()) m.removeFromParent();
     this.hazMeshes.clear();
+    for (const m of this.pzMeshes.values()) m.removeFromParent();
+    this.pzMeshes.clear();
     for (const d of this.hazDrops) d.o.removeFromParent();
     this.hazDrops = [];
     for (const m of this.ambMeshes.values()) m.g.removeFromParent();
@@ -1829,7 +1839,8 @@ export class Game {
           break;
         case 'checkpoint': if (mine) dicas.trigger('evento:checkpoint'); if (mine) this.offerUpgrade('Checkpoint!', () => { this.mode = 'play'; }); break;
         case 'puzzleStep': sfx2.plate(); break;
-        case 'puzzleFail': sfx2.fail(); ui.banner('A sequência se desfaz', '', 1500); break;
+        case 'puzzleFail': { sfx2.fail(); const k = getFloor(s.player.floor).puzzle?.kind; ui.banner(k === 'braseiros' ? 'Os braseiros apagam' : k === 'dupla' ? 'A placa solta' : k === 'bloco' ? 'O bloco volta ao lugar' : 'A sequência se desfaz', '', 1500); break; }
+        case 'mimic': this.particles.burst(this.v(e.x, e.y, e.h + 0.8), 30, [0xffd36b, 0x7a4a1c, 0xff5a3c], 7, 0.6); this.shake(0.3); sfx2.fail(); ui.banner('Era um mímico!', '', 1500); dicas.trigger('puzzle:mimico'); break;
         case 'puzzleSolved': sfx2.solved(); ui.banner('As runas respondem', '', 1500); break;
         case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); dicas.trigger('horda:emboscada'); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
         case 'reinforce': ui.banner('Reforços', '', 1400); dicas.trigger('horda:reforco'); break;
@@ -2002,7 +2013,12 @@ export class Game {
     return kind === 'plates' ? 'Pise em todas as placas para liberar a escada'
       : kind === 'timed' ? 'Ative todas as placas antes do tempo acabar'
         : kind === 'sequence' ? 'Pise nas runas na ordem em que elas acendem'
-          : 'Destrua os cristais com sua magia';
+          : kind === 'alavanca' ? 'Ache a alavanca: ela abre a grade do baú'
+            : kind === 'braseiros' ? 'Acenda todos os braseiros antes que o primeiro apague'
+              : kind === 'bloco' ? 'Empurre o bloco até a placa'
+                : kind === 'dupla' ? 'Duas placas longe uma da outra: aperte as duas a tempo'
+                  : kind === 'parede' ? 'Leve o barril até o entulho para explodir'
+                    : 'Destrua os cristais com sua magia';
   }
 
   private shakeT = 0;
@@ -2481,6 +2497,7 @@ export class Game {
       const ch = getFloor(c.floor).h;
       v.obj.position.set(wx(c.x), ch, wz(c.y));
       v.beam.position.set(wx(c.x), ch + 2.4, wz(c.y));
+      if (c.mimic) v.obj.rotation.z = t % 2.6 < 0.35 ? Math.sin(t * 45) * 0.06 : 0; // o mímico treme de leve de vez em quando
       v.beam.visible = !c.open && Math.abs(c.floor - p.floor) <= 1;
       (v.beam.material as THREE.SpriteMaterial).opacity = 0.35 + Math.sin(t * 3) * 0.15;
       if (c.open) v.openT = Math.min(1, v.openT + dt * 3);
@@ -2551,6 +2568,86 @@ export class Game {
     }
     for (const [id, g] of this.teleMeshes) if (!teleIds.has(id)) { g.removeFromParent(); this.teleMeshes.delete(id); }
 
+    // objetos dos puzzles novos: braseiros, alavanca e grade, entulho e barril, bloco de empurrar
+    {
+      const pf = getFloor(p.floor), ppz = s.puzzles[p.floor], want = new Set<string>();
+      if (pf.puzzle && ppz) {
+        const kind = pf.puzzle.kind, cs = pf.puzzle.cells, ex = pf.puzzle.extra ?? [];
+        const top = (x: number, y: number) => this.floors.get(p.floor)?.topAt(wx(x), wz(y)) ?? pf.h;
+        const std = (color: number, em = 0) => new THREE.MeshStandardMaterial({ color, emissive: em, roughness: 0.8, flatShading: true });
+        const put = (id: string, x: number, y: number, make: () => THREE.Object3D, lerp = 1) => {
+          id = p.floor + ':' + id; want.add(id);
+          let o = this.pzMeshes.get(id);
+          const tx = wx(x), tz = wz(y);
+          if (!o) { o = make(); o.position.set(tx, top(x, y), tz); this.scene.add(o); this.pzMeshes.set(id, o); }
+          o.position.x += (tx - o.position.x) * lerp; o.position.z += (tz - o.position.z) * lerp; o.position.y = top(x, y);
+          return o;
+        };
+        if (kind === 'braseiros') cs.forEach((c, k) => {
+          const o = put('b' + k, c.x + 0.5, c.y + 0.5, () => {
+            const g = new THREE.Group();
+            const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.34, 0.9, 6), std(0x2a2620)); foot.position.y = 0.45;
+            const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.3, 0.4, 8), std(0x4a3a2c)); bowl.position.y = 1.05;
+            const fire = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.1, 6), new THREE.MeshBasicMaterial({ color: 0xffa030 })); fire.position.y = 1.75; fire.name = 'fire';
+            const lamp = new THREE.PointLight(0xff8a30, 0, 9); lamp.position.y = 2; lamp.name = 'lamp';
+            g.add(foot, bowl, fire, lamp); return g;
+          });
+          const on = ppz.active[k], fire = o.getObjectByName('fire')!;
+          fire.visible = on; fire.scale.set(1, 0.85 + Math.sin(t * 13 + k) * 0.18, 1);
+          (o.getObjectByName('lamp') as THREE.PointLight).intensity = on ? 14 : 0;
+          if (dt > 0 && on && Math.random() < 0.4) this.spellFx.P({ tex: 'flame_03', p: V3(o.position.x + (Math.random() - 0.5) * 0.4, o.position.y + 1.5, o.position.z + (Math.random() - 0.5) * 0.4), v: V3(0, 1.6, 0), c: Math.random() < 0.5 ? 0xff7a1e : 0xffc040, s0: 0.4, s1: 0.05, life: 0.5 });
+        });
+        if (kind === 'alavanca') {
+          const o = put('lever', cs[0].x + 0.5, cs[0].y + 0.5, () => {
+            const g = new THREE.Group();
+            const base = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.6), std(0x4a4650)); base.position.y = 0.18;
+            const arm = new THREE.Group(); arm.name = 'arm'; arm.position.y = 0.3;
+            const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.3, 6), std(0x8a8f98)); stick.position.y = 0.65;
+            const knob = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff4a3c, emissive: 0xa01808 })); knob.position.y = 1.3; knob.name = 'knob';
+            arm.add(stick, knob); g.add(base, arm); g.rotation.y = Math.PI / 4; return g;
+          });
+          const arm = o.getObjectByName('arm')!, tz = ppz.active[0] ? -0.75 : 0.75;
+          arm.rotation.z += (tz - arm.rotation.z) * Math.min(1, dt * 10);
+          ((o.getObjectByName('knob') as THREE.Mesh).material as THREE.MeshStandardMaterial).color.set(ppz.active[0] ? 0x4ae07a : 0xff4a3c);
+          if (!ppz.solved && ex[0]) put('cage', ex[0].x + 0.5, ex[0].y + 0.5, () => {
+            const g = new THREE.Group(), iron = new THREE.MeshStandardMaterial({ color: 0x3a3e48, metalness: 0.7, roughness: 0.4 });
+            for (let n = 0; n < 12; n++) { const a = (n / 12) * Math.PI * 2, bar = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2, 5), iron); bar.position.set(Math.cos(a) * 0.85, 1, Math.sin(a) * 0.85); g.add(bar); }
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.07, 5, 16), iron); ring.rotation.x = Math.PI / 2; ring.position.y = 2;
+            const chest = propClone('chest_gold'); chest.scale.setScalar(0.95); chest.rotation.y = Math.PI * 0.25;
+            g.add(ring, chest); return g;
+          });
+        }
+        if (kind === 'parede') {
+          if (!ppz.solved) put('rubble', cs[0].x + 0.5, cs[0].y + 0.5, () => {
+            const g = new THREE.Group();
+            for (let n = 0; n < 7; n++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42 + (n % 3) * 0.14, 0), std(n % 2 ? 0x6a6258 : 0x54504a)); r.position.set(Math.cos(n * 2.1) * 0.5, 0.35 + (n % 4) * 0.33, Math.sin(n * 2.1) * 0.5); r.rotation.set(n, n * 2, n * 3); g.add(r); }
+            const crack = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false })); crack.position.y = 0.9; crack.name = 'crack';
+            g.add(crack); return g;
+          }).getObjectByName('crack')!.scale.setScalar(0.8 + Math.sin(t * 3) * 0.25);
+          if (!ppz.solved && ex[0]) {
+            const car = ppz.who == null ? null : ppz.who === 0 ? s.player : s.ally;
+            const o = put('keg', car ? car.x : ex[0].x + 0.5, car ? car.y : ex[0].y + 0.5, () => {
+              const g = new THREE.Group(), body = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.75, 10), std(0x7a4a2c)); body.position.y = 0.38; body.name = 'body';
+              for (const y of [0.15, 0.6]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.07, 10), std(0x1c1614)); band.position.y = y; body.add(band); band.position.y = y - 0.38; }
+              const fuse = new THREE.Mesh(new THREE.SphereGeometry(0.09, 6, 5), new THREE.MeshBasicMaterial({ color: 0xffc040 })); fuse.position.y = 0.45; body.add(fuse);
+              g.add(body, flat2(0xffc040)); return g;
+            }, car ? 1 : 1);
+            const body = o.getObjectByName('body')!;
+            body.position.y = car ? 2.5 + Math.sin(t * 6) * 0.05 : 0.38;
+            o.children[1].visible = !car; o.children[1].scale.setScalar(1 + Math.sin(t * 4) * 0.12);
+          }
+        }
+        if (kind === 'bloco' && ppz.bx != null) {
+          const o = put('block', ppz.bx + 0.5, ppz.by! + 0.5, () => {
+            const g = new THREE.Group(), box = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.5, 1.7), std(0x7a7f8c)); box.position.y = 0.76;
+            const cap = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.08, 1.3), new THREE.MeshStandardMaterial({ color: 0x2a2a3a, emissive: 0x5fe8e0, emissiveIntensity: 0.8 })); cap.position.y = 1.54; cap.name = 'cap';
+            g.add(box, cap); return g;
+          }, Math.min(1, dt * 14));
+          ((o.getObjectByName('cap') as THREE.Mesh).material as THREE.MeshStandardMaterial).emissiveIntensity = ppz.solved ? 2.6 : 0.6 + (ppz.pushT ?? 0) * 4;
+        }
+      }
+      for (const [id, o] of this.pzMeshes) if (!want.has(id)) { o.removeFromParent(); this.pzMeshes.delete(id); }
+    }
     // perigos próprios do mapa (jatos de lava, barris, gelo, carrinho)
     const hazIds = new Set<number>();
     for (const hz of s.haz ?? []) {
@@ -3012,8 +3109,8 @@ export class Game {
       const pz = s.puzzles[p.floor];
       if (pz && !pz.solved && f.puzzle) {
         const done = pz.active.filter(Boolean).length, n = pz.active.length;
-        const label = pz.kind === 'plates' ? 'Placas' : pz.kind === 'timed' ? 'Placas rápidas' : pz.kind === 'sequence' ? 'Runas em ordem' : 'Cristais';
-        parts.push(`${ui.icon('puzzle', 14)} ${label}: ${done}/${n}${pz.kind === 'timed' && pz.timer > 0 ? ` · ${pz.timer.toFixed(1)}s` : ''}${pz.kind === 'sequence' && pz.showT > 0 ? ' · observe…' : ''}`);
+        const label = pz.kind === 'plates' ? 'Placas' : pz.kind === 'timed' ? 'Placas rápidas' : pz.kind === 'sequence' ? 'Runas em ordem' : pz.kind === 'alavanca' ? 'Alavanca' : pz.kind === 'braseiros' ? 'Braseiros' : pz.kind === 'bloco' ? 'Bloco na placa' : pz.kind === 'dupla' ? 'Placa dupla' : pz.kind === 'parede' ? (pz.who != null ? 'Leve o barril ao entulho' : 'Entulho') : 'Cristais';
+        parts.push(`${ui.icon('puzzle', 14)} ${label}: ${done}/${n}${(pz.kind === 'timed' || pz.kind === 'dupla' || pz.kind === 'braseiros') && pz.timer > 0 ? ` · ${pz.timer.toFixed(1)}s` : ''}${pz.kind === 'sequence' && pz.showT > 0 ? ' · observe…' : ''}`);
       }
       objective = s.openStairs > p.floor ? `<b class="ok">${ui.icon('arrow-up', 14, 2.25)} Escada aberta! Suba</b>` : parts.join(' &nbsp;·&nbsp; ');
     }
