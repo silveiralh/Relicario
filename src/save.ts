@@ -10,7 +10,8 @@ const RUN = 'magoquest.jornada.v1';
 
 const read = <T>(k: string): T | null => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 const RUN_END = 'magoquest.jornada.fim'; // quando a última jornada acabou (morte ou desistência)
-const SYNCED = new Set([KEY, PROFILE, RUN, RUN_END]);
+const PROG = 'magoquest.progresso.v1'; // progresso permanente (não some quando a jornada acaba)
+const SYNCED = new Set([KEY, PROFILE, RUN, RUN_END, PROG]);
 
 /** Avisado sempre que algo do save muda (a nuvem usa para subir a cópia). */
 let changed: (() => void) | null = null;
@@ -107,6 +108,40 @@ export function setMutedPref(m: boolean) { profile.muted = m; saveProfile(); }
 export function setVolumePref(v: { music: number; sfx: number }) { profile.vol = v; saveProfile(); }
 export function setSeenHelp() { profile.seenHelp = true; saveProfile(); }
 
+// ---------- progresso permanente ----------
+/**
+ * O que fica de uma jornada para outra (morreu, volta do zero, mas isto continua).
+ * É o gancho para liberar heróis e atalhos: leia com getProgress() e escute com onProgress().
+ * - etapaMax: maior etapa já alcançada (0 = só a primeira; 3 = já chegou na quarta)
+ * - fases: índices das fases (em THEMES) cujo chefão já foi vencido pelo menos uma vez
+ * - chefoes: chefões vencidos somando todas as jornadas
+ * - jornadas: jornadas começadas; mortes: jornadas que acabaram sem vidas; quedas: vidas perdidas
+ */
+export interface Progress { v: 1; etapaMax: number; fases: number[]; chefoes: number; jornadas: number; mortes: number; quedas: number; at?: string }
+
+const emptyProgress = (): Progress => ({ v: 1, etapaMax: 0, fases: [], chefoes: 0, jornadas: 0, mortes: 0, quedas: 0 });
+const loadProgress = (): Progress => {
+  const p = read<Progress>(PROG);
+  return p && p.v === 1 ? { ...emptyProgress(), ...p, fases: [...(p.fases ?? [])] } : emptyProgress();
+};
+let progress = loadProgress();
+const progListeners = new Set<(p: Progress) => void>();
+
+export const getProgress = (): Readonly<Progress> => progress;
+/** Avisa quando o progresso muda (ex.: a tela de heróis libera um herói novo). Devolve a função para parar de ouvir. */
+export function onProgress(cb: (p: Progress) => void) { progListeners.add(cb); return () => progListeners.delete(cb); }
+function bump(f: (p: Progress) => void) {
+  f(progress);
+  progress.at = new Date().toISOString();
+  write(PROG, progress);
+  for (const cb of progListeners) cb(progress);
+}
+export const progressRunStarted = () => bump(p => { p.jornadas++; });
+export const progressStageReached = (stage: number) => { if (stage > progress.etapaMax) bump(p => { p.etapaMax = stage; }); };
+export const progressBossBeaten = (themeIndex: number) => bump(p => { p.chefoes++; if (!p.fases.includes(themeIndex)) p.fases.push(themeIndex); });
+export const progressLifeLost = () => bump(p => { p.quedas++; });
+export const progressRunLost = () => bump(p => { p.mortes++; });
+
 // ---------- jornada em andamento ----------
 export interface SavedRun { v: 1; savedAt: string; at: 'map' | 'play'; timeCd: number; state: GameState }
 
@@ -126,9 +161,18 @@ export function clearRun() {
 }
 
 // ---------- cópia do save (nuvem e código de exportar) ----------
-export interface SaveBlob { v: 1; perfil: Profile | null; recorde: Record_ | null; jornada: SavedRun | null; fim: string | null }
+export interface SaveBlob { v: 1; perfil: Profile | null; recorde: Record_ | null; jornada: SavedRun | null; fim: string | null; progresso?: Progress | null }
 
-export const snapshot = (): SaveBlob => ({ v: 1, perfil: read<Profile>(PROFILE), recorde: loadBest(), jornada: read<SavedRun>(RUN), fim: read<string>(RUN_END) });
+export const snapshot = (): SaveBlob => ({ v: 1, perfil: read<Profile>(PROFILE), recorde: loadBest(), jornada: read<SavedRun>(RUN), fim: read<string>(RUN_END), progresso: read<Progress>(PROG) });
+
+/** Progresso nunca diminui: fica o maior de cada número e a soma das fases vencidas. */
+function mergeProgress(a?: Progress | null, b?: Progress | null): Progress | null {
+  if (!a || a.v !== 1) return b && b.v === 1 ? b : null;
+  if (!b || b.v !== 1) return a;
+  const m = (k: 'etapaMax' | 'chefoes' | 'jornadas' | 'mortes' | 'quedas') => Math.max(a[k] ?? 0, b[k] ?? 0);
+  return { v: 1, etapaMax: m('etapaMax'), chefoes: m('chefoes'), jornadas: m('jornadas'), mortes: m('mortes'), quedas: m('quedas'),
+    fases: [...new Set([...(a.fases ?? []), ...(b.fases ?? [])])].sort((x, y) => x - y), at: later(a.at, b.at) ?? undefined };
+}
 
 const later = (a?: string | null, b?: string | null) => ((a ?? '') >= (b ?? '') ? a : b) ?? null;
 const maxMap = (a: Record<string, number> = {}, b: Record<string, number> = {}) => {
@@ -161,7 +205,7 @@ export function mergeBlobs(a: SaveBlob | null, b: SaveBlob | null): SaveBlob {
   const fim = later(a.fim, b.fim);
   let jornada = !a.jornada ? b.jornada : !b.jornada ? a.jornada : a.jornada.savedAt >= b.jornada.savedAt ? a.jornada : b.jornada;
   if (jornada && fim && jornada.savedAt < fim) jornada = null;
-  return { v: 1, perfil, recorde, jornada, fim };
+  return { v: 1, perfil, recorde, jornada, fim, progresso: mergeProgress(a.progresso, b.progresso) };
 }
 
 export const sameBlob = (a: SaveBlob, b: SaveBlob) => JSON.stringify(a) === JSON.stringify(b);
@@ -170,7 +214,10 @@ export const sameBlob = (a: SaveBlob, b: SaveBlob) => JSON.stringify(a) === JSON
 export function applyBlob(b: SaveBlob) {
   const set = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem espaço */ } };
   set(PROFILE, b.perfil); set(KEY, b.recorde); set(RUN, b.jornada); set(RUN_END, b.fim);
+  if (b.progresso !== undefined) set(PROG, b.progresso);
   profile = loadProfile();
+  progress = loadProgress();
+  for (const cb of progListeners) cb(progress);
   profile.school = schoolFor(getClass(), profile.school);
 }
 
