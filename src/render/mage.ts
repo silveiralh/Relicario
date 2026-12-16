@@ -147,6 +147,8 @@ export class MageShowcase {
   private emberT = 0;
   private hop = 0;
   intro = 0; // 1 = acabou de abrir (câmera se aproxima)
+  /** prévia de habilidade passando: quem mexe no herói é a prévia (sem magia automática, sem giro) */
+  hold = false;
   /** Herói de outra classe no pedestal (null = o mago de sempre). */
   private skin: { dress: (id: SchoolId) => void; update: (dt: number) => void; hand: () => THREE.Vector3 } | null = null;
 
@@ -222,13 +224,19 @@ export class MageShowcase {
 
   /** Toque no mago: ele comemora e solta a magia da escola. */
   react() {
-    if (!this.skin) return; // ainda sem herói no pedestal
+    if (!this.skin || this.hold) return; // ainda sem herói no pedestal
     this.hop = 1;
     this.mage.play('Cheer', { once: true, restart: true, fade: 0.12 });
     this.castT = 1.4;
     const hand = schoolHand(this.mage.rig.root);
     const hp = hand ? hand.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.5, 0)) : new THREE.Vector3(0, 1.6, 0);
     this.onCast?.(hp, this.mage.root.getWorldPosition(new THREE.Vector3()));
+  }
+
+  /** Prévia de habilidade começa/acaba. Ao acabar, o herói gira de volta suave para a câmera. */
+  setHold(on: boolean) {
+    this.hold = on;
+    if (!on) { this.turn = this.mage.root.rotation.y; this.mage.root.position.set(0, 0, 0); }
   }
 
   /** Lançar agora (ao trocar o ataque básico, por exemplo). */
@@ -275,6 +283,12 @@ export class MageShowcase {
     }
     this.intro = Math.max(0, this.intro - dt / 1.4);
     this.hop = Math.max(0, this.hop - dt * 2.5);
+    if (this.hold) {
+      this.ring.rotation.z = this.t * 0.4; this.ring2.rotation.z = -this.t * 0.25;
+      this.castT = 1.2; // ao fechar a prévia, a magia de sempre volta um pouco depois
+      if (this.skin) this.skin.update(dt); else this.mage.update(dt);
+      return;
+    }
     this.mage.root.position.y = Math.sin(this.hop * Math.PI) * 0.18;
     this.turn += (0.2 + this.spin - this.mage.root.rotation.y) * Math.min(1, dt * 6);
     this.mage.root.rotation.y = this.turn;
