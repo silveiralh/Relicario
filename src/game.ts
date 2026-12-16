@@ -52,6 +52,7 @@ import { healFx, MoveCtx, moveHitFx, moveStartFx, runeImpactFx } from './render/
 import { ClassId, CLASSES, isClass, isMelee, MOVE_INFO, Move } from './classes';
 import { heroKit, moveEnd } from './moves';
 import { Controle, PLAY_KEYS, sendKey, tapKey } from './controle';
+import * as dicas from './dicas';
 
 /** Distância (unidades 3D) entre o fim do caminho da demo e o alvo dela, por golpe que desloca o herói:
  *  positivo para antes do alvo, negativo passa do alvo (Atravessar, Passo do vento) ou recua (Recuo). */
@@ -468,6 +469,7 @@ export class Game {
 
   // ---------------- fluxo do jogo ----------------
   showMenu() {
+    dicas.clearHints();
     this.stopPreview();
     this.mode = 'menu';
     this.focus = 'home';
@@ -763,6 +765,7 @@ export class Game {
   showHelp(then: () => void) { ui.help(this.state?.player.school ?? 'arcano', this.isTouch, then); }
 
   private showMap() {
+    dicas.clearHints();
     this.mode = 'map';
     this.openShowcase(this.state.player.school);
     this.persist('map');
@@ -818,6 +821,12 @@ export class Game {
     ui.trainPanel(tr ? TRAIN_LEVELS.map(l => l.name) : null, tr?.level ?? 0, k => this.setTrainLevel(k), tr ? this.trainStages() : undefined);
     if (tr) ui.banner('Arena de treino', this.theme.name, 2600);
     else ui.banner(this.theme.name, `Etapa ${this.state.stage + 1}`, 2400);
+    // primeira vez na fase: cards de dica (puláveis). Em dupla o mundo não para, então só as dicas na hora certa.
+    if (!tr && !this.net && dicas.hasStageTips(this.theme.name)) {
+      this.mode = 'choice';
+      this.keys.clear(); this.mouseL = false;
+      dicas.stageIntro(this.theme.name, () => { if (this.mode === 'choice') this.mode = 'play'; });
+    }
   }
 
   private warmed = new WeakSet<THREE.Material>();
@@ -1037,6 +1046,8 @@ export class Game {
 
   private onRelic(id: RelicId, e?: { had?: boolean }) {
     const s = this.state;
+    dicas.seen(`rel-${id}`); // a carta da relíquia já explica o poder
+    if (!s.training) dicas.trigger('evento:reliquia');
     if (this.isGuest) {
       // o anfitrião já guardou a relíquia: aqui só a festa e a carta do convidado
       save.progressBossBeaten(s.stage % THEMES.length); save.progressStageReached(s.stage + 1);
@@ -1072,8 +1083,25 @@ export class Game {
   }
 
   /** Um aviso por herói liberado, em sequência. */
+  private tipScan = 0;
+  /** Primeira vez que um tipo de inimigo, horda, baú ou cristais aparece perto do herói: dica na hora certa. */
+  private scanTips() {
+    const s = this.state, p = s.player;
+    for (const m of s.monsters) {
+      if (m.floor !== p.floor || m.deadT > 0 || m.kind === 'boss' || m.mini) continue;
+      if ((m.x - p.x) ** 2 + (m.y - p.y) ** 2 > 81) continue;
+      dicas.trigger(`inimigo:${m.kind}`);
+      if (m.patrol) dicas.trigger('horda:patrulha');
+      if (m.nest) dicas.trigger('horda:ninho');
+      if (m.elite) dicas.trigger('horda:elite');
+    }
+    if (s.chests.some(c => !c.open && c.floor === p.floor)) dicas.trigger('evento:bau');
+    if (p.crystals >= 15) dicas.trigger('evento:cristais');
+  }
+
   private showNewHeroes(list: ClassId[], then: () => void) {
     if (!list.length) { then(); return; }
+    dicas.trigger('evento:heroi');
     sfx2.relic();
     ui.heroUnlocked(list[0], () => this.showNewHeroes(list.slice(1), then));
   }
@@ -1104,6 +1132,8 @@ export class Game {
     this.mode = 'play';
     ui.fx('rewind', 0); ui.centerMsg('');
     ui.banner(left === 1 ? 'Última vida' : `${left} vidas`, '', 1600);
+    dicas.trigger('evento:queda');
+    if (left === 1) dicas.trigger('evento:ultimaVida');
     this.persist();
   }
 
@@ -1162,12 +1192,22 @@ export class Game {
   private padTick() {
     const c = this.pad;
     c.poll();
-    const menu = !!document.querySelector('#screen.on');
+    const tips = dicas.tipOpen();
+    const menu = tips || !!document.querySelector('#screen.on');
     if (menu || !c.cur) { for (const k of this.padKeys) { this.keys.delete(k); sendKey(k, false); } this.padKeys.clear(); }
     if (!c.pressed.size && !c.released.size) return;
     if (menu) {
       // telas: ✕/A confirma (Enter), Options/Menu fecha a pausa
       if (c.pressed.has('a')) tapKey('Enter');
+      // cards de dica: ○/B pula ou volta, direcional e L1/R1 trocam de card ou de assunto
+      if (tips) {
+        if (c.pressed.has('b')) tapKey('Escape');
+        if (c.pressed.has('left') || c.pressed.has('lb')) tapKey('ArrowLeft');
+        if (c.pressed.has('right') || c.pressed.has('rb')) tapKey('ArrowRight');
+        if (c.pressed.has('down')) tapKey('ArrowDown');
+        if (c.pressed.has('up')) tapKey('ArrowUp');
+        return;
+      }
       if (c.pressed.has('start') && this.mode === 'paused') tapKey('Escape');
       return;
     }
@@ -1286,6 +1326,7 @@ export class Game {
 
     // em dupla o mundo não para: quem está num menu fica protegido
     const coopBusy = this.isHost && (this.mode === 'choice' || this.mode === 'paused');
+    if (this.mode === 'play' && this.state && (this.tipScan -= dt) <= 0) { this.tipScan = 0.5; this.scanTips(); }
     if (this.isGuest) {
       if (this.pendingScene && this.mode !== 'choice' && this.mode !== 'paused') this.guestScene(this.pendingScene);
       this.guestFrame(dt);
@@ -1713,6 +1754,7 @@ export class Game {
           break;
         }
         case 'afflict': {
+          if (e.who === 0) dicas.trigger(`efeito:${e.fx === 'gelo' ? 'lento' : e.fx}`);
           const c = AFFLICT_COLOR[e.fx] ?? 0xffffff;
           this.particles.burst(this.v(e.x, e.y, e.h), 16, [c, 0xffffff], 4, 0.5);
           if ((e.fx === 'empurrao' || e.fx === 'encharcado') && e.who === 0) this.shake(0.18);
@@ -1739,17 +1781,17 @@ export class Game {
         case 'nova': novaBlast(this.spellFx, this.v(e.x, e.y, e.h), Math.max(5, e.r * 2.4), () => this.shake(0.45)); spellSfx.nova(e.school, e); break;
         case 'pickup': this.particles.burst(this.v(e.x, e.y, e.h), 8, [0xfff2a0, 0x5fe0ff], 3, 0.35); sfx.pickup(e); break;
         case 'enemyCast': sfx.enemyCast(e); break;
-        case 'stairOpen': sfx.stair(); ui.banner('Escada aberta', '', 1600); break;
+        case 'stairOpen': sfx.stair(); ui.banner('Escada aberta', '', 1600); dicas.trigger('evento:escada'); break;
         case 'newFloor':
-          if (e.boss) { sfx2.boss(); setMood('boss'); ui.banner(this.theme.boss.name, this.theme.boss.title, 3200); this.shake(0.5); }
-          else if (getFloor(e.floor).puzzle) ui.banner(this.puzzleHint(getFloor(e.floor).puzzle!.kind), '', 2200);
+          if (e.boss) { sfx2.boss(); setMood('boss'); ui.banner(this.theme.boss.name, this.theme.boss.title, 3200); this.shake(0.5); dicas.trigger('evento:chefao'); }
+          else if (getFloor(e.floor).puzzle) { ui.banner(this.puzzleHint(getFloor(e.floor).puzzle!.kind), '', 2200); dicas.trigger(`puzzle:${getFloor(e.floor).puzzle!.kind}`); }
           break;
-        case 'checkpoint': if (mine) this.offerUpgrade('Checkpoint!', () => { this.mode = 'play'; }); break;
+        case 'checkpoint': if (mine) dicas.trigger('evento:checkpoint'); if (mine) this.offerUpgrade('Checkpoint!', () => { this.mode = 'play'; }); break;
         case 'puzzleStep': sfx2.plate(); break;
         case 'puzzleFail': sfx2.fail(); ui.banner('A sequência se desfaz', '', 1500); break;
         case 'puzzleSolved': sfx2.solved(); ui.banner('As runas respondem', '', 1500); break;
-        case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
-        case 'reinforce': ui.banner('Reforços', '', 1400); break;
+        case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); dicas.trigger('horda:emboscada'); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
+        case 'reinforce': ui.banner('Reforços', '', 1400); dicas.trigger('horda:reforco'); break;
         case 'targetBroken': this.particles.burst(this.v(e.x, e.y, e.h), 30, [0x9ff6ff, 0xffffff], 6, 0.6); sfx2.plate(); break;
         case 'move': {
           const p = mine ? s.player : s.ally;

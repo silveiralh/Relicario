@@ -54,6 +54,8 @@ export interface Profile {
   at?: string; // quando o perfil mudou pela última vez
   chefoes?: string[]; // fases cujo chefão já foi vencido alguma vez (nome do lugar): liberam heróis
   novos?: ClassId[]; // heróis liberados que o jogador ainda não abriu (marca "Novo")
+  dicas?: string[]; // cards de dica já vistos (não aparecem de novo sozinhos)
+  dicasOff?: boolean; // jogador desligou as dicas automáticas (o menu Dicas continua)
 }
 
 const loadProfile = (): Profile => {
@@ -141,6 +143,17 @@ export function setTestUnlock(on: boolean) { profile.testUnlock = on; saveProfil
 export function setMutedPref(m: boolean) { profile.muted = m; saveProfile(); }
 export function setVolumePref(v: { music: number; sfx: number }) { profile.vol = v; saveProfile(); }
 export function setSeenHelp() { profile.seenHelp = true; saveProfile(); }
+// ---------- cards de dica ----------
+export const seenTip = (id: string) => (profile.dicas ?? []).includes(id);
+export function markTips(ids: string[]) {
+  const fresh = ids.filter(id => !seenTip(id));
+  if (!fresh.length) return;
+  profile.dicas = [...(profile.dicas ?? []), ...fresh];
+  saveProfile();
+}
+export function resetTips() { profile.dicas = []; profile.dicasOff = false; saveProfile(); }
+export const tipsOff = () => !!profile.dicasOff;
+export function setTipsOff(off: boolean) { profile.dicasOff = off; saveProfile(); }
 
 // ---------- progresso permanente ----------
 /**
@@ -231,6 +244,8 @@ export function mergeBlobs(a: SaveBlob | null, b: SaveBlob | null): SaveBlob {
       basic: { ...old.basic, ...neu.basic },
       kits: { ...old.kits, ...neu.kits },
       seenHelp: old.seenHelp || neu.seenHelp,
+      // dica vista num aparelho fica vista no outro; "Ver de novo" zera só o perfil mais novo
+      dicas: neu.dicas && !neu.dicas.length ? [] : [...new Set([...(old.dicas ?? []), ...(neu.dicas ?? [])])],
       testUnlock: old.testUnlock || neu.testUnlock,
       nick: neu.nick ?? old.nick,
       chefoes: [...new Set([...(old.chefoes ?? []), ...(neu.chefoes ?? [])])],
