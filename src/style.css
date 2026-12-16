@@ -1275,3 +1275,11 @@ button.pv-rel:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent
 .hero .lock-goal b { display: block; font: 600 15px var(--font-display); color: #fff3d0; letter-spacing: .02em; }
 .hero .lock-goal small { display: block; margin-top: 3px; font-size: 12px; color: var(--parch-3); }
 .hero .hp-locked .hp-body { justify-content: flex-start; }
+/* efeitos ativos no herói: losango na cor do efeito + nome, embaixo da vida */
+.st-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.st-row:not(:empty) { margin-top: 6px; }
+.st { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-display, 'Cinzel Variable', serif); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #e9e2d6; }
+.st i { width: 8px; height: 8px; transform: rotate(45deg); flex: none; }
+/* escuridão da Cripta: as bordas da tela fecham por um instante */
+#dark-vig { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s linear;
+  background: radial-gradient(ellipse at center, transparent 24%, rgba(8, 2, 18, .82) 62%, rgba(4, 0, 10, .97) 100%); }

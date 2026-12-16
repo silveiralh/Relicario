@@ -50,7 +50,8 @@ export type GameEvent = Who & (
   | { type: 'puzzleFail' }
   | { type: 'targetBroken'; x: number; y: number; h: number }
   | { type: 'spike'; x: number; y: number }
-  | { type: 'afflict'; fx: Afflict; x: number; y: number; h: number; who: 0 | 1 }
+  | { type: 'afflict'; fx: Afflict | 'gelo'; x: number; y: number; h: number; who: 0 | 1 }
+  | { type: 'drain'; x: number; y: number; tx: number; ty: number; h: number }
   | { type: 'enemyHeal'; x: number; y: number; tx: number; ty: number; h: number }
   | { type: 'bonk'; x: number; y: number; h: number }
   | { type: 'fuse'; x: number; y: number; h: number }
@@ -345,15 +346,43 @@ export function hurtPlayer(s: GameState, dmg: number, ev: GameEvent[], p: Player
 
 /** Golpe de inimigo: dano e, se passou, o efeito da vaga (lento, veneno, queimar, empurrão a partir de (fx, fy)). */
 export function enemyHit(s: GameState, p: Player, dmg: number, fx: Afflict | undefined, fromX: number, fromY: number, ev: GameEvent[]) {
-  if (!hurtPlayer(s, dmg, ev, p) || !fx || p.dead) return;
-  if (fx === 'lento') p.slowT = Math.max(p.slowT, 2);
+  const marked = (p.markT ?? 0) > 0;
+  if (!hurtPlayer(s, marked ? dmg * 1.5 : dmg, ev, p)) return;
+  if (marked) p.markT = 0; // a marca arcana gasta no golpe que acertou
+  if (!fx || p.dead) return;
+  const push = (v: number) => {
+    const dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
+    p.pushT = 0.22; p.pvx = (dx / d) * v; p.pvy = (dy / d) * v;
+  };
+  const stun = (t: number) => { if ((p.stunCd ?? 0) > 0) return false; p.stunT = t; p.stunCd = t + 1.6; p.act = undefined; return true; };
+  let shown: Afflict | 'gelo' = fx;
+  if (fx === 'lento') {
+    p.slowT = Math.max(p.slowT, 2);
+    p.chillN = (p.chillT ?? 0) > 0 ? (p.chillN ?? 0) + 1 : 1; p.chillT = 3.5;
+    if (p.chillN >= 3) { p.chillN = 0; if (stun(0.5)) { p.iceT = 0.5; shown = 'gelo'; } }
+  }
   else if (fx === 'veneno') p.poisonT = 4;
   else if (fx === 'queimar') p.burnT = 2.2;
-  else {
-    const dx = p.x - fromX, dy = p.y - fromY, d = Math.hypot(dx, dy) || 1;
-    p.pushT = 0.22; p.pvx = (dx / d) * 9; p.pvy = (dy / d) * 9;
+  else if (fx === 'escuro') p.darkT = 2;
+  else if (fx === 'marca') p.markT = 4;
+  else if (fx === 'atraso') p.lagT = 3;
+  else if (fx === 'choque') stun(0.35);
+  else if (fx === 'encharcado') { p.slowT = Math.max(p.slowT, 1.6); push(5); }
+  else if (fx === 'dreno') {
+    // o golpe devolve vida ao inimigo ferido mais perto de onde ele veio
+    let best: Monster | null = null, bd = 7;
+    for (const m of s.monsters) {
+      if (m.deadT > 0 || m.floor !== p.floor || m.hp >= m.maxHp) continue;
+      const d = dist(m.x, m.y, fromX, fromY);
+      if (d < bd) { bd = d; best = m; }
+    }
+    if (best) {
+      best.hp = Math.min(best.maxHp, best.hp + Math.max(6, dmg * 0.8));
+      ev.push({ type: 'drain', x: p.x, y: p.y, tx: best.x, ty: best.y, h: heightAt(p.floor, p.x, p.y) + 1 });
+    }
   }
-  ev.push({ type: 'afflict', fx, x: p.x, y: p.y, h: heightAt(p.floor, p.x, p.y) + 1, who: p === s.player ? 0 : 1 });
+  else push(9);
+  ev.push({ type: 'afflict', fx: shown, x: p.x, y: p.y, h: heightAt(p.floor, p.x, p.y) + 1, who: p === s.player ? 0 : 1 });
 }
 
 /** Explosivo morto antes do pavio: ainda explode, com meio segundo de aviso. */
@@ -630,8 +659,9 @@ export function movePlayer(s: GameState, input: Input, dt: number, ev: GameEvent
       if (m) p.face = Math.atan2(m.y - p.y, m.x - p.x);
     }
   } else {
+    const stun = (p.stunT ?? 0) > 0 && !ghost;
     const speed = PLAYER.speed * p.stats.speedMul * (p.slowT > 0 && !ghost ? 0.5 : 1) * (ghost ? 1.25 : 1) * moveRoot(p);
-    p.moving = !input.busy && (input.moveX !== 0 || input.moveY !== 0);
+    p.moving = !input.busy && !stun && (input.moveX !== 0 || input.moveY !== 0);
     if (p.moving) {
       const nx = p.x + input.moveX * speed * dt;
       if (canStand(test, nx, p.y, PLAYER.radius)) p.x = nx;
@@ -735,12 +765,14 @@ function stepPlayer(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
   const st = p.stats;
 
   // ---------- recargas ----------
-  p.boltCd = Math.max(0, p.boltCd - dt);
-  p.novaCd = Math.max(0, p.novaCd - dt);
+  const cdt = dt * ((p.lagT ?? 0) > 0 ? 0.5 : 1); // atraso: as recargas correm pela metade
+  p.boltCd = Math.max(0, p.boltCd - cdt);
+  p.novaCd = Math.max(0, p.novaCd - cdt);
   p.castT = Math.max(0, p.castT - dt);
   p.invT = Math.max(0, p.invT - dt);
   p.hurtT = Math.max(0, p.hurtT - dt);
   p.slowT = Math.max(0, p.slowT - dt);
+  for (const k of ['darkT', 'markT', 'stunT', 'stunCd', 'lagT', 'chillT', 'iceT'] as const) if ((p[k] ?? 0) > 0) p[k] = Math.max(0, p[k]! - dt);
   if ((p.pushT ?? 0) > 0) p.pushT = Math.max(0, p.pushT! - dt);
   if ((p.poisonT ?? 0) > 0 || (p.burnT ?? 0) > 0) {
     // veneno e queimadura: dano pequeno a cada meio segundo, nunca mata sozinho
@@ -768,6 +800,7 @@ function stepPlayer(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
 
   movePlayer(s, input, dt, ev);
   if (input.busy) { p.act = undefined; return; }
+  if ((p.stunT ?? 0) > 0 && !((p.ghostT ?? 0) > 0)) return; // travado por choque ou gelo: sem golpes
   stepMoves(s, input, dt, ev);
   const ph = heightAt(p.floor, p.x, p.y);
 

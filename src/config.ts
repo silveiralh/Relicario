@@ -38,7 +38,13 @@ export const RELIC_TIME = {
 export type MonsterKind = 'minion' | 'warrior' | 'rogue' | 'mage' | 'charger' | 'leaper' | 'bomber' | 'brute' | 'healer' | 'flyer' | 'boss';
 
 /** Efeito que um inimigo deixa no herói ao acertar (vem da vaga no etapas.json). */
-export type Afflict = 'lento' | 'veneno' | 'queimar' | 'empurrao';
+/**
+ * Efeito que o golpe de um inimigo deixa no herói. Cada mapa tem o seu:
+ * escuro (bordas da tela escurecem), dreno (o inimigo recupera vida), marca (o próximo golpe dói mais),
+ * encharcado (lento e arrastado), choque (trava curta), atraso (recargas correm devagar).
+ * 'lento' três vezes seguidas congela por meio segundo.
+ */
+export type Afflict = 'lento' | 'veneno' | 'queimar' | 'empurrao' | 'escuro' | 'dreno' | 'marca' | 'encharcado' | 'choque' | 'atraso';
 
 /** Nome da vaga no etapas.json → tipo de inimigo no código. */
 export const VAGAS: Record<string, Exclude<MonsterKind, 'boss'>> = {
