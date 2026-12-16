@@ -1,0 +1,106 @@
+/* ==========================================================================
+   Cards de dica (src/dicas.ts). Segue o sistema visual (tema.css) e o de
+   movimento (movimento.css): moldura reta, ícone em medalhão, cor sozinha em
+   losango, seleção em ouro, só transform/opacity nas animações.
+   ========================================================================== */
+
+/* ---------- peças comuns ---------- */
+.dx-med { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
+  color: var(--c, var(--gold)); background: radial-gradient(circle at 50% 35%, #2a2128, var(--stone-0) 75%);
+  border: 1px solid var(--gold-lo); box-shadow: inset 0 0 0 3px rgba(0, 0, 0, .6), inset 0 0 0 4px rgba(214, 180, 106, .25); }
+.dx-tx { min-width: 0; text-align: left; }
+.dx-card, .dx-codex { text-align: left; }
+.dx-head { width: 100%; }
+.dx-tx b { display: block; font: 600 var(--fs-lg)/1.2 var(--font-display); color: var(--ink-hi); letter-spacing: .02em; }
+.dx-tx p { margin: 6px 0 0; font-size: var(--fs-md); line-height: 1.45; color: var(--ink); }
+.dx-tx p b, .dx-mini .dx-tx > span b { display: inline; font: inherit; font-weight: 600; color: var(--gold-hi); letter-spacing: 0; }
+.dx-keys { display: inline-flex; gap: 3px; vertical-align: 1px; }
+.dx-keys kbd { font-size: var(--fs-xs); line-height: 1.3; }
+kbd.dx-pad { color: var(--gold-hi); min-width: 22px; text-align: center; }
+/* cor sozinha = losango (marca de "tem dica nova") */
+.dx-new { display: inline-block; width: 7px; height: 7px; margin-left: 8px; transform: rotate(45deg); background: var(--gold-hi); box-shadow: 0 0 6px rgba(243, 220, 156, .7); vertical-align: 2px; }
+.dx-tag { font: 600 var(--fs-xs)/1 var(--font-display); letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin-left: 6px; vertical-align: 2px; }
+
+/* ---------- 1. começo de fase ---------- */
+#dicas { position: fixed; inset: 0; z-index: 25; display: none; place-items: center; padding: 16px;
+  background: radial-gradient(ellipse at 50% 50%, rgba(8, 6, 10, .45), rgba(6, 5, 8, .78)); opacity: 0; transition: opacity var(--t-saida) var(--e-entra); }
+#dicas.on { display: grid; opacity: 1; transition: opacity var(--t-tela) var(--e-sai); }
+@starting-style { #dicas.on { opacity: 0; } }
+.dx-card { width: min(540px, 94vw); padding: 18px 22px 16px; border: 1px solid var(--bronze); background: var(--panel-bg); box-shadow: var(--frame), var(--drop);
+  animation: dx-in var(--t-tela) var(--e-sai) both; }
+.dx-card[data-i]:not([data-i="0"]) { animation-duration: var(--t-medio); }
+@keyframes dx-in { from { opacity: 0; transform: translateY(var(--d-entra)); } to { opacity: 1; transform: none; } }
+.dx-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.dx-dots { display: flex; gap: 8px; }
+.dx-dots i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--gold-lo); }
+.dx-dots i.on { background: var(--gold-hi); border-color: var(--gold-hi); }
+.dx-body { display: flex; align-items: flex-start; gap: 18px; }
+.dx-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--hair); }
+.dx-btns { display: flex; gap: 8px; }
+.dx-off { font: inherit; font-size: var(--fs-sm); color: var(--ink-3); background: none; border: 0; padding: 8px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.dx-off:hover, .dx-off:focus-visible { color: var(--ink); }
+
+/* ---------- 2. na hora certa (não pausa) ---------- */
+#dica-mini { position: fixed; z-index: 15; left: max(16px, env(safe-area-inset-left)); top: 190px; width: min(360px, 40vw); pointer-events: none;
+  opacity: 0; transform: translateX(-10px); transition: opacity var(--t-saida) var(--e-entra), transform var(--t-saida) var(--e-entra); }
+#dica-mini.on { opacity: 1; transform: none; transition: opacity var(--t-tela) var(--e-sai), transform var(--t-tela) var(--e-sai); }
+#dica-mini.on .dx-mini { pointer-events: auto; }
+body:has(.dx-codex) #dica-mini { visibility: hidden; } /* o menu Dicas já mostra tudo */
+.dx-mini { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 14px 12px 10px; text-align: left; cursor: pointer;
+  font: inherit; color: var(--ink); border: 1px solid var(--bronze); background: var(--panel-bg); box-shadow: var(--frame), var(--drop); overflow: hidden; }
+.dx-mini .dx-med { width: 42px; height: 42px; }
+.dx-mini .dx-tx b { font-size: var(--fs-md); margin: 2px 0 3px; }
+.dx-mini .dx-tx > span { display: block; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink); }
+.dx-mini small.eyebrow { display: block; }
+.dx-time { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--gold); transform-origin: left; }
+#dica-mini.on .dx-time { animation: dx-time 7.5s linear both; }
+@keyframes dx-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---------- 3. menu Dicas ---------- */
+.panel.dx-codex { width: min(820px, 94vw); height: min(600px, 88vh); max-height: none; display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; }
+.dx-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dx-head .title { font-size: var(--fs-2xl); }
+.dx-cats { display: flex; flex-wrap: wrap; gap: 6px; }
+.dx-cat { font: 600 var(--fs-sm)/1 var(--font-ui); color: var(--ink-2); padding: 9px 12px; cursor: pointer; white-space: nowrap;
+  background: var(--stone-1); border: 1px solid var(--bronze); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .6); transition: color var(--t-rapido), background-color var(--t-rapido); }
+.dx-cat:hover { color: var(--ink-hi); }
+.dx-cat.on { color: var(--stone-0); background: linear-gradient(180deg, var(--gold-hi), var(--gold)); border-color: var(--gold-hi); }
+.dx-cat .dx-new { margin-left: 6px; }
+.dx-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; padding-right: 4px; }
+.dx-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--hair); background: var(--well); animation: dx-in var(--t-medio) var(--e-sai) both; }
+.dx-item .dx-med { width: 46px; height: 46px; }
+.dx-item .dx-tx b { font-size: var(--fs-md); }
+.dx-item .dx-tx p { font-size: var(--fs-sm); margin-top: 4px; }
+.dx-item:nth-child(2) { animation-delay: calc(var(--t-cascata) * 1); }
+.dx-item:nth-child(3) { animation-delay: calc(var(--t-cascata) * 2); }
+.dx-item:nth-child(4) { animation-delay: calc(var(--t-cascata) * 3); }
+.dx-item:nth-child(n+5) { animation-delay: calc(var(--t-cascata) * 4); }
+.hub-nav .nav-btn .dx-new { margin-left: 10px; }
+
+/* ---------- celular deitado: um passo abaixo, tudo cabe sem rolar a página ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .dx-card { padding: 12px 16px 10px; width: min(560px, 80vw); }
+  .dx-top { margin-bottom: 8px; }
+  .dx-med { width: 52px; height: 52px; }
+  .dx-tx b { font-size: var(--fs-md); }
+  .dx-tx p { font-size: var(--fs-sm); }
+  .dx-foot { margin-top: 10px; padding-top: 8px; }
+  .dx-btns .btn { min-height: 40px; }
+  #dica-mini { top: 30%; left: calc(max(16px, env(safe-area-inset-left)) + 64px); width: min(320px, 38vw); } /* ao lado do botão de pausa */
+  .dx-mini { padding: 8px 10px 10px 8px; gap: 10px; }
+  .dx-mini .dx-med { width: 34px; height: 34px; }
+  .dx-mini .dx-tx > span { font-size: var(--fs-xs); }
+  .panel.dx-codex { height: calc(100vh - 20px); width: min(860px, calc(100vw - 2 * max(16px, env(safe-area-inset-left)))); padding: 10px 14px; gap: 8px; }
+  .dx-head .title { font-size: var(--fs-xl); }
+  body.nav-on .dx-codex .dx-head { padding-left: 96px; } /* não fica embaixo do botão de voltar */
+  .dx-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .dx-cat { padding: 8px 10px; font-size: var(--fs-xs); }
+  .dx-item { padding: 8px; gap: 10px; }
+  .dx-item .dx-med { width: 36px; height: 36px; }
+  .dx-item .dx-tx p { font-size: var(--fs-xs); }
+}
+@media (max-width: 600px) and (orientation: portrait) { .dx-list { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .dx-card, .dx-item { animation: none; }
+  #dica-mini, #dica-mini.on, #dicas, #dicas.on { transition: none; }
+}
