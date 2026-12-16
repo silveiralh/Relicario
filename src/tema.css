@@ -263,3 +263,9 @@ kbd { font-size: var(--fs-xs); color: var(--ink); background: var(--stone-1); bo
   padding: var(--s2) var(--s4); background: var(--panel-bg); box-shadow: var(--frame), var(--drop);
   font: 600 var(--fs-sm) var(--font-display); letter-spacing: .06em; color: var(--ink-hi); white-space: nowrap; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* destaque do controle: seleção em ouro (regra 4), só enquanto o controle está em uso */
+body.pad .pad-foco { outline: 2px solid var(--gold-hi); outline-offset: 3px; filter: brightness(1.2); } /* brilho: botões recortados (clip-path) cortam o contorno */
+body.pad .card.pad-foco { border-color: var(--gold-hi); }
+/* número das cartas é atalho de teclado: com o controle quem escolhe é o destaque */
+body.pad .card .key { display: none; }
+body.pad .sc-item kbd { display: none; }
