@@ -608,6 +608,17 @@ export function banner(title: string, sub = '', ms = 2400) {
   bannerTimer = window.setTimeout(() => b.classList.remove('show'), ms);
 }
 
+let toastTimer = 0;
+/** Aviso curto no alto da tela (controle conectado, etc.). */
+export function toast(text: string, ms = 2200) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => t!.classList.remove('show'), ms);
+}
+
 export function centerMsg(text: string, color = '#fff') {
   const c = $('center-msg');
   c.textContent = text;
