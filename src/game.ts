@@ -51,6 +51,7 @@ import { VeilFx } from './render/veilfx';
 import { healFx, MoveCtx, moveHitFx, moveStartFx, runeImpactFx } from './render/movefx';
 import { ClassId, CLASSES, isClass, isMelee, MOVE_INFO, Move } from './classes';
 import { heroKit, moveEnd } from './moves';
+import { Controle, PLAY_KEYS, sendKey, tapKey } from './controle';
 
 /** Distância (unidades 3D) entre o fim do caminho da demo e o alvo dela, por golpe que desloca o herói:
  *  positivo para antes do alvo, negativo passa do alvo (Atravessar, Passo do vento) ou recua (Recuo). */
@@ -177,6 +178,14 @@ export class Game {
   private mouseAim = true;
   private touchMove = new THREE.Vector2();
   private touchFire = false;
+  /** Controle (PS5/PS4/Xbox): analógicos lidos a cada quadro, botões viram teclas. */
+  private pad = new Controle({
+    onConnect: (kind, on) => {
+      ui.toast(on ? `Controle ${kind === 'ps' ? 'PlayStation' : 'Xbox'} conectado` : 'Controle desconectado');
+      if (!on && this.mode === 'play') this.togglePause();
+    },
+  });
+  private padKeys = new Set<string>(); // teclas que o controle está segurando agora
 
   // ---------- jogo em dupla ----------
   /** Conexão com o outro mago (null = jogando sozinho). */
@@ -1092,6 +1101,32 @@ export class Game {
   }
 
   // ---------------- entrada ----------------
+  /** Lê o controle: na fase os botões viram as teclas do jogo; com uma tela aberta, navegam nela. */
+  private padTick() {
+    const c = this.pad;
+    c.poll();
+    const menu = !!document.querySelector('#screen.on');
+    if (menu || !c.cur) { for (const k of this.padKeys) { this.keys.delete(k); sendKey(k, false); } this.padKeys.clear(); }
+    if (!c.pressed.size && !c.released.size) return;
+    if (menu) {
+      // telas: ✕/A confirma (Enter), Options/Menu fecha a pausa
+      if (c.pressed.has('a')) tapKey('Enter');
+      if (c.pressed.has('start') && this.mode === 'paused') tapKey('Escape');
+      return;
+    }
+    for (const b of c.pressed) {
+      const k = PLAY_KEYS[b];
+      if (!k) continue;
+      if (k === 'Escape' || k === 'KeyG') { tapKey(k); continue; }
+      this.padKeys.add(k);
+      sendKey(k, true);
+    }
+    for (const b of c.released) {
+      const k = PLAY_KEYS[b];
+      if (k && this.padKeys.delete(k)) sendKey(k, false);
+    }
+  }
+
   private readInput(): Input {
     const k = this.keys;
     let sx = 0, sy = 0;
@@ -1100,19 +1135,36 @@ export class Game {
     if (k.has('KeyW') || k.has('ArrowUp')) sy -= 1;
     if (k.has('KeyS') || k.has('ArrowDown')) sy += 1;
     if (this.touchMove.lengthSq() > 0.03) { sx = this.touchMove.x; sy = this.touchMove.y; }
+    const g = this.pad.cur;
+    if (g) {
+      if (g.down.has('left')) sx -= 1;
+      if (g.down.has('right')) sx += 1;
+      if (g.down.has('up')) sy -= 1;
+      if (g.down.has('down')) sy += 1;
+      if (g.lx * g.lx + g.ly * g.ly > 0.01) { sx = g.lx; sy = g.ly; }
+    }
+    // o analógico anda devagar quando inclinado pouco; teclado e direcional andam sempre no máximo
+    const analog = Math.min(1, Math.hypot(sx, sy));
     let mx = sx + sy, my = sy - sx;
     const len = Math.hypot(mx, my);
     if (len) { mx /= len; my /= len; }
+    if (g && analog < 1) { mx *= Math.max(0.35, analog); my *= Math.max(0.35, analog); }
     const p = this.state.player;
     const ph = heightAt(p.floor, p.x, p.y) + 1.35;
     this.raycaster.setFromCamera(this.mouse, this.camera);
     const hit = new THREE.Vector3();
     this.raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -ph), hit);
     // toque: o dedo está no botão do golpe, não no alvo; mira no inimigo mais próximo como na demo
-    const auto = this.touchFire || (this.isTouch && !this.mouseAim);
-    const aim = auto ? this.autoAim() : { x: hit.x / 2, y: hit.z / 2 };
+    const auto = this.touchFire || (this.isTouch && !this.mouseAim) || this.pad.active;
+    let aim = auto ? this.autoAim() : { x: hit.x / 2, y: hit.z / 2 };
+    // analógico direito: mira para onde aponta (mesma rotação da tela para o mapa que o andar); solto, mira sozinho
+    if (g && this.pad.active && g.rx * g.rx + g.ry * g.ry > 0.12) {
+      const ax = g.rx + g.ry, ay = g.ry - g.rx, al = Math.hypot(ax, ay);
+      aim = { x: p.x + (ax / al) * 5, y: p.y + (ay / al) * 5 };
+    }
+    const padFire = !!g && g.down.has('rt');
     return {
-      moveX: mx, moveY: my, fire: this.mouseL || this.touchFire, aimX: aim.x, aimY: aim.y,
+      moveX: mx, moveY: my, fire: this.mouseL || this.touchFire || padFire, aimX: aim.x, aimY: aim.y,
       nova: this.novaReq,
       moves: ['Digit1', 'Digit2', 'Digit3', 'Digit4'].map(c => this.pressed.has(c)),
       relic: this.relicInput(),
@@ -1170,6 +1222,7 @@ export class Game {
   // ---------------- laço principal ----------------
   private frame() {
     const dt = Math.min(this.clock.getDelta(), 0.1);
+    this.padTick();
     const tk = this.timeKey();
     if (tk && this.pressed.has(tk)) this.tryRewind();
     if (this.state?.player) setListener(this.state.player.x, this.state.player.y);
@@ -1616,7 +1669,7 @@ export class Game {
         }
         case 'bonk': this.particles.burst(this.v(e.x, e.y, e.h - 1), 22, [0xd8c8a8, 0xffffff], 5, 0.5); this.shake(0.1); sfx.hit(e); break;
         case 'fuse': this.spellFx.flash(0xfff06a, 6, this.v(e.x, e.y, e.h), 0.25, 4); break;
-        case 'hurt': this.particles.burst(this.v(e.x, e.y, e.h), 14, [0xff4a4a, 0xff9a6a], 4, 0.5); if (mine) { sfx.hurt(); this.hurtFx = 0.9; this.shake(0.25); } break;
+        case 'hurt': this.particles.burst(this.v(e.x, e.y, e.h), 14, [0xff4a4a, 0xff9a6a], 4, 0.5); if (mine) { sfx.hurt(); this.hurtFx = 0.9; this.shake(0.25); if (this.pad.active) this.pad.rumble(0.6, 0.4, 160); } break;
         case 'nova': novaBlast(this.spellFx, this.v(e.x, e.y, e.h), Math.max(5, e.r * 2.4), () => this.shake(0.45)); spellSfx.nova(e.school, e); break;
         case 'pickup': this.particles.burst(this.v(e.x, e.y, e.h), 8, [0xfff2a0, 0x5fe0ff], 3, 0.35); sfx.pickup(e); break;
         case 'enemyCast': sfx.enemyCast(e); break;

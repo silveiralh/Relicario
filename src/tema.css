@@ -256,3 +256,10 @@ kbd { font-size: var(--fs-xs); color: var(--ink); background: var(--stone-1); bo
 /* o menu inicial continua sendo lista de texto sobre a sombra, sem placa */
 .hub-nav.glass, .hub-nav { border: 0; background: none; box-shadow: none; }
 @media (max-height: 520px) and (orientation: landscape) { .hub-nav.glass { background: linear-gradient(90deg, rgba(6,5,9,.75), transparent); } }
+
+/* ---------- controle (PS5 / Xbox) ---------- */
+.toast { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; z-index: 60; pointer-events: none;
+  transform: translate(-50%, -8px); opacity: 0; transition: opacity .2s, transform .2s;
+  padding: var(--s2) var(--s4); background: var(--panel-bg); box-shadow: var(--frame), var(--drop);
+  font: 600 var(--fs-sm) var(--font-display); letter-spacing: .06em; color: var(--ink-hi); white-space: nowrap; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
