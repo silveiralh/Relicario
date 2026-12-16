@@ -49,6 +49,24 @@ Jogo de mago em 3D low-poly, com câmera isométrica (45°), que roda no navegad
 | Pausa | Esc |
 | Voltar no tempo | Q (em dupla, vale para os dois) |
 
+### Controle (PS5, PS4 ou Xbox)
+
+Funciona direto no Chrome ou no Edge, por cabo USB ou Bluetooth. Conecte o controle, abra o jogo e aperte qualquer botão: aparece o aviso "Controle conectado" e as dicas da tela passam a mostrar os botões do seu controle.
+
+| Ação | PlayStation | Xbox |
+| --- | --- | --- |
+| Andar | Analógico esquerdo ou direcional | igual |
+| Mirar | Analógico direito (solto, mira sozinho) | igual |
+| Ataque básico | R2 (segurar) | RT |
+| Nova | L2 | LT |
+| Golpes 1, 2, 3 e cura | ✕ □ △ ○ | A X Y B |
+| Relíquias 1, 2, 3 | L1, R1, R3 | LB, RB, RS |
+| Pausa | Options | Menu |
+| Grimório | Create | View |
+| Menus | direcional move, ✕ confirma, ○ volta | direcional, A, B |
+
+Se o navegador não enxergar o controle (raro, mais comum no Firefox ou com Bluetooth antigo): use o Chrome/Edge, ou instale o DS4Windows (Windows) ou abra o Steam com o "Steam Input" ligado; o PS5 passa a aparecer como controle de Xbox e o jogo mostra os botões de Xbox. Em dupla, cada um usa o próprio controle no próprio navegador; com duas janelas no mesmo PC, clique numa janela e aperte um botão no controle dela, depois faça o mesmo na outra.
+
 ## Rodar no seu computador
 
 Precisa do [Node.js](https://nodejs.org) 20 ou mais novo.

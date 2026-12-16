@@ -199,7 +199,7 @@ export function codex(onBack: () => void) {
     const items = list.filter(d => d.cat === lastCat);
     const fresh = new Set(items.filter(isNew).map(d => d.id));
     scr.innerHTML = `<div class="panel sheet dx-codex" role="dialog" aria-labelledby="dx-ct">
-      <div class="dx-head"><div class="title" id="dx-ct">Dicas</div><button class="btn ghost sm" id="dx-back">Voltar${hint('Esc', 'b')}</button></div>
+      <div class="dx-head"><div class="title" id="dx-ct">Dicas</div><button class="btn ghost sm" id="dx-back" data-back>Voltar${hint('Esc', 'b')}</button></div>
       <div class="dx-cats" role="tablist">${CATS.filter(c => list.some(d => d.cat === c.id)).map(c => {
         const n = c.id === lastCat ? 0 : newIn(c.id);
         return `<button role="tab" aria-selected="${c.id === lastCat}" class="dx-cat${c.id === lastCat ? ' on' : ''}" data-c="${c.id}"><span>${c.nome}</span>${n ? `<i class="dx-new" title="${n} nova${n > 1 ? 's' : ''}"></i>` : ''}</button>`;
@@ -237,5 +237,5 @@ export function seen(...ids: string[]) { save.markTips(ids); }
 /** Quantas dicas ainda não foram vistas (para a marca no botão Dicas). */
 export const unseenCount = () => visible().filter(d => !save.seenTip(d.id)).length;
 
-/** Abre algum card bloqueante de dica agora? (o controle usa para mandar B = Esc e setas). */
-export const tipOpen = () => !!document.querySelector('#dicas.on, .dx-codex');
+/** Os cards do começo da fase estão abertos? (o controle manda ✕/A, ○/B e setas para eles; o menu Dicas fica no #screen e usa a navegação normal das telas). */
+export const introOpen = () => !!document.querySelector('#dicas.on');
