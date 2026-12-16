@@ -1,0 +1,116 @@
+/* ==========================================================================
+   Sistema de movimento do Relicário
+   Regras:
+   1. Só se anima transform (translate/scale) e opacity: o navegador faz isso
+      no compositor, sem recalcular layout nem repintar a página.
+   2. Movimento curto e sóbrio: sem quique, sem brilho pulsando por cima de
+      texto, deslocamentos de poucos pixels.
+   3. Entrar desacelera (--e-sai); sair acelera e é mais rápido (--e-entra).
+   4. Listas entram em cascata curta; ao trocar aba, classe ou fase, os
+      elementos que já estão na tela ficam (nada pisca, nada recomeça).
+   5. Barras de vida e progresso enchem por escala, nunca por largura.
+   6. "Reduzir movimento" do sistema desliga tudo isso.
+   ========================================================================== */
+:root {
+  /* durações */
+  --t-toque: 90ms;    /* resposta ao toque/clique */
+  --t-rapido: 140ms;  /* passar o mouse, marcar, trocar cor */
+  --t-medio: 200ms;   /* conteúdo de aba, barra enchendo, carta */
+  --t-tela: 260ms;    /* tela, painel ou janela entrando */
+  --t-saida: 140ms;   /* qualquer coisa saindo */
+  --t-cascata: 28ms;  /* atraso entre itens de uma lista */
+  /* curvas */
+  --e-sai: cubic-bezier(.2, .7, .2, 1);    /* entra e assenta */
+  --e-entra: cubic-bezier(.4, 0, 1, 1);    /* sai acelerando */
+  --e-troca: cubic-bezier(.4, 0, .2, 1);   /* muda de lugar ou tamanho */
+  /* distância de entrada */
+  --d-entra: 8px;
+
+  /* as curvas antigas passam a seguir o sistema (o "quique" some de toda a interface) */
+  --ease-out: var(--e-sai);
+  --ease-in: var(--e-entra);
+  --spring: var(--e-sai);
+}
+
+/* ---------- entradas (mesmos nomes de antes, agora curtas e só com translate/opacity) ---------- */
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; translate: 0 var(--d-entra); } }
+@keyframes slide-l { from { opacity: 0; translate: calc(var(--d-entra) * -2) 0; } }
+@keyframes slide-r { from { opacity: 0; translate: calc(var(--d-entra) * 2) 0; } }
+@keyframes logo-in { from { opacity: 0; translate: 0 calc(var(--d-entra) * -1); } }
+@keyframes grow { from { transform: scaleX(0); } }
+
+.screen.on { animation-duration: var(--t-medio); animation-timing-function: var(--e-sai); }
+.panel, .hub-nav, .hub-card, .sc-detail, .hero .hero-classes, .hero .hero-panel, .rot-card,
+.hub-nav > *, .sc-list > *, .atks > *, .ups > *, .card, .nav-btn.primary {
+  animation-duration: var(--t-tela); animation-timing-function: var(--e-sai);
+}
+.hub, .wm, .hero .hp-body, .hub.hub-school .sc-detail > * { animation-duration: var(--t-medio); }
+.hub-logo { animation-duration: 420ms; animation-timing-function: var(--e-sai); }
+
+/* cascata curta */
+.hub-nav > :nth-child(2), .sc-list > :nth-child(2), .atks > :nth-child(2), .ups > :nth-child(2), .card:nth-child(2) { animation-delay: calc(var(--t-cascata) * 1); }
+.hub-nav > :nth-child(3), .sc-list > :nth-child(3), .atks > :nth-child(3), .ups > :nth-child(3), .card:nth-child(3) { animation-delay: calc(var(--t-cascata) * 2); }
+.hub-nav > :nth-child(4), .sc-list > :nth-child(4), .atks > :nth-child(4), .ups > :nth-child(4) { animation-delay: calc(var(--t-cascata) * 3); }
+.hub-nav > :nth-child(5), .sc-list > :nth-child(5), .atks > :nth-child(5), .ups > :nth-child(5) { animation-delay: calc(var(--t-cascata) * 4); }
+.hub-nav > :nth-child(n+6), .sc-list > :nth-child(n+6), .atks > :nth-child(n+6), .ups > :nth-child(n+6) { animation-delay: calc(var(--t-cascata) * 5); }
+
+/* ---------- menu principal ---------- */
+/* antes: espaçamento das letras e recuo mudavam ao passar o mouse (layout a cada quadro) */
+.nav-btn { transition: color var(--t-rapido) var(--e-troca), scale var(--t-toque) var(--e-sai); }
+.nav-btn b { transition: color var(--t-rapido), text-shadow var(--t-rapido), translate var(--t-rapido) var(--e-sai); }
+.nav-btn.sel b, .nav-btn:hover b { letter-spacing: .1em; translate: 4px 0; }
+.nav-btn::before { transition: transform var(--t-rapido) var(--e-sai); }
+.hub-card { transition: border-color var(--t-rapido), translate var(--t-rapido) var(--e-sai); }
+@media (hover: hover) { .hub-card:hover { translate: 0 -2px; } }
+
+/* ---------- toque e clique ---------- */
+.btn, .card, .nav-btn, .wm-go, .wm-jump, .wm-sock, .sc-item, .cl-item, .hero .mv, .hero .slot, .g-item, .tr-b, .hp-tabs button {
+  transition-property: color, background-color, border-color, opacity, translate, scale;
+  transition-duration: var(--t-rapido); transition-timing-function: var(--e-troca);
+}
+.btn:active, .card:active, .nav-btn:active, .wm-go:active, .wm-jump:active, .wm-sock:active, .sc-item:active,
+.cl-item:active, .hero .mv:active, .hero .slot:active, .g-item:active, .tr-b:active { scale: .97; transition-duration: var(--t-toque); }
+.card { transition: transform var(--t-rapido) var(--e-sai), border-color var(--t-rapido), scale var(--t-toque) var(--e-sai); }
+/* no celular o "passar o mouse" fica grudado depois do toque: sem levantar cartas */
+@media (hover: none) { .card:hover, .atk:not(.locked):hover { transform: none; } }
+
+/* ---------- tela do herói ---------- */
+.atk { transition: transform var(--t-rapido) var(--e-sai), border-color var(--t-rapido), background-color var(--t-rapido); }
+.atk.on { animation: none; }
+.sc-item.on .ic { animation: none; }
+.hero .cl-item, .hero .sc-item, .hero .mv, .hero .slot, .hero .hp-tabs button { transition-duration: var(--t-rapido); }
+
+/* ---------- barras (vida, chefão, parceiro, carregamento, maestria, recurso) ---------- */
+.hp-fill, .boss-hp div, .partner .p-hp div, .bar div, .prep-bar i, .res-bar b, .m-bar div {
+  width: 100% !important; transform-origin: 0 50%; transition: transform var(--t-medio) var(--e-sai);
+}
+.bar div, .prep-bar i { transform: scaleX(0); }
+.m-bar div { animation: grow 600ms var(--e-sai) 120ms both; }
+.slot.flash { animation: none; }
+
+/* ---------- avisos, véus e janelas ---------- */
+.banner { transition: opacity var(--t-saida) var(--e-entra), transform var(--t-saida) var(--e-entra); }
+.banner.show { transition: opacity var(--t-tela) var(--e-sai), transform var(--t-tela) var(--e-sai); }
+.fx { transition-duration: var(--t-medio); }
+.prep { transition: opacity var(--t-tela) var(--e-entra); }
+
+/* brilho que pulsa: antes mexia na sombra (repinta a cada quadro), agora só a opacidade de uma camada */
+.grim-btn { position: relative; }
+.grim-btn.glow { animation: none; }
+.grim-btn::after { content: ''; position: absolute; inset: -1px; pointer-events: none; box-shadow: 0 0 16px rgba(143, 228, 255, .6); opacity: 0; transition: opacity var(--t-medio); }
+.grim-btn.glow::after { animation: brilho 1.6s ease-in-out infinite; }
+.ld-start { position: relative; animation: ld-start var(--t-tela) var(--e-sai) both; }
+.ld-start::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: 0 8px 40px rgba(240, 180, 80, .7); opacity: 0; animation: brilho 2.4s ease-in-out .8s infinite; }
+@keyframes brilho { 50% { opacity: 1; } }
+/* o nome da abertura surge pela máscara; o desfoque (o mais caro de animar) saiu */
+.ld-name { animation: none; }
+
+/* ---------- tela de fases ---------- */
+.wm-cd { transition: flex-grow var(--t-tela) var(--e-troca); contain: layout paint; }
+
+/* ---------- reduzir movimento ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .grim-btn.glow::after, .ld-start::after { animation: none; opacity: .6; }
+  .hp-fill, .boss-hp div, .partner .p-hp div, .bar div, .prep-bar i, .res-bar b, .m-bar div, .wm-cd { transition: none; }
+}
