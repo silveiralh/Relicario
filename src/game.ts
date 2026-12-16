@@ -35,6 +35,8 @@ import { novaBlast } from './render/novablast';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { buildFloor, disposeFloor, FloorView, glowTex, hides, setFade, wx, wz } from './render/levelView';
 import { glowEyes, glowParts } from './render/monsterglow';
+import { paintModel } from './render/monsterpaint';
+import { ClassRig } from './render/classaura';
 import { Particles, Rings } from './render/fx';
 import { Chain, relicMesh, sawMesh } from './render/relics';
 import { loadModels, models } from './render/assets';
@@ -142,6 +144,7 @@ export class Game {
   private chestViews = new Map<number, { obj: THREE.Object3D; lid: THREE.Object3D | null; beam: THREE.Sprite; openT: number }>();
   private hand: THREE.Object3D | null = null;
   spellFx: SpellFx;
+  private bossRigs = new Map<number, ClassRig>();
   private chestQueue: { bonus: number; t: number }[] = [];
   private teleMeshes = new Map<number, THREE.Group>();
   private roots!: RootFx;
@@ -870,6 +873,8 @@ export class Game {
     this.floors.clear();
     for (const a of this.actors.values()) a.dispose();
     this.actors.clear();
+    for (const r of this.bossRigs.values()) r.dispose();
+    this.bossRigs.clear();
     this.hero?.dispose(); this.hero = null; this.player = null;
     this.allyHero?.dispose(); this.allyActor?.dispose(); this.allyActor = null; this.allyHero = null; this.allyHand = null;
     for (const m of this.shotMeshes.values()) m.removeFromParent();
@@ -2001,6 +2006,15 @@ export class Game {
       let a = this.actors.get(m.id);
       if (!a) {
         a = this.makeMonsterActor(m);
+        const bth = themeOf(s.stage).boss;
+        if (m.boss && bth.aura) {
+          // aura da escola em volta do chefão, a mesma dos heróis (na cor da pintura, se houver)
+          const rig = new ClassRig('mago', a.rig.root, bth.aura, 0xffffff);
+          if (bth.auraColor != null) rig.tint(bth.auraColor, bth.auraColor2);
+          rig.obj.scale.setScalar(m.scale);
+          a.root.add(rig.obj);
+          this.bossRigs.set(m.id, rig);
+        }
         this.warmIn(a.root);
         this.actors.set(m.id, a);
         this.scene.add(a.root);
@@ -2063,8 +2077,13 @@ export class Game {
         this.spellFx.P({ tex: 'star_06', p: V3(wx(m.x) + Math.cos(an) * 0.45, mh + 1.9 * m.scale, wz(m.y) + Math.sin(an) * 0.45), c: 0xffe46a, s0: 0.3, s1: 0.05, life: 0.35 });
       }
       a.root.scale.setScalar(pop);
+      const br = this.bossRigs.get(m.id);
+      if (br) {
+        br.obj.visible = m.deadT <= 0;
+        if (m.deadT <= 0) br.update(t, dt, true, this.spellFx, V3(wx(m.x), mh, wz(m.y)), () => V3(wx(m.x), mh + 1.2 * m.scale, wz(m.y)));
+      }
     }
-    for (const [id, a] of this.actors) if (!seen.has(id)) { a.dispose(); this.actors.delete(id); }
+    for (const [id, a] of this.actors) if (!seen.has(id)) { this.bossRigs.get(id)?.dispose(); this.bossRigs.delete(id); a.dispose(); this.actors.delete(id); }
 
     // relíquia flutuando sobre o chefão / caída no chão
     if (boss && boss.deadT <= 0) {
@@ -2318,15 +2337,22 @@ export class Game {
 
   private makeMonsterActor(m: Monster): Actor {
     const th = themeOf(this.state.stage);
-    const tint = m.boss ? th.boss.tint : th.slots[m.kind]?.tint ?? th.monsterTints[m.model] ?? th.monsterTint ?? (th.monsterGlow != null ? 0xffffff : undefined);
+    const sl = m.boss ? undefined : th.slots[m.kind];
+    // pintura do ateliê: cores da textura trocadas uma a uma (sem tinta multiplicada por cima)
+    const paint = m.boss ? th.boss.paint : sl?.paint;
+    const tint = paint ? undefined : m.boss ? th.boss.tint : sl?.tint ?? th.monsterTints[m.model] ?? th.monsterTint ?? (th.monsterGlow != null ? 0xffffff : undefined);
     const a = new Actor(m.model, {
-      tint, emissive: m.boss ? new THREE.Color(tint).multiplyScalar(0.25).getHex() : th.monsterGlow ?? undefined,
+      tint, emissive: paint ? undefined : m.boss ? new THREE.Color(tint).multiplyScalar(0.25).getHex() : th.monsterGlow ?? undefined,
       scale: m.scale, weapons: WEAPONS[m.model],
     });
     if (!m.boss) a.addHpBar(1.3, HPBAR[m.kind] ?? 0x7dff6a, 2.9 * m.scale);
-    const sl = m.boss ? undefined : th.slots[m.kind];
-    if (sl?.glow) glowParts(a.rig.root, sl.glow.color, sl.glow.parts);
-    if (sl?.eyes != null) glowEyes(a.rig.root, sl.eyes);
+    if (paint) {
+      const temOlhos = paintModel(a.rig.root, paint);
+      if (paint.olhos && !temOlhos) glowEyes(a.rig.root, new THREE.Color(paint.olhos.cor).getHex());
+    } else {
+      if (sl?.glow) glowParts(a.rig.root, sl.glow.color, sl.glow.parts);
+      if (sl?.eyes != null) glowEyes(a.rig.root, sl.eyes);
+    }
     return a;
   }
 
