@@ -18,6 +18,7 @@ import { LEVE, nextFrame, perfPanel, prepOverlay } from './perf';
 import { smokeBig, useSchool, vEmbers } from './render/schoolvis';
 import { castFx, chainFx, echoFx, explodeFx, glassPane, hitFx, leafCut, makeShotView, shotGone, shotTrail, zoneStart, zoneTick } from './render/schoolfx';
 import { propClone } from './render/assets';
+import { hiddenAt } from './hazards';
 import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, setLiveCap, step, TRAIN_LEVELS } from './sim';
 import { cloneState, createRun, equippedRelics, GameState, LIVES, livesOf, Monster, newPlayer, placeAlly, Player, Shot, startStage, Zone } from './state';
 import { Coop, Msg, cleanCode } from './net/coop';
@@ -71,10 +72,10 @@ const ATTACK_ANIM: Record<string, string> = {
 /** Cor de cada efeito que os inimigos deixam no herói (cura é sempre verde; lento sempre azul; veneno amarelo-ácido). */
 const AFFLICT_COLOR: Record<string, number> = {
   lento: 0x7ab8ff, veneno: 0xd4e030, queimar: 0xff7a1e, empurrao: 0xd8c8a8,
-  escuro: 0x7a4ad8, dreno: 0xc8f2ff, marca: 0xff5ad0, encharcado: 0x4aa8ff, choque: 0xffe45a, atraso: 0xffb84a, gelo: 0xcfeeff,
+  escuro: 0x7a4ad8, dreno: 0xc8f2ff, marca: 0xff5ad0, encharcado: 0x4aa8ff, choque: 0xffe45a, raiz: 0xb07a3c, atraso: 0xffb84a, gelo: 0xcfeeff,
 };
 /** Nome curto de cada efeito na barra de vida. */
-const AFFLICT_NAME: Record<string, string> = { lento: 'Lento', veneno: 'Veneno', queimar: 'Queimando', escuro: 'Escuridão', marca: 'Marcado', choque: 'Choque', atraso: 'Atraso', gelo: 'Congelado' };
+const AFFLICT_NAME: Record<string, string> = { lento: 'Lento', veneno: 'Veneno', queimar: 'Queimando', escuro: 'Escuridão', marca: 'Marcado', choque: 'Choque', raiz: 'Preso', atraso: 'Atraso', gelo: 'Congelado' };
 /** Cor da barra de vida por tipo de inimigo. */
 const HPBAR: Record<string, number> = { mage: 0xff6ad5, warrior: 0xffa040, rogue: 0xffe060, charger: 0xff5a3a, leaper: 0xffb060, bomber: 0xfff04a, brute: 0xd07a40, healer: 0x6aff9a, flyer: 0x9ad0ff };
 const WEAPONS: Record<string, [string, 'r' | 'l'][]> = {
@@ -160,6 +161,18 @@ export class Game {
   private chestQueue: { bonus: number; t: number }[] = [];
   private teleMeshes = new Map<number, THREE.Group>();
   private hazMeshes = new Map<number, THREE.Object3D>();
+  private softTexC: THREE.Texture | null = null;
+  /** Mancha redonda de borda macia (névoa). */
+  private softTex() {
+    if (!this.softTexC) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+      const c = cv.getContext('2d')!, gr = c.createRadialGradient(64, 64, 4, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr; c.fillRect(0, 0, 128, 128);
+      this.softTexC = new THREE.CanvasTexture(cv);
+    }
+    return this.softTexC;
+  }
   private hazDrops: { o: THREE.Object3D; t: number; T: number; y: number }[] = [];
   private ambMeshes = new Map<number, { g: THREE.Group; ring: THREE.Mesh; bars: THREE.Group }>();
   private roots!: RootFx;
@@ -1830,6 +1843,11 @@ export class Game {
             o.position.copy(this.v(e.x, e.y, e.h + 14));
             this.scene.add(o); this.hazDrops.push({ o, t: 0, T: e.t, y: e.h });
           } else if (e.kind === 'cart') { this.particles.burst(this.v(e.x, e.y, e.h + 0.6), 14, [0xffc860, 0xffffff], 5, 0.4); this.shake(0.15); }
+          else if (e.kind === 'pend') { this.particles.burst(this.v(e.x, e.y, e.h + 0.9), 12, [0xd8dde6, 0xffffff], 5, 0.35); this.shake(0.15); }
+          else if (e.kind === 'sarc') { this.particles.burst(this.v(e.x, e.y, e.h + 0.8), 22, [0x8a8f98, 0xcfc4a8], 4, 0.6); this.shake(0.12); }
+          else if (e.kind === 'bell') { this.particles.burst(this.v(e.x, e.y, e.h + 1.8), 30, [0xffd27a, 0xbfe8ff], 8, 0.7); this.shake(0.25); sfx2.solved(); ui.banner('O sino chama os mortos', '', 1600); }
+          else if (e.kind === 'root') this.particles.burst(this.v(e.x, e.y, e.h + 0.3), 18, [0x3fbf6a, 0x5a3a1c], 4, 0.5);
+          else if (e.kind === 'bloom') this.particles.burst(this.v(e.x, e.y, e.h + 0.8), 26, [0x7dffa0, 0xdff6ff], 4, 0.8);
           break;
         }
         case 'targetBroken': this.particles.burst(this.v(e.x, e.y, e.h), 30, [0x9ff6ff, 0xffffff], 6, 0.6); sfx2.plate(); break;
@@ -2228,7 +2246,7 @@ export class Game {
       if ((h.darkT ?? 0) > 0 && Math.random() < 0.4) this.spellFx.P({ tex: 'smoke_04', norm: true, p: px(), v: V3(0, 0.5, 0), c: AFFLICT_COLOR.escuro, s0: 0.3, s1: 0.7, a0: 0.55, a1: 0, life: 0.6 });
       if ((h.markT ?? 0) > 0 && Math.random() < 0.3) this.spellFx.P({ tex: 'star_06', p: V3(wx(h.x) + Math.cos(t * 5) * 0.5, hh + 2.6, wz(h.y) + Math.sin(t * 5) * 0.5), c: AFFLICT_COLOR.marca, s0: 0.28, s1: 0.05, life: 0.4 });
       if ((h.lagT ?? 0) > 0 && Math.random() < 0.3) this.spellFx.P({ tex: 'circle_05', p: px(), v: V3(0, -0.5, 0), c: AFFLICT_COLOR.atraso, s0: 0.14, s1: 0.04, life: 0.7 });
-      if ((h.stunT ?? 0) > 0 && Math.random() < 0.7) this.spellFx.P({ tex: (h.iceT ?? 0) > 0 ? 'star_06' : 'spark_05', p: px(), v: V3((Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2), c: (h.iceT ?? 0) > 0 ? AFFLICT_COLOR.gelo : AFFLICT_COLOR.choque, s0: 0.3, s1: 0.04, life: 0.3 });
+      if ((h.stunT ?? 0) > 0 && Math.random() < 0.7) this.spellFx.P({ tex: (h.iceT ?? 0) > 0 ? 'star_06' : 'spark_05', p: px(), v: V3((Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2), c: (h.iceT ?? 0) > 0 ? AFFLICT_COLOR.gelo : (h.holdT ?? 0) > 0 ? AFFLICT_COLOR.raiz : AFFLICT_COLOR.choque, s0: 0.3, s1: 0.04, life: 0.3 });
       if ((h.pushT ?? 0) > 0 && Math.random() < 0.8) this.spellFx.P({ tex: 'smoke_04', norm: true, p: V3(wx(h.x), hh + 0.15, wz(h.y)), v: V3((Math.random() - 0.5), 0.4, (Math.random() - 0.5)), c: AFFLICT_COLOR.empurrao, s0: 0.35, s1: 0.9, a0: 0.5, a1: 0, life: 0.5 });
     }
     this.syncAlly(dt);
@@ -2256,6 +2274,9 @@ export class Game {
       }
       if (m.boss) boss = m;
       const mh = heightAt(m.floor, m.x, m.y);
+      // névoa e mato alto escondem quem está dentro até o herói chegar perto
+      const hid = !!s.haz?.length && !m.boss && m.deadT <= 0 && hiddenAt(s, m.floor, m.x, m.y);
+      if (hid || a.root.userData.hid) { a.root.visible = !hid; a.root.userData.hid = hid; }
       a.root.position.set(wx(m.x), mh - (m.deadT > 0 && m.deadT < 0.6 && !m.boss ? (0.6 - m.deadT) * 2 : 0), wz(m.y));
       a.root.rotation.y = lerpAngle(a.root.rotation.y, Math.atan2(Math.cos(m.face), Math.sin(m.face)), Math.min(1, dt * 12));
       if (m.boss) this.setGhost(a.root, (m.boss.ghostT ?? 0) > 0 && m.deadT <= 0);
@@ -2563,6 +2584,53 @@ export class Game {
           g.add(flat(new THREE.CircleGeometry(1.05, 7), 0x3f97e0, 0.7, false), flat(new THREE.RingGeometry(0.95, 1.08, 7), 0xffffff, 0.8, false));
           for (let n = 0; n < 5; n++) { const c = flat(new THREE.PlaneGeometry(0.07, 0.5 + (n % 3) * 0.2), 0xeaf8ff, 0.9, false); c.rotation.z = n * 1.3; c.position.set(Math.cos(n * 1.3 + 1.57) * 0.3, 0.01, -Math.sin(n * 1.3 + 1.57) * 0.3); g.add(c); }
           g.position.set(wx(hz.x), hh + 0.06, wz(hz.y));
+        } else if (hz.kind === 'pend') {
+          // faixa no chão por onde a lâmina passa e o pêndulo pendurado, que anda dentro do grupo
+          const L = Math.hypot(wx(hz.x1!) - wx(hz.x0!), wz(hz.y1!) - wz(hz.y0!)) + 1.6, ang = Math.atan2(wz(hz.y1!) - wz(hz.y0!), wx(hz.x1!) - wx(hz.x0!));
+          const path = flat(new THREE.PlaneGeometry(L, 0.5), 0xb01820, 0.35, false);
+          path.position.set((wx(hz.x0!) + wx(hz.x1!)) / 2, hh + 0.06, (wz(hz.y0!) + wz(hz.y1!)) / 2); path.rotation.z = -ang;
+          const pend = new THREE.Group(); pend.name = 'pend';
+          const steel = new THREE.MeshStandardMaterial({ color: 0xc9d0da, metalness: 0.8, roughness: 0.3, emissive: 0x30343c });
+          const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 6, 6), new THREE.MeshStandardMaterial({ color: 0x3a3028, roughness: 0.8 })); rod.position.y = 4.2;
+          const blade = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.08, 18, 1, false, 0, Math.PI), steel); blade.rotation.set(Math.PI / 2, 0, Math.PI / 2); blade.position.y = 1.25;
+          pend.add(rod, blade); pend.rotation.y = -ang; pend.userData.ang = ang;
+          g.add(path, pend);
+        } else if (hz.kind === 'sarc') {
+          const stone = new THREE.MeshStandardMaterial({ color: 0x6a6e78, roughness: 0.9, flatShading: true });
+          const box = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 2.2), stone); box.position.y = 0.35;
+          const lid = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.16, 2.34), new THREE.MeshStandardMaterial({ color: 0x8a8f9c, roughness: 0.8, flatShading: true })); lid.position.y = 0.78; lid.name = 'lid';
+          const glow = flat(new THREE.PlaneGeometry(0.9, 1.9), 0x9a5cff, 0.0); glow.position.y = 0.72; glow.name = 'glow';
+          g.add(box, lid, glow); g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'fog' || hz.kind === 'grass') {
+          const R = hz.x0! * 2; // casas → unidades 3D
+          if (hz.kind === 'fog') {
+            // névoa: manchas macias em camadas baixas
+            for (let n = 0; n < 7; n++) { const m = flat(new THREE.PlaneGeometry(R * 1.1, R * 1.1), 0xaebcc6, 0.27, false); m.material.map = this.softTex(); m.position.set(Math.cos(n * 2.4) * R * 0.38, 0.5 + n * 0.22, Math.sin(n * 2.4) * R * 0.38); m.name = 'puff'; g.add(m); }
+          } else {
+            // mato alto: tufos de folhas compridas
+            const N = 150, im = new THREE.InstancedMesh(new THREE.ConeGeometry(0.13, 3.4, 4), new THREE.MeshStandardMaterial({ color: 0xc9b86a, emissive: 0x3a3214, roughness: 0.9, flatShading: true }), N), d = new THREE.Object3D();
+            for (let n = 0; n < N; n++) { const a = n * 2.399, r = Math.sqrt((n + 0.5) / N) * R; d.position.set(Math.cos(a) * r, 1.6, Math.sin(a) * r); d.rotation.set(Math.sin(n * 7.1) * 0.16, n, Math.cos(n * 3.3) * 0.16); d.scale.setScalar(0.75 + ((n * 37) % 10) / 20); d.updateMatrix(); im.setMatrixAt(n, d.matrix); }
+            g.add(im);
+          }
+          g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'bell') {
+          const wood = new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9 });
+          for (const x of [-0.8, 0.8]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.6, 0.2), wood); post.position.set(x, 1.3, 0); g.add(post); }
+          const beam = new THREE.Mesh(new THREE.BoxGeometry(2, 0.2, 0.26), wood); beam.position.y = 2.6;
+          const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.6, 0.85, 12), new THREE.MeshStandardMaterial({ color: 0xc8963c, metalness: 0.7, roughness: 0.35, emissive: 0x3a2608 })); bell.position.y = 1.95; bell.name = 'bell';
+          g.add(beam, bell); g.rotation.y = Math.PI / 4; g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'root') {
+          g.add(flat(new THREE.CircleGeometry(1.05, 9), 0x2a1c10, 0.6, false), flat(new THREE.RingGeometry(0.9, 1.08, 9), 0x3fbf6a, 0.55, false));
+          const rs = new THREE.Group(); rs.name = 'roots';
+          for (let n = 0; n < 7; n++) { const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 2.2, 5), new THREE.MeshStandardMaterial({ color: 0x8a3a2c, emissive: 0x4a1208, roughness: 0.9, flatShading: true })); c.position.set(Math.cos(n * 0.9) * 0.62, 1.05, Math.sin(n * 0.9) * 0.62); c.rotation.set(Math.sin(n) * 0.4, 0, Math.cos(n) * 0.4); rs.add(c); }
+          const warn = flat(new THREE.RingGeometry(0.85, 1.1, 9), 0xff5a3c, 0.5); warn.position.y = 1.5; g.add(warn);
+          g.add(rs); g.position.set(wx(hz.x), hh + 0.06, wz(hz.y));
+        } else if (hz.kind === 'flower') {
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.9, 5), new THREE.MeshStandardMaterial({ color: 0x2f7a4a }));
+          stem.position.y = 0.45;
+          const bud = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: 0xdff6ff, emissive: 0x7dc8ff, emissiveIntensity: 1.6, flatShading: true })); bud.position.y = 1.05; bud.name = 'bud';
+          const halo = flat(new THREE.RingGeometry(0.5, 0.95, 20), 0x9fdcff, 0.5); halo.position.y = 0.08; halo.name = 'halo';
+          g.add(stem, bud, halo); g.position.set(wx(hz.x), hh, wz(hz.y));
         } else if (hz.kind === 'cart') {
           // trilhos fixos no chão e o carrinho, que anda dentro do grupo
           const rails = new THREE.Group(), L = Math.hypot(wx(hz.x1!) - wx(hz.x0!), wz(hz.y1!) - wz(hz.y0!)) + 1.6, ang = Math.atan2(wz(hz.y1!) - wz(hz.y0!), wx(hz.x1!) - wx(hz.x0!));
@@ -2588,13 +2656,34 @@ export class Game {
         o.scale.setScalar(hz.t > 0 ? 1 + Math.sin(t * 50) * 0.05 : 1);
       } else if (hz.kind === 'barrel') {
         if (hz.t > 0) o.scale.setScalar(1 + Math.sin(t * 40) * 0.08);
+      } else if (hz.kind === 'pend') {
+        const c = o.getObjectByName('pend')!, top = this.floors.get(hz.floor)?.topAt(wx(hz.x), wz(hz.y)) ?? heightAt(hz.floor, hz.x, hz.y);
+        c.position.set(wx(hz.x), top, wz(hz.y));
+        c.rotation.set(0, -c.userData.ang, 0); c.rotateZ(-Math.cos(hz.t * 1.6) * 0.45); // inclina no sentido do balanço
+      } else if (hz.kind === 'sarc') {
+        const lid = o.getObjectByName('lid')!, glow = o.getObjectByName('glow') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+        if (hz.k) { lid.position.set(0.75, 0.42, 0.2); lid.rotation.z = -0.9; glow.material.opacity = 0.35; }
+        else { lid.position.set(hz.t > 0 ? Math.sin(t * 60) * 0.06 : 0, 0.78, 0); lid.rotation.z = 0; glow.material.opacity = 0; }
+      } else if (hz.kind === 'fog') {
+        o.children.forEach((c, n) => { c.position.x += Math.sin(t * 0.3 + n * 1.7) * dt * 0.25; c.position.z += Math.cos(t * 0.26 + n * 2.3) * dt * 0.25; });
+      } else if (hz.kind === 'bell') {
+        o.getObjectByName('bell')!.rotation.z = hz.k! > 8.5 ? Math.sin(t * 14) * 0.5 * (hz.k! - 8.5) / 1.5 : 0;
+      } else if (hz.kind === 'root') {
+        const rs = o.getObjectByName('roots')!;
+        // fora: baixinhas; ao brotar tremem; depois de prender ficam altas e vão baixando
+        const up = hz.k! > 0 ? Math.min(1, hz.k! / 6) : 0;
+        rs.scale.set(1, 0.7 + up * 0.7, 1); rs.position.x = hz.t > 0 ? Math.sin(t * 55) * 0.05 : 0;
+      } else if (hz.kind === 'flower') {
+        const on = !(hz.k! > 0), bud = o.getObjectByName('bud')!;
+        bud.scale.setScalar(on ? 1 + Math.sin(t * 3) * 0.08 : 0.45); o.getObjectByName('halo')!.visible = on;
+        if (dt > 0 && on && Math.random() < 0.12) this.spellFx.P({ tex: 'spark_05', p: V3(wx(hz.x) + (Math.random() - 0.5) * 0.8, o.position.y + 0.9, wz(hz.y) + (Math.random() - 0.5) * 0.8), v: V3(0, 0.8, 0), c: 0xbfe8ff, s0: 0.18, s1: 0, life: 0.7 });
       } else if (hz.kind === 'cart') {
         const c = o.getObjectByName('cart')!;
         c.position.set(wx(hz.x), heightAt(hz.floor, hz.x, hz.y) + 0.06, wz(hz.y));
         if (dt > 0 && hz.t <= 0 && Math.random() < 0.5) this.spellFx.P({ tex: 'spark_05', p: c.position.clone().add(V3((Math.random() - 0.5) * 0.8, 0.15, (Math.random() - 0.5) * 0.8)), v: V3((Math.random() - 0.5) * 2, 1.2, (Math.random() - 0.5) * 2), c: 0xffc060, s0: 0.2, s1: 0, life: 0.3 });
       }
     }
-    for (const [id, o] of this.hazMeshes) if (!hazIds.has(id)) { o.removeFromParent(); o.traverse(q => { const k = q as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; k.geometry?.dispose(); k.material?.map?.dispose(); }); this.hazMeshes.delete(id); }
+    for (const [id, o] of this.hazMeshes) if (!hazIds.has(id)) { o.removeFromParent(); o.traverse(q => { const k = q as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; k.geometry?.dispose(); if (k.material?.map !== this.softTexC) k.material?.map?.dispose(); }); this.hazMeshes.delete(id); }
     for (const d of this.hazDrops) { d.t += dt; const k = Math.min(1, d.t / d.T); d.o.position.y = d.y + (1 - k * k) * 14 + 0.5; d.o.rotation.y += dt * 3; }
     this.hazDrops = this.hazDrops.filter(d => { if (d.t < d.T) return true; d.o.removeFromParent(); return false; });
 
@@ -2900,7 +2989,7 @@ export class Game {
       slots, relics: s.relics, equip: eq, canEquip: !!s.training,
       status: ([['slowT', 'lento'], ['poisonT', 'veneno'], ['burnT', 'queimar'], ['darkT', 'escuro'], ['markT', 'marca'], ['lagT', 'atraso']] as const)
         .filter(([k]) => (p[k] ?? 0) > 0).map(([, fx]) => fx as string)
-        .concat((p.stunT ?? 0) > 0 ? [(p.iceT ?? 0) > 0 ? 'gelo' : 'choque'] : [])
+        .concat((p.stunT ?? 0) > 0 ? [(p.iceT ?? 0) > 0 ? 'gelo' : (p.holdT ?? 0) > 0 ? 'raiz' : 'choque'] : [])
         .map(fx => ({ name: AFFLICT_NAME[fx], color: '#' + AFFLICT_COLOR[fx].toString(16).padStart(6, '0') })),
       dark: p.dead ? 0 : Math.min(1, (p.darkT ?? 0) / 0.4),
       res: p.cls === 'monge' ? { label: 'Chi', v: p.chi ?? 0, max: 5, dots: true } : p.cls === 'licantropo' ? { label: p.wolf ? 'Fúria · lobo' : 'Fúria', v: p.fury ?? 0, max: 100 } : undefined,

@@ -9,10 +9,13 @@ import { GameState, Haz, Player } from './state';
  * - Forja: jatos de lava que sobem em ritmo; barris que explodem ao levar um golpe.
  * - Abismo: estalactites que caem perto do herói e cômodos de gelo onde ele desliza; gelo fino que racha
  *   um instante depois de pisado e fere quem ainda estiver em cima.
+ * - Cripta: lâminas de pêndulo que varrem o cômodo; sarcófagos que soltam caveiras quando o herói passa perto.
+ * - Cemitério: névoa baixa que esconde quem está dentro; sino que, tocado, chama todos os inimigos em volta.
+ * - Bosque: raízes que prendem por 1 segundo; mato alto que esconde inimigos; flor da lua que cura.
  * - Mina: desmoronamento (três pedras); carrinho que vai e volta nos trilhos e atropela.
  */
 export type HazEvent =
-  | { type: 'hazard'; kind: 'rock' | 'ice' | 'vent' | 'cart'; x: number; y: number; h: number; t: number };
+  | { type: 'hazard'; kind: 'rock' | 'ice' | 'vent' | 'cart' | 'pend' | 'sarc' | 'bell' | 'root' | 'bloom'; x: number; y: number; h: number; t: number };
 
 const mapOf = (s: GameState) => themeOf(s.stage).name.split(' ')[0];
 const heroesOf = (s: GameState) => (s.ally ? [s.player, s.ally] : [s.player]).filter(h => !h.dead);
@@ -47,6 +50,22 @@ export function spawnHazards(s: GameState, f: Floor, i: number) {
     for (const r of far) add({ kind: 'ice', x: r.cx + 0.5, y: r.cy + 0.5, t: 0, x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 });
     add({ kind: 'fall', x: 0, y: 0, t: 5 });
     for (let n = 0; n < 5 + Math.min(3, i); n++) { const c = cell(6, 3, true); if (c) add({ kind: 'thin', ...c, t: 0, k: 0 }); }
+  } else if (map === 'Cripta') {
+    // pêndulo: varre o lado curto de um cômodo, num vai e vem sem parar
+    const big = rooms.filter(r => dist(r.cx, r.cy, f.entry.x, f.entry.y) > 8).sort(() => Math.random() - 0.5).slice(0, 2 + Math.min(2, i));
+    for (const r of big) {
+      const alongX = r.x1 - r.x0 < r.y1 - r.y0, c = (alongX ? r.cy : r.cx) + 0.5 + (Math.random() < 0.5 ? -2 : 2);
+      const m0 = (alongX ? r.cx : r.cy) + 0.5, a0 = Math.max((alongX ? r.x0 : r.y0) + 1.5, m0 - 3.5), a1 = Math.min((alongX ? r.x1 : r.y1) - 1.5, m0 + 3.5);
+      add({ kind: 'pend', x: alongX ? m0 : c, y: alongX ? c : m0, t: Math.random() * 6, x0: alongX ? a0 : c, y0: alongX ? c : a0, x1: alongX ? a1 : c, y1: alongX ? c : a1 });
+    }
+    for (let n = 0; n < 2 + Math.min(2, i); n++) { const c = cell(8, 5); if (c) add({ kind: 'sarc', ...c, t: 0, k: 0 }); }
+  } else if (map === 'Cemitério') {
+    for (let n = 0; n < 3 + Math.min(2, i); n++) { const c = cell(8, 7, true); if (c) add({ kind: 'fog', ...c, t: 0, x0: 3.4 }); }
+    const c = cell(9, 4); if (c) add({ kind: 'bell', ...c, t: 0, k: 0 });
+  } else if (map === 'Bosque') {
+    for (let n = 0; n < 2; n++) { const c = cell(9, 8); if (c) add({ kind: 'flower', ...c, t: 0, k: 0 }); }
+    for (let n = 0; n < 5 + Math.min(3, i); n++) { const c = cell(6, 3, true); if (c) add({ kind: 'root', ...c, t: 0, k: 0 }); }
+    for (let n = 0; n < 3 + Math.min(2, i); n++) { const c = cell(7, 6, true); if (c) add({ kind: 'grass', ...c, t: 0, x0: 2.8 }); }
   } else if (map === 'Mina') {
     add({ kind: 'fall', x: 0, y: 0, t: 6 });
     // carrinho: vai e volta pela linha do meio do maior cômodo livre
@@ -65,6 +84,13 @@ export function onIce(s: GameState, p: Player) {
   return false;
 }
 
+/** Névoa do Cemitério e mato alto do Bosque: quem está dentro some, até um herói chegar perto. */
+export function hiddenAt(s: GameState, floor: number, x: number, y: number) {
+  let inside = false;
+  for (const h of s.haz ?? []) if ((h.kind === 'fog' || h.kind === 'grass') && h.floor === floor && dist(h.x, h.y, x, y) < h.x0!) { inside = true; break; }
+  return inside && !heroesOf(s).some(p => p.floor === floor && dist(p.x, p.y, x, y) < 4.2);
+}
+
 const blast = (s: GameState, floor: number, x: number, y: number, r: number, t: number, dmg: number, fx?: 'queimar' | 'lento' | 'empurrao', quiet = false) => {
   const mul = getFloor(floor).params?.dmgMul ?? 1;
   s.teles.push({ id: s.nextId++, x, y, r, t, total: t, dmg: dmg * mul, floor, kind: 'blast', boom: 1, ...(fx ? { fx } : {}), ...(quiet ? { quiet: 1 as const } : {}) });
@@ -76,9 +102,10 @@ export function hitProps(s: GameState, floor: number, x: number, y: number, r: n
     h.t = 0.45; // pavio curto
     blast(s, floor, h.x, h.y, 2.3, 0.45, 26, 'queimar');
   }
+  for (const h of s.haz ?? []) if (h.kind === 'bell' && h.floor === floor && !(h.k! > 0) && dist(h.x, h.y, x, y) < r + 0.6) h.t = 1; // toca no próximo passo
 }
 
-export function stepHazards(s: GameState, dt: number, ev: { push(e: HazEvent): unknown }) {
+export function stepHazards(s: GameState, dt: number, ev: { push(e: HazEvent): unknown }, spawnSkulls: (floor: number, x: number, y: number) => void) {
   if (!s.haz?.length) return;
   const heroes = heroesOf(s), floors = new Set(heroes.map(h => h.floor));
   let gone = false;
@@ -100,6 +127,50 @@ export function stepHazards(s: GameState, dt: number, ev: { push(e: HazEvent): u
       if (heroes.some(p => p.floor === h.floor && dist(p.x, p.y, h.x, h.y) < 0.95) || s.monsters.some(m => m.floor === h.floor && m.deadT <= 0 && !m.boss && m.kind !== 'flyer' && dist(m.x, m.y, h.x, h.y) < 0.8)) {
         h.t = 0.9; blast(s, h.floor, h.x, h.y, 1.2, 0.9, 14, 'lento');
       }
+    } else if (h.kind === 'pend') {
+      // vai e vem em 3,9 s; fere e empurra quem estiver no caminho da lâmina
+      h.t += dt;
+      const k = (Math.sin(h.t * 1.6) + 1) / 2;
+      h.x = h.x0! + (h.x1! - h.x0!) * k; h.y = h.y0! + (h.y1! - h.y0!) * k;
+      h.k = (h.k ?? 0) - dt;
+      if (h.k <= 0 && heroes.some(p => p.floor === h.floor && dist(p.x, p.y, h.x, h.y) < 0.85 + PLAYER.radius)) {
+        h.k = 0.6; blast(s, h.floor, h.x, h.y, 0.95, 0.01, 15, 'empurrao', true);
+        ev.push({ type: 'hazard', kind: 'pend', x: h.x, y: h.y, h: f.h, t: 0 });
+      }
+    } else if (h.kind === 'sarc') {
+      // abre uma vez só: a tampa treme meio segundo e saem as caveiras
+      if (h.k) continue;
+      if (h.t > 0) { h.t -= dt; if (h.t <= 0) { h.k = 1; spawnSkulls(h.floor, h.x, h.y); ev.push({ type: 'hazard', kind: 'sarc', x: h.x, y: h.y, h: f.h, t: 0 }); } continue; }
+      if (heroes.some(p => p.floor === h.floor && dist(p.x, p.y, h.x, h.y) < 2.6)) h.t = 0.6;
+    } else if (h.kind === 'bell') {
+      if (h.k! > 0) { h.k! -= dt; h.t = 0; continue; }
+      if (h.t <= 0 && s.shots.some(sh => !sh.enemy && !sh.vis && sh.floor === h.floor && dist(sh.x, sh.y, h.x, h.y) < 0.9)) h.t = 1;
+      if (h.t > 0) {
+        h.t = 0; h.k = 10;
+        for (const m of s.monsters) if (m.floor === h.floor && m.deadT <= 0 && !m.nest && dist(m.x, m.y, h.x, h.y) < 14) { m.aggro = true; m.patrol = undefined; }
+        ev.push({ type: 'hazard', kind: 'bell', x: h.x, y: h.y, h: f.h, t: 0 });
+      }
+    } else if (h.kind === 'root') {
+      // armadilha de raízes: brota 0,7 s depois de pisada, prende 1 s e descansa 7 s
+      if (h.k! > 0) { h.k! -= dt; continue; }
+      if (h.t > 0) {
+        h.t -= dt;
+        if (h.t <= 0) {
+          h.t = 0; h.k = 7;
+          for (const p of heroes) if (p.floor === h.floor && dist(p.x, p.y, h.x, h.y) < 1.25 && !((p.ghostT ?? 0) > 0) && p.shieldT <= 0 && p.invT <= 0) { p.stunT = Math.max(p.stunT ?? 0, 1); p.holdT = 1; p.act = undefined; }
+          for (const m of s.monsters) if (m.floor === h.floor && m.deadT <= 0 && !m.boss && m.kind !== 'flyer' && dist(m.x, m.y, h.x, h.y) < 1.25) { m.rootT = Math.max(m.rootT ?? 0, 1.6); m.lungeT = 0; }
+          ev.push({ type: 'hazard', kind: 'root', x: h.x, y: h.y, h: f.h, t: 1 });
+        }
+        continue;
+      }
+      if (heroes.some(p => p.floor === h.floor && dist(p.x, p.y, h.x, h.y) < 0.95) || s.monsters.some(m => m.floor === h.floor && m.deadT <= 0 && !m.boss && m.kind !== 'flyer' && dist(m.x, m.y, h.x, h.y) < 0.8)) {
+        h.t = 0.7; s.teles.push({ id: s.nextId++, x: h.x, y: h.y, r: 1.25, t: 0.7, total: 0.7, dmg: 0, floor: h.floor, kind: 'roots', warn: 1 });
+      }
+    } else if (h.kind === 'flower') {
+      // flor da lua: cura 18% da vida de quem encosta ferido e leva 25 s para abrir de novo
+      if (h.k! > 0) { h.k! -= dt; continue; }
+      const p = heroes.find(q => q.floor === h.floor && q.hp < q.maxHp && dist(q.x, q.y, h.x, h.y) < 1);
+      if (p) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.18); h.k = 25; ev.push({ type: 'hazard', kind: 'bloom', x: h.x, y: h.y, h: f.h, t: 0 }); }
     } else if (h.kind === 'fall') {
       h.t -= dt;
       if (h.t > 0) continue;
