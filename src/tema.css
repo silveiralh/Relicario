@@ -313,3 +313,17 @@ body.touch .hp-tabs button { display: inline-flex; align-items: center; }
 
 /* texto só para leitor de tela */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* destaque do controle: seleção em ouro (regra 4), só enquanto o controle está em uso */
+body.pad .pad-foco { outline: 2px solid var(--gold-hi); outline-offset: 3px; filter: brightness(1.2); } /* brilho: botões recortados (clip-path) cortam o contorno */
+body.pad .card.pad-foco { border-color: var(--gold-hi); }
+/* número das cartas é atalho de teclado: com o controle quem escolhe é o destaque */
+body.pad .card .key { display: none; }
+body.pad .sc-item kbd { display: none; }
+/* "voltar" com controle: a dica vira ○ ou B */
+.nav-back .nb-pad { display: none; margin-left: 4px; font-size: 11px; padding: 1px 5px; }
+body.pad .nav-back .nb-k { display: none; }
+body.pad .nav-back .nb-pad { display: inline-block; }
+body.pad[data-pad="ps"] .nav-back .nb-pad::before { content: "○"; }
+body.pad[data-pad="xbox"] .nav-back .nb-pad::before { content: "B"; }
+/* botões recortados (clip-path) cortam o contorno: o foco também clareia, como o destaque do controle */
+#screen :is(.btn, .nav-btn, .sc-item, .cl-item, .card, .wm-cd):focus-visible { filter: brightness(1.2); }

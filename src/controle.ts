@@ -81,6 +81,8 @@ export class Controle {
   kind: PadKind = 'xbox';
   /** true enquanto o controle é a última coisa que o jogador usou. */
   active = false;
+  /** Avisados quando active muda (dicas na tela). */
+  onActiveChange: (() => void)[] = [];
 
   constructor(private ev: PadEvents = {}) {
     if (!('getGamepads' in navigator)) return;
@@ -109,6 +111,7 @@ export class Controle {
     document.body.classList.toggle('pad', on);
     document.body.dataset.pad = on ? this.kind : '';
     this.ev.onActive?.(on);
+    for (const f of this.onActiveChange) f();
   }
 
   private releaseAll() {
@@ -173,3 +176,177 @@ export function sendKey(code: string, down: boolean) {
   dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key, bubbles: true, cancelable: true }));
 }
 export function tapKey(code: string) { sendKey(code, true); sendKey(code, false); }
+
+// ---------------- telas e menus ----------------
+import { back as navBack } from './nav';
+const FOCUSABLE = 'button:not([disabled]), .card, .node, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+/** Botão principal de cada tela: onde o destaque começa. */
+const PRIMARY = '#ld-start, #sc-ok, #ok, #go, #retry, .hub-nav .nav-btn.sel, .sel, .btn:not(.ghost)';
+const BACK = '#sc-back, #opt-back, #close, [data-back]';
+
+function visible(el: HTMLElement) {
+  if (!el.isConnected) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) return false;
+  const st = getComputedStyle(el);
+  return st.visibility !== 'hidden' && st.pointerEvents !== 'none' && Number(st.opacity) > 0.05;
+}
+
+/** Tecla do teclado → botão do controle, para trocar as dicas das telas. */
+const KEY_BTN: Record<string, Btn> = { '1': 'a', '2': 'x', '3': 'y', '4': 'b', Q: 'lb', E: 'rb', R: 'r3', 'Espaço': 'lt', Enter: 'a', Tab: 'select', Esc: 'start' };
+
+/**
+ * Navegação das telas com o controle: direcional/analógico move um destaque dourado entre
+ * botões e cartas (pelo mais próximo naquela direção), ✕/A confirma, ○/B volta.
+ */
+export class PadMenu {
+  private el: HTMLElement | null = null;
+  private dir = '';
+  private next = 0;
+  private obs: MutationObserver | null = null;
+
+  constructor(private c: Controle) {
+    nav = this;
+    const scr = document.getElementById('screen');
+    if (scr) {
+      this.obs = new MutationObserver(() => this.glyphs());
+      this.obs.observe(scr, { childList: true, subtree: true });
+    }
+    c.onActiveChange.push(() => { this.glyphs(); if (!c.active) this.mark(null); });
+  }
+
+  private root() { return document.querySelector<HTMLElement>('#screen.on'); }
+
+  private items(root: HTMLElement) { return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(visible); }
+
+  private lastAt = -1;
+  private lastLen = 0;
+  private mark(el: HTMLElement | null, list?: HTMLElement[]) {
+    if (this.el && this.el !== el) this.el.classList.remove('pad-foco');
+    this.el = el;
+    if (list && el) { this.lastAt = list.indexOf(el); this.lastLen = list.length; }
+    if (!el) { this.lastAt = -1; return; }
+    if (el.classList.contains('pad-foco')) return;
+    el.classList.add('pad-foco');
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    // o menu inicial tem a própria seleção (passar o mouse): acompanha o destaque
+    el.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+  }
+
+  /** Destaque atual (ou o botão principal, se a tela mudou). */
+  private current(root: HTMLElement, list: HTMLElement[]) {
+    if (this.el && list.includes(this.el)) return this.el;
+    // a tela se redesenhou: fica no mesmo botão (mesmo id, ou mesma posição na lista)
+    if (this.el && this.lastAt >= 0) {
+      const same = (this.el.id && list.find(e => e.id === this.el!.id)) || list[Math.min(this.lastAt, list.length - 1)];
+      if (same && this.lastLen === list.length) { this.mark(same, list); return same; }
+    }
+    const p = Array.from(root.querySelectorAll<HTMLElement>(PRIMARY)).find(e => list.includes(e)) ?? list[0] ?? null;
+    this.mark(p, list);
+    return p;
+  }
+
+  private move(dx: number, dy: number, root: HTMLElement, list: HTMLElement[]) {
+    const cur = this.current(root, list);
+    if (!cur) return;
+    const a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+    let best: HTMLElement | null = null, bs = Infinity;
+    for (const e of list) {
+      if (e === cur || cur.contains(e) || e.contains(cur)) continue;
+      const r = e.getBoundingClientRect();
+      // ponto do outro mais perto do centro atual (cartas grandes não perdem para botões pequenos)
+      const px = Math.max(r.left, Math.min(ax, r.right)), py = Math.max(r.top, Math.min(ay, r.bottom));
+      const vx = (dx ? r.left + r.width / 2 : px) - ax, vy = (dy ? r.top + r.height / 2 : py) - ay;
+      const along = vx * dx + vy * dy;
+      if (along <= 4) continue;
+      const score = along + Math.abs(vx * dy - vy * dx) * 2.5;
+      if (score < bs) { bs = score; best = e; }
+    }
+    if (best) { this.mark(best, list); uiHover?.(); }
+  }
+
+  /** Chamar a cada quadro com uma tela aberta. */
+  tick(paused: boolean) {
+    const c = this.c, g = c.cur, root = this.root();
+    if (!g || !root) { this.dir = ''; return; }
+    const stale = !this.el || !this.el.isConnected || !root.contains(this.el);
+    if (!c.pressed.size && !c.released.size && !g.lx && !g.ly && !g.ry && !this.dir && !(c.active && stale)) return;
+    const list = this.items(root);
+    if (c.active) this.current(root, list);
+    // direção: direcional ou analógico esquerdo, com repetição ao segurar
+    let d = '';
+    if (g.down.has('up') || g.ly < -0.6) d = 'u';
+    else if (g.down.has('down') || g.ly > 0.6) d = 'd';
+    else if (g.down.has('left') || g.lx < -0.6) d = 'l';
+    else if (g.down.has('right') || g.lx > 0.6) d = 'r';
+    const now = performance.now();
+    if (d && (d !== this.dir || now >= this.next)) {
+      this.next = now + (d !== this.dir ? 380 : 130);
+      this.move(d === 'l' ? -1 : d === 'r' ? 1 : 0, d === 'u' ? -1 : d === 'd' ? 1 : 0, root, list);
+    }
+    this.dir = d;
+    // analógico direito rola o painel
+    if (Math.abs(g.ry) > 0.2) {
+      let s: HTMLElement | null = this.el;
+      while (s && s !== document.body && !(s.scrollHeight > s.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+      if (s && s !== document.body) s.scrollTop += g.ry * 14;
+    }
+    if (c.pressed.has('a')) this.activate();
+    if (c.pressed.has('b')) this.back();
+    if (c.pressed.has('start') && paused) tapKey('Escape');
+    if (c.pressed.has('select')) tapKey('Tab'); // fecha o grimório
+  }
+
+  /** Move o destaque para o botão mais próximo na direção (dx, dy de -1 a 1). Serve também às setas do teclado. */
+  moveFocus(dx: number, dy: number, from?: HTMLElement | null) {
+    const root = this.root();
+    if (!root) return;
+    const list = this.items(root);
+    // teclado: parte do elemento com foco (o Tab pode ter levado para outro lugar)
+    if (from && list.includes(from) && from !== this.el) this.mark(from, list);
+    this.move(dx, dy, root, list);
+  }
+
+  /** Aperta o botão destacado (ou Enter, se nada estiver destacado). */
+  activate() {
+    const root = this.root();
+    const el = root ? this.current(root, this.items(root)) : null;
+    if (el) { if (el.matches('input, textarea, select')) el.focus(); else el.click(); }
+    else tapKey('Enter');
+  }
+
+  /** Volta: a ação de voltar da tela (nav.ts); sem ela, botão de voltar/fechar da tela, senão Esc. */
+  back() {
+    if (navBack()) return;
+    const root = this.root();
+    if (!root) return;
+    const back = Array.from(root.querySelectorAll<HTMLElement>(BACK)).find(visible)
+      ?? this.items(root).find(e => /^(voltar|fechar|cancelar)\b/i.test(e.textContent?.trim() ?? ''));
+    if (back) back.click(); else tapKey('Escape');
+  }
+
+  /** Troca as teclas escritas nas telas pelos símbolos do controle (e volta ao largar o controle). */
+  glyphs() {
+    const scr = document.getElementById('screen');
+    if (!scr) return;
+    this.obs?.disconnect();
+    // só onde a tecla é um botão do jogo (golpes do herói, Enter/Tab dos botões); números de escolha somem pelo CSS
+    for (const k of Array.from(scr.querySelectorAll<HTMLElement>('.slot kbd, .keychip kbd, .btn .kbd, .wm-go kbd, .wm-sock kbd'))) {
+      const orig = k.dataset.k ?? k.textContent?.trim() ?? '';
+      const b = KEY_BTN[orig];
+      if (!b) continue;
+      k.dataset.k = orig;
+      const t = this.c.active ? glyph(b, this.c.kind) : orig;
+      if (k.textContent !== t) k.textContent = t;
+    }
+    this.obs?.observe(scr, { childList: true, subtree: true });
+  }
+}
+
+let uiHover: (() => void) | null = null;
+/** Som de passar por um botão (o mesmo do mouse). */
+export function setHoverSound(f: () => void) { uiHover = f; }
+
+let nav: PadMenu | null = null;
+/** Navegação das telas (a mesma do controle), para o teclado usar também. */
+export function menuNav() { return nav; }

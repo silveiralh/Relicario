@@ -33,7 +33,8 @@ function paint() {
   document.body.classList.toggle('nav-on', !!cur);
   if (!cur) return;
   const touch = document.body.classList.contains('touch');
-  b.innerHTML = `<span class="nb-ar" aria-hidden="true">‹</span><span class="nb-tx">${cur.to}</span>${touch ? '' : '<kbd class="nb-k">Esc</kbd>'}`;
+  // dica da tecla: Esc no teclado; com controle o CSS troca por ○ (PlayStation) ou B (Xbox)
+  b.innerHTML = `<span class="nb-ar" aria-hidden="true">‹</span><span class="nb-tx">${cur.to}</span>${touch ? '' : '<kbd class="nb-k" aria-hidden="true">Esc</kbd>'}<kbd class="nb-pad" aria-hidden="true"></kbd>`;
   b.setAttribute('aria-label', `Voltar: ${cur.to}`);
 }
 

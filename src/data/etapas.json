@@ -209,7 +209,7 @@
     }
    },
    "chefao": {
-    "nome": "Grul, o Orc Corrompido",
+    "nome": "Cavaleiro Negro",
     "titulo": "Guardião da Coroa de Ossos",
     "modelo": "ky096_BlackKnight",
     "cor": "#5e4a72",
@@ -1497,7 +1497,7 @@
     }
    },
    "chefao": {
-    "nome": "Necromante do Inverno",
+    "nome": "Golem do Inverno",
     "titulo": "Coração do Inverno Eterno",
     "modelo": "ky129_FrostGolem",
     "cor": "#a8d4ff",
