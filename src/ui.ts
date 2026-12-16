@@ -2,6 +2,8 @@ import { isPassiveRelic, levelsInStage, RELIC_KEYS, RELICS, RelicId, THEMES, the
 import { BASIC_BY_ID, BASICS, basicsOf, SCHOOL_LIST, SCHOOLS, SchoolId, Upgrade, upgradesFor } from './schools';
 import { loadBest, setVolumePref } from './save';
 import { ClassId, CLASSES, CLASS_LIST, schoolFor } from './classes';
+import { LIVES } from './state';
+import { unlockStage, unlockText } from './herois';
 import { icon, medal } from './icons';
 import { IntroRelics } from './render/intro';
 import type { SkillRef } from './render/skillpreview';
@@ -180,6 +182,11 @@ export interface SchoolScreenOpts {
   skill?: SkillCtl;
   /** Relíquias já conquistadas (as outras aparecem trancadas, sem prévia). */
   relics?: RelicId[];
+  /** Heróis liberados por progresso: os trancados aparecem com cadeado e a condição. */
+  heroOpen?: (c: ClassId) => boolean;
+  heroNew?: (c: ClassId) => boolean;
+  /** Olhar um herói trancado: mostra no pedestal sem escolher (null = volta ao escolhido). */
+  onPeek?: (c: ClassId | null) => void;
 }
 
 /** Controle da prévia de habilidade (o jogo desenha; a tela só pede). */
@@ -214,6 +221,8 @@ export function schoolScreen(o: SchoolScreenOpts) {
   let cl: ClassId = o.cls ?? 'mago';
   let tab: HeroTab = o.mode === 'run' && lastTab === 'escola' ? 'ataque' : lastTab;
   let slotSel = 0; // tecla escolhida na aba Golpes
+  let peek: ClassId | null = null; // herói trancado sendo olhado
+  const open = (c: ClassId) => o.heroOpen?.(c) ?? true;
   let pvKey = ''; // habilidade passando na prévia ('move:2', 'heal', 'basic:fo_bola', 'relic:brasa')
   const pvOn = (k: string) => (pvKey === k ? ' pv-cur' : '');
   const schoolsOf = (c: ClassId) => SCHOOL_LIST.filter(x => CLASSES[c].schools.includes(x.id));
@@ -230,8 +239,32 @@ export function schoolScreen(o: SchoolScreenOpts) {
 
     const classCol = o.mode === 'run' || !o.onClass ? '' : `<aside class="hero-classes">
       <div class="hc-label">Classe</div>
-      <div class="hc-scroll">${CLASS_LIST.map(c => `<button class="cl-item${c.id === cl ? ' on' : ''}" data-cl="${c.id}" title="${c.desc}">${icon(c.icon, 18)}<span>${c.name}</span></button>`).join('')}</div>
+      <div class="hc-scroll">${[...CLASS_LIST.filter(c => open(c.id)), ...CLASS_LIST.filter(c => !open(c.id)).sort((x, y) => (unlockStage(x.id) ?? 0) - (unlockStage(y.id) ?? 0))].map(c => {
+        const lk = !open(c.id), on = c.id === (peek ?? cl);
+        return `<button class="cl-item${on ? ' on' : ''}${lk ? ' locked' : ''}" data-cl="${c.id}" title="${lk ? unlockText(c.id) : c.desc}">${icon(lk ? 'lock' : c.icon, 18)}<span>${c.name}</span>${!lk && o.heroNew?.(c.id) ? '<em class="cl-new">Novo</em>' : ''}</button>`;
+      }).join('')}</div>
     </aside>`;
+    if (peek) {
+      // herói trancado: só o nome, o jeito de jogar e o que falta para liberar
+      const P = CLASSES[peek];
+      const html = `${classCol}
+      <section class="hero-panel hp-locked">
+        <header class="hp-head">
+          <div class="eyebrow">Herói trancado</div>
+          <div class="hp-title"><b>${P.name}</b></div>
+        </header>
+        <div class="hp-body">
+          <p class="hint">${P.desc}</p>
+          <div class="lock-goal">${medal('lock', 26)}<span><b>${unlockText(peek)}</b><small>Vença uma vez e ${P.name} fica livre para sempre.</small></span></div>
+        </div>
+        <footer class="hp-foot"><button class="btn" id="pk-back">Voltar para ${CLASSES[cl].name}</button></footer>
+      </section>`;
+      showHub(html, 'hub-school hero', drawn);
+      drawn = true;
+      bindClasses();
+      $('pk-back').onclick = () => { peek = null; o.onPeek?.(null); uiSfx.swap(); render(); };
+      return;
+    }
 
     let body = '';
     if (tab === 'escola') {
@@ -275,7 +308,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
         <p class="hint">Aparecem como cartas nos checkpoints e no Grimório.</p>
         <div class="ups">${ups.map(u => { const l = o.up?.[u.id] ?? 0; return `<span class="chip${l ? ' got' : ''}" title="${u.desc}">${u.name}${l ? ` <b>${l}</b>` : ''}</span>`; }).join('')}</div>
         <div class="sec">Teste</div>
-        <label class="test"><input type="checkbox" id="sc-test"${o.testUnlock ? ' checked' : ''}> Liberar todos os ataques básicos</label>`;
+        <label class="test"><input type="checkbox" id="sc-test"${o.testUnlock ? ' checked' : ''}> Liberar todos os ataques e heróis</label>`;
     }
     const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${o.okLabel ?? 'Começar'}</button>` : '';
     const html = `${classCol}
@@ -295,12 +328,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
     drawn = true;
     screen().querySelectorAll<HTMLElement>('[data-tab]').forEach(el => { if (el.tagName === 'BUTTON') el.onclick = () => { tab = lastTab = el.dataset.tab as HeroTab; uiSfx.swap(); render(); }; });
     screen().querySelectorAll<HTMLElement>('.sc-item').forEach(el => el.onclick = () => pick(el.dataset.id as SchoolId));
-    screen().querySelectorAll<HTMLElement>('.cl-item').forEach(el => el.onclick = () => {
-      const id = el.dataset.cl as ClassId;
-      if (id === cl) return;
-      closeSkill(false); cl = id; slotSel = 0; o.onClass?.(id);
-      if (!CLASSES[id].schools.includes(cur)) pick(schoolFor(id, cur)); else render();
-    });
+    bindClasses();
     const assign = (i: number) => {
       const k = slotSel, next = [...slots];
       const was = next.indexOf(i);
@@ -366,9 +394,20 @@ export function schoolScreen(o: SchoolScreenOpts) {
     const r = p.getBoundingClientRect();
     bar.style.left = `${Math.max(bar.offsetWidth / 2 + 8, r.left / 2)}px`;
   };
+  function bindClasses() {
+    screen().querySelectorAll<HTMLElement>('.cl-item').forEach(el => el.onclick = () => {
+      const id = el.dataset.cl as ClassId;
+      if (!open(id)) { if (peek === id) return; closeSkill(false); peek = id; o.onPeek?.(id); uiSfx.swap(); render(); return; }
+      const wasPeek = peek; peek = null;
+      if (id === cl) { if (wasPeek) { o.onPeek?.(null); render(); } return; }
+      closeSkill(false); cl = id; slotSel = 0; o.onClass?.(id);
+      if (!CLASSES[id].schools.includes(cur)) pick(schoolFor(id, cur)); else render();
+    });
+  }
   const pick = (id: SchoolId) => { if (id === cur) return; closeSkill(false); cur = id; o.onPreview(id); render(); };
   const onKey = (e: KeyboardEvent) => {
     if (document.getElementById('pv-bar')) { if (e.code === 'Escape') { e.stopPropagation(); closeSkill(); } return; }
+    if (peek) { if (e.code === 'Escape' || e.code === 'Enter') { peek = null; o.onPeek?.(null); render(); } return; }
     if (o.mode === 'run' || tab !== 'escola') return;
     const i = Number(e.key) - 1;
     const L = schoolsOf(cl);
@@ -439,17 +478,17 @@ let wmKey: ((e: KeyboardEvent) => void) | null = null;
  * Tela de fases: as etapas do ciclo em painéis altos (acordeão). O painel aberto mostra a prévia do mapa,
  * o chefão em 3D, a relíquia que ele guarda e o tamanho da fase. Sem rótulos: ícone, cor e posição dizem o que é.
  */
-export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void) {
+export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void, canJump: (i: number) => boolean = () => true) {
   const cycle = cycleOf(stage), first = cycle * THEMES.length, cur = stage - first;
   let open = cur;
   let drawn = false;
   const draw = () => {
     const cards = THEMES.map((t, i) => {
-      const st = first + i, s = st < stage ? 'done' : st === stage ? 'cur' : 'lock';
+      const st = first + i, s = st < stage ? 'done' : st === stage ? 'cur' : onJump && canJump(i) ? 'alc' : 'lock'; // alc: já alcançada noutra jornada (atalho)
       const m = t.boss.model, r = t.boss.relic, c = RELICS[r].color;
       const floors = levelsInStage(st);
       const act = i === cur ? `<button class="wm-go" id="go">Entrar${isTouch() ? '' : ' <kbd>Enter</kbd>'}</button>`
-        : onJump ? `<button class="wm-jump" data-jump="${i}" title="Modo de teste: ir direto para esta fase">Ir para esta fase</button>` : '';
+        : onJump && canJump(i) ? `<button class="wm-jump" data-jump="${i}">Começar aqui</button>` : '';
       return `<div class="wm-cd ${s}${i === open ? ' big' : ''}" data-i="${i}" style="--c:${c};--px:${PREVIEW_X[m] ?? 50}%" role="button" tabindex="0">
         <div class="wm-art" style="background-image:url(${UI_IMG}fases/${m}.webp)"></div>
         <div class="wm-boss"><img src="${UI_IMG}chefes/${m}.webp" alt=""></div>
@@ -531,6 +570,19 @@ export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
   $('ok').onclick = onOk;
 }
 
+/** Herói liberado por um chefão (aparece depois da relíquia, antes da carta de aprimoramento). */
+export function heroUnlocked(c: ClassId, onOk: () => void) {
+  const C = CLASSES[c];
+  show(`
+    <div class="eyebrow">Novo herói</div>
+    <div class="relic-big hero-big" style="--c:var(--gold)">${medal(C.icon, 60)}</div>
+    <div class="title">${C.name}</div>
+    <div class="subtitle">${C.desc}</div>
+    <div class="keychip">Escolha na tela do herói, na próxima jornada.</div>
+    <div class="actions"><button class="btn" id="ok">Continuar</button></div>`, true);
+  $('ok').onclick = onOk;
+}
+
 export function gameOver(score: number, stage: number, floor: number, kills: number, gems: number, record: boolean, onRetry: () => void, onMenu: () => void) {
   const best = loadBest();
   show(`
@@ -608,6 +660,17 @@ export function banner(title: string, sub = '', ms = 2400) {
   bannerTimer = window.setTimeout(() => b.classList.remove('show'), ms);
 }
 
+let toastTimer = 0;
+/** Aviso curto no alto da tela (controle conectado, etc.). */
+export function toast(text: string, ms = 2200) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  t.textContent = text;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => t!.classList.remove('show'), ms);
+}
+
 export function centerMsg(text: string, color = '#fff') {
   const c = $('center-msg');
   c.textContent = text;
@@ -621,7 +684,7 @@ export function fx(id: 'rewind' | 'hurt' | 'dying', opacity: number) {
 export function showHud(on: boolean) { $('hud').classList.toggle('hidden', !on); if (!on) $('train').classList.add('hidden'); }
 
 export interface HudData {
-  hp: number; maxHp: number; where: string; objective: string; score: number; best: number; crystals: number; canBuy: boolean;
+  hp: number; maxHp: number; lives?: number; where: string; objective: string; score: number; best: number; crystals: number; canBuy: boolean;
   boss: { name: string; frac: number } | null;
   slots: { icon: string; key: string; code: string; color: string; frac: number }[];
   relics: RelicId[]; equip?: RelicId[]; canEquip?: boolean;
@@ -674,6 +737,15 @@ export function updateHud(d: HudData) {
         res.dataset.k = k; res.dataset.l = d.res.label;
       }
     }
+  }
+  const lv = he('lives');
+  const lk = d.lives === undefined ? '' : String(d.lives);
+  if (lv && lv.dataset.k !== lk) {
+    const lost = lv.dataset.k && lk && +lk < +lv.dataset.k;
+    lv.dataset.k = lk;
+    lv.classList.toggle('hidden', !lk);
+    lv.innerHTML = lk ? Array.from({ length: LIVES }, (_, i) => `<i class="${i < d.lives! ? 'on' : ''}${lost && i === d.lives ? ' gone' : ''}"></i>`).join('') : '';
+    lv.title = lk ? `${lk} ${lk === '1' ? 'vida' : 'vidas'}` : '';
   }
   txt('where', d.where);
   htm('objective', d.objective);

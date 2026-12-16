@@ -148,7 +148,7 @@ kbd { font-size: var(--fs-xs); color: var(--ink); background: var(--stone-1); bo
 #btn-fire { --fc: var(--gold); }
 
 /* ---------- regra 3: losango para o que é só cor ---------- */
-.hero .sc-item .dot, .hero .hp-school i, .hc-clean .hc-name i, .wm-dots i, .res-dots i, .lv-m i {
+.hero .sc-item .dot, .hero .hp-school i, .hc-clean .hc-name i, .wm-dots i, .res-dots i, .lv-m i, .lives i {
   flex: none; width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg); box-shadow: none; }
 .hero .sc-item .dot, .hero .hp-school i, .hc-clean .hc-name i { background: var(--c); opacity: .85; }
 /* aceso = escolhido */
@@ -156,6 +156,12 @@ kbd { font-size: var(--fs-xs); color: var(--ink); background: var(--stone-1); bo
 .res-dots { gap: 6px; }
 .res-dots i { border: 1px solid var(--gold); background: none; opacity: .5; }
 .res-dots i.on { background: var(--gold-hi); border-color: var(--gold-hi); opacity: 1; box-shadow: 0 0 6px var(--gold); }
+/* vidas da jornada: losangos vermelhos ao lado da barra de vida */
+.lives { display: flex; gap: 7px; padding: 6px 2px 0 2px; }
+.lives i { border: 1px solid var(--hp); background: none; opacity: .4; }
+.lives i.on { background: var(--hp); border-color: #ff7a82; opacity: 1; box-shadow: 0 0 6px var(--hp); }
+.lives i.gone { animation: vida-some 600ms var(--e-sai) both; }
+@keyframes vida-some { from { opacity: 1; scale: 1.9; } }
 
 /* ---------- regra 4: seleção sempre em ouro ---------- */
 .hero .sc-item { background: var(--well); border: 1px solid var(--hair); }
@@ -256,3 +262,10 @@ kbd { font-size: var(--fs-xs); color: var(--ink); background: var(--stone-1); bo
 /* o menu inicial continua sendo lista de texto sobre a sombra, sem placa */
 .hub-nav.glass, .hub-nav { border: 0; background: none; box-shadow: none; }
 @media (max-height: 520px) and (orientation: landscape) { .hub-nav.glass { background: linear-gradient(90deg, rgba(6,5,9,.75), transparent); } }
+
+/* ---------- controle (PS5 / Xbox) ---------- */
+.toast { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 50%; z-index: 60; pointer-events: none;
+  transform: translate(-50%, -8px); opacity: 0; transition: opacity .2s, transform .2s;
+  padding: var(--s2) var(--s4); background: var(--panel-bg); box-shadow: var(--frame), var(--drop);
+  font: 600 var(--fs-sm) var(--font-display); letter-spacing: .06em; color: var(--ink-hi); white-space: nowrap; }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
