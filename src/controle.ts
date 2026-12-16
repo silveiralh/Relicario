@@ -178,6 +178,7 @@ export function sendKey(code: string, down: boolean) {
 export function tapKey(code: string) { sendKey(code, true); sendKey(code, false); }
 
 // ---------------- telas e menus ----------------
+import { back as navBack } from './nav';
 const FOCUSABLE = 'button:not([disabled]), .card, .node, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
 /** Botão principal de cada tela: onde o destaque começa. */
 const PRIMARY = '#ld-start, #sc-ok, #ok, #go, #retry, .hub-nav .nav-btn.sel, .sel, .btn:not(.ghost)';
@@ -297,9 +298,13 @@ export class PadMenu {
   }
 
   /** Move o destaque para o botão mais próximo na direção (dx, dy de -1 a 1). Serve também às setas do teclado. */
-  moveFocus(dx: number, dy: number) {
+  moveFocus(dx: number, dy: number, from?: HTMLElement | null) {
     const root = this.root();
-    if (root) this.move(dx, dy, root, this.items(root));
+    if (!root) return;
+    const list = this.items(root);
+    // teclado: parte do elemento com foco (o Tab pode ter levado para outro lugar)
+    if (from && list.includes(from) && from !== this.el) this.mark(from, list);
+    this.move(dx, dy, root, list);
   }
 
   /** Aperta o botão destacado (ou Enter, se nada estiver destacado). */
@@ -310,8 +315,9 @@ export class PadMenu {
     else tapKey('Enter');
   }
 
-  /** Volta: botão de voltar/fechar da tela, senão Esc. */
+  /** Volta: a ação de voltar da tela (nav.ts); sem ela, botão de voltar/fechar da tela, senão Esc. */
   back() {
+    if (navBack()) return;
     const root = this.root();
     if (!root) return;
     const back = Array.from(root.querySelectorAll<HTMLElement>(BACK)).find(visible)

@@ -3,6 +3,7 @@ import { GAME_NAME } from './config';
 import { medal } from './icons';
 import { fill } from './movimento';
 import { SCHOOLS, SchoolId } from './schools';
+import * as nav from './nav';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = () => $('screen');
@@ -12,7 +13,13 @@ function show(html: string) {
   s.innerHTML = `<div class="panel sheet coop">${html}</div>`;
   s.classList.remove('hub-on', 'wm-on');
   s.classList.add('on');
+  nav.clearBack();
+  nav.markDialog(s.querySelector('.title')?.textContent?.trim() || 'Jogo em dupla');
 }
+
+/** Sair da sala a qualquer momento (o jogo liga: fecha a conexão e volta ao menu). */
+let leave: (() => void) | null = null;
+export function onLeave(fn: () => void) { leave = fn; }
 
 /** Põe os botões de dupla no menu principal (logo antes de "Como jogar"). */
 export function addMenuButtons(onCreate: () => void, onJoin: () => void) {
@@ -57,6 +64,8 @@ export function waiting(code: string | null, school: SchoolId, onCancel: () => v
     };
   }
   $('cancel').onclick = onCancel;
+  nav.setBack('Menu', onCancel);
+  nav.focusFirst();
 }
 
 function copy(text: string, btn: string, ok: string) {
@@ -83,6 +92,7 @@ export function joinPrompt(prefill: string, onJoin: (code: string) => void, onCa
   inp.addEventListener('keyup', e => e.stopPropagation());
   $('join').onclick = go;
   $('cancel').onclick = onCancel;
+  nav.setBack('Menu', onCancel);
   if (!document.body.classList.contains('touch')) setTimeout(() => inp.focus(), 50);
 }
 
@@ -99,6 +109,8 @@ export function connecting(code: string, onCancel: () => void) {
     <div class="subtitle" id="coop-status">Procurando a sala</div>
     <div class="actions"><button class="btn ghost" id="cancel">Cancelar</button></div>`);
   $('cancel').onclick = onCancel;
+  nav.setBack('Menu', onCancel);
+  nav.focusFirst();
 }
 
 /** Erro com volta ao menu. */
@@ -109,16 +121,23 @@ export function failed(text: string, onOk: () => void) {
     <div class="subtitle">${text}</div>
     <div class="actions"><button class="btn" id="ok">Voltar ao menu</button></div>`);
   $('ok').onclick = onOk;
+  nav.setBack('Menu', onOk);
+  nav.focusFirst();
 }
 
 /** Convidado esperando o anfitrião (mapa, escolha da escola, fim de jogo). */
 export function waitHost(text: string) {
   const go = document.getElementById('go') as HTMLButtonElement | null;
-  if (go) { go.disabled = true; go.classList.add('ghost'); go.innerHTML = text; go.onclick = null; return; }
-  show(`
+  if (go) { go.disabled = true; go.classList.add('ghost'); go.innerHTML = text; go.onclick = null; }
+  else show(`
     <div class="eyebrow">Jogo em dupla</div>
     <div class="title">Quase lá</div>
-    <div class="subtitle">${text}</div>`);
+    <div class="subtitle">${text}</div>
+    <div class="actions"><button class="btn ghost" id="leave">Sair da sala</button></div>`);
+  // antes era um beco sem saída: o convidado só podia esperar ou recarregar a página
+  const out = () => leave?.();
+  document.getElementById('leave')?.addEventListener('click', out);
+  if (leave) nav.setBack('Sair da sala', out);
 }
 
 // ---------- HUD do parceiro ----------
