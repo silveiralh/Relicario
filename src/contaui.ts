@@ -70,7 +70,7 @@ function choice(done: () => void) {
         <span class="ct-opt-ic ct-opt-play">▶</span>
         <span class="ct-opt-tx"><b>Jogar sem conta</b><small>Partida casual. O progresso fica só neste aparelho.</small></span>
       </button>
-      <p class="ct-st ct-center" id="en-msg">${esc(st.msg)}</p>`, 'ct-entry');
+      <p class="ct-st ct-center" id="en-msg" role="status">${esc(st.msg)}</p>`, 'ct-entry');
     $('en-google').onclick = () => void cloud.signIn();
     $('en-casual').onclick = () => { stop(); nickScreen(false, done); };
     nav.focusFirst();
@@ -86,9 +86,9 @@ function nickScreen(account: boolean, done: () => void) {
   const st = cloud.cloudState();
   show(`<div class="eyebrow">Escolha seu apelido</div>
     ${account ? `<p class="ct-p ct-center">Conectado com Google${st.name ? ` como <b>${esc(st.name)}</b>` : ''}.</p>` : ''}
-    <input class="ct-in ct-big" id="en-nick" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
+    <input class="ct-in ct-big" id="en-nick" aria-label="Apelido" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
     <p class="ct-p ct-center">É o nome que o outro mago vê no jogo em dupla. ${account ? 'Fica salvo na sua conta.' : 'Fica salvo neste aparelho.'}</p>
-    <p class="ct-st ct-center error" id="en-msg"></p>
+    <p class="ct-st ct-center error" id="en-msg" role="alert"></p>
     <button class="btn ct-wide" id="en-ok">Salvar e jogar</button>
     ${cloud.cloudAvailable() ? `<button class="ct-link ct-center ct-switch" id="en-switch">${account ? 'Usar outra conta ou jogar sem conta' : `${GOOGLE_G}<span>Entrar com Google em vez disso</span>`}</button>` : ''}`, 'ct-entry');
   const inp = $('en-nick') as HTMLInputElement;
@@ -135,10 +135,10 @@ export function open(onBack: () => void) {
       <section class="ct-sec">
         <div class="ct-h">Apelido</div>
         <div class="ct-imp">
-          <input class="ct-in" id="ct-nick" maxlength="${save.NICK_MAX}" placeholder="Como o outro mago te vê na dupla" value="${esc(save.getNick())}" autocomplete="nickname">
+          <input class="ct-in" id="ct-nick" aria-label="Apelido" maxlength="${save.NICK_MAX}" placeholder="Como o outro mago te vê na dupla" value="${esc(save.getNick())}" autocomplete="nickname">
           <button class="btn ghost ct-sm" id="ct-nick-ok">Salvar</button>
         </div>
-        <span class="ct-st" id="ct-nick-msg"></span>
+        <span class="ct-st" id="ct-nick-msg" role="status"></span>
       </section>
       <section class="ct-sec">
         <div class="ct-h">Levar o progresso sem conta</div>
@@ -147,10 +147,10 @@ export function open(onBack: () => void) {
           <button class="btn ghost ct-sm" id="ct-file">Baixar arquivo</button>
         </div>
         <div class="ct-imp">
-          <input class="ct-in" id="ct-code" spellcheck="false" placeholder="Cole aqui um código de save" autocomplete="off">
+          <input class="ct-in" id="ct-code" aria-label="Código de save" spellcheck="false" placeholder="Cole aqui um código de save" autocomplete="off">
           <button class="btn ghost ct-sm" id="ct-imp">Carregar</button>
         </div>
-        <div class="ct-foot-row"><label class="ct-link" for="ct-up">Abrir arquivo de save</label><input type="file" id="ct-up" accept=".txt,text/plain" hidden><span class="ct-st" id="ct-msg"></span></div>
+        <div class="ct-foot-row"><label class="ct-link" for="ct-up">Abrir arquivo de save</label><input type="file" id="ct-up" accept=".txt,text/plain" hidden><span class="ct-st" id="ct-msg" role="status"></span></div>
       </section>
       <div class="ct-foot">
         ${inAcc ? `<button class="ct-link danger" id="ct-del">${confirmDel ? 'Toque de novo para apagar a conta' : 'Apagar conta'}</button>` : '<span></span>'}

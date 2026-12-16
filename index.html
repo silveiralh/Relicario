@@ -42,14 +42,14 @@
     <div class="hotbar" id="hotbar"></div>
     <div id="touch">
       <div id="joy-zone"><div id="joy-base"><div id="joy-knob"></div></div></div>
-      <div id="btn-fire" aria-label="Atacar"></div>
-      <div id="btn-pause" aria-label="Pausa"></div>
-      <div id="btn-fs" aria-label="Tela cheia"></div>
+      <div id="btn-fire" role="button" aria-label="Atacar"></div>
+      <div id="btn-pause" role="button" aria-label="Pausa"></div>
+      <div id="btn-fs" role="button" aria-label="Tela cheia"></div>
     </div>
   </div>
 
-  <div id="banner" class="banner"><div class="b-title"></div><div class="b-sub"></div></div>
-  <div id="center-msg" class="center-msg"></div>
+  <div id="banner" class="banner" role="status" aria-live="polite"><div class="b-title"></div><div class="b-sub"></div></div>
+  <div id="center-msg" class="center-msg" aria-live="polite"></div>
 
   <div id="screen" class="screen"></div>
   <button id="btn-sound" class="sound-btn" aria-label="Som"></button>

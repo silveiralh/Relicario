@@ -61,7 +61,7 @@ export function loading(done: number, total: number) {
   if (!screen().querySelector('#load-bar')) {
     show(`<canvas class="ld-3d" id="ld-3d"></canvas><div class="ld">
       <div class="logo logo-gold ld-name"><span class="ld-mask"><span class="lg-name">${GAME_NAME}</span></span><span class="lg-orn"><i></i><b></b><i></i></span></div>
-      <div class="ld-foot"><div class="bar"><div id="load-bar"></div></div><div class="small" id="load-text">Preparando o mundo…</div></div></div>`);
+      <div class="ld-foot"><div class="bar" role="progressbar" aria-label="Carregando"><div id="load-bar"></div></div><div class="small" id="load-text" aria-live="polite">Preparando o mundo…</div></div></div>`);
     try { intro = new IntroRelics($('ld-3d') as HTMLCanvasElement); } catch { intro = null; /* sem WebGL: fica só o nome */ }
   }
   fill($('load-bar'), done / total);
@@ -109,7 +109,7 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
   const sc = SCHOOLS[info.school], b = BASIC_BY_ID[info.basic];
   showHub(`
     <div class="hub-logo"><span class="lg-tx"><span class="lg-small">${GAME_LOGO.small}</span><span class="lg-name">${GAME_LOGO.big}</span><span class="lg-orn"><i></i><b></b><i></i></span><span class="lg-tag">${GAME_TAGLINE}</span></span></div>
-    <nav class="hub-nav glass">
+    <nav class="hub-nav glass" aria-label="Menu principal">
       ${info.saved ? `<button class="nav-btn primary" id="h-cont"><span><b>Continuar</b><small>${info.saved.where} · ${info.saved.when}</small></span></button>` : ''}
       <button class="nav-btn${info.saved ? '' : ' primary'}" id="h-play"><span><b>Nova jornada</b></span></button>
       <button class="nav-btn" id="h-school"><span><b>Herói</b></span></button>
@@ -327,8 +327,8 @@ export function schoolScreen(o: SchoolScreenOpts) {
           <div class="eyebrow">${o.heading ?? (o.mode === 'start' ? 'Nova jornada' : o.mode === 'run' ? 'Nesta jornada' : 'Seu herói')}</div>
           <div class="hp-title"><b>${C.name}</b><span class="hp-school"><i></i>${sc.name}</span></div>
         </header>
-        <nav class="hp-tabs" role="tablist">${tabs.map(([id, n]) => `<button role="tab" class="${id === tab ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('')}</nav>
-        <div class="hp-body" data-tab="${tab}">${body}</div>
+        <nav class="hp-tabs" role="tablist" aria-label="Seções do herói">${tabs.map(([id, n]) => `<button role="tab" aria-selected="${id === tab}" class="${id === tab ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('')}</nav>
+        <div class="hp-body" role="tabpanel" data-tab="${tab}">${body}</div>
         ${confirm ? `<footer class="hp-foot">${confirm}</footer>` : ''}
       </section>`;
     // depois do primeiro desenho, só o que mudou é trocado: nada pisca e a rolagem fica onde estava
@@ -714,7 +714,7 @@ let toastTimer = 0;
 /** Aviso curto no alto da tela (controle conectado, etc.). */
 export function toast(text: string, ms = 2200) {
   let t = document.getElementById('toast');
-  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; document.body.appendChild(t); }
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toastTimer);

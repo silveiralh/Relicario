@@ -48,7 +48,7 @@ export function waiting(code: string | null, school: SchoolId, onCancel: () => v
     <div class="eyebrow">Jogo em dupla · ${sc.name}</div>
     <div class="title">Sua sala</div>
     <div class="room-code num" id="room-code">${code ?? '·····'}</div>
-    <div class="subtitle" id="coop-status">${code ? 'Passe este código para o outro mago. Quando ele entrar, a jornada começa.' : 'Abrindo a sala…'}</div>
+    <div class="subtitle" id="coop-status" role="status">${code ? 'Passe este código para o outro mago. Quando ele entrar, a jornada começa.' : 'Abrindo a sala…'}</div>
     <div class="actions">
       <button class="btn" id="copy-code"${code ? '' : ' disabled'}>Copiar código</button>
       <button class="btn ghost" id="copy-link"${code ? '' : ' disabled'}>Copiar convite</button>
@@ -80,8 +80,8 @@ export function joinPrompt(prefill: string, onJoin: (code: string) => void, onCa
     <div class="eyebrow">Jogo em dupla</div>
     <div class="title">Entrar numa sala</div>
     <div class="subtitle">Digite o código que o outro mago te passou.</div>
-    <input class="room-input num" id="room-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" value="${prefill}" />
-    <div class="coop-err" id="coop-err"></div>
+    <input class="room-input num" id="room-input" aria-label="Código da sala" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" value="${prefill}" />
+    <div class="coop-err" id="coop-err" role="alert"></div>
     <div class="actions">
       <button class="btn" id="join">Entrar</button>
       <button class="btn ghost" id="cancel">Voltar</button>

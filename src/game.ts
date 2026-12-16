@@ -1924,7 +1924,9 @@ export class Game {
 
   private shakeT = 0;
   private shakeA = 0;
-  private shake(a: number) { this.shakeA = Math.max(this.shakeA, a); this.shakeT = 0.25; }
+  // movimento reduzido (opção do sistema): a tela treme bem menos
+  private calm = matchMedia('(prefers-reduced-motion: reduce)');
+  private shake(a: number) { if (this.calm.matches) a *= 0.25; this.shakeA = Math.max(this.shakeA, a); this.shakeT = 0.25; }
 
   /** Lacaios, lobos, drone, morteiro, minas e isca invocados pelos golpes de classe. */
   private summonView(z: Zone, g: THREE.Vector3, dt: number) {
