@@ -45,6 +45,7 @@ kbd.dx-pad { color: var(--gold-hi); min-width: 22px; text-align: center; }
   opacity: 0; transform: translateX(-10px); transition: opacity var(--t-saida) var(--e-entra), transform var(--t-saida) var(--e-entra); }
 #dica-mini.on { opacity: 1; transform: none; transition: opacity var(--t-tela) var(--e-sai), transform var(--t-tela) var(--e-sai); }
 #dica-mini.on .dx-mini { pointer-events: auto; }
+body:has(.dx-codex) #dica-mini { visibility: hidden; } /* o menu Dicas já mostra tudo */
 .dx-mini { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 14px 12px 10px; text-align: left; cursor: pointer;
   font: inherit; color: var(--ink); border: 1px solid var(--bronze); background: var(--panel-bg); box-shadow: var(--frame), var(--drop); overflow: hidden; }
 .dx-mini .dx-med { width: 42px; height: 42px; }
