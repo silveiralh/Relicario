@@ -88,6 +88,7 @@ export interface Monster {
   /** Puxado pela Âncora: tempo e velocidade do arrasto. */
   pull?: { t: number; vx: number; vy: number };
   aggro?: boolean; // já viu o jogador (persegue pelos corredores)
+  loot?: 1; // mímico: deixa o baú de verdade ao morrer
   /** Grupo da horda: quando um do grupo vê o herói, todos acordam. */
   grp?: number;
   /** Patrulha: anda em roda no cômodo enquanto não vê o herói. */
@@ -135,7 +136,7 @@ export interface Zone { id: number; x: number; y: number; r: number; t: number; 
   /** lacaio: aparência (esqueleto ou lobo) e para onde olha; drone: ângulo em volta do herói; morteiro: tiros que faltam */
   look?: 'skel' | 'wolf'; face?: number; hit?: number; ang?: number; left?: number }
 export interface Echo { t: number; x: number; y: number; ang: number; floor: number; left: number; own?: 1 }
-export interface Chest { id: number; x: number; y: number; floor: number; open: boolean }
+export interface Chest { id: number; x: number; y: number; floor: number; open: boolean; mimic?: 1 }
 
 /** Perigo ou interação própria do mapa (ver hazards.ts). t = relógio do tipo; x0..y1 = área do gelo ou trilho do carrinho. */
 export interface Haz { id: number; floor: number; kind: 'vent' | 'barrel' | 'ice' | 'thin' | 'fall' | 'cart' | 'pend' | 'sarc' | 'fog' | 'grass' | 'bell' | 'root' | 'flower' | 'beam' | 'rune' | 'portal' | 'tide' | 'cannon' | 'dark'; x: number; y: number; t: number; x0?: number; y0?: number; x1?: number; y1?: number; dir?: number; k?: number; dead?: 1 }
@@ -157,6 +158,8 @@ export interface Gem { id: number; x: number; y: number; floor: number; phase: n
 
 export interface PuzzleState {
   kind: PuzzleKind; active: boolean[]; progress: number; solved: boolean; timer: number; showT: number; lastCell: string; lastCellB?: string;
+  /** Bloco de empurrar: casa onde está, tempo empurrando e tempo parado. Parede rachada: quem carrega o barril (0 ou 1). */
+  bx?: number; by?: number; pushT?: number; idleT?: number; who?: 0 | 1;
 }
 
 export interface GameState {

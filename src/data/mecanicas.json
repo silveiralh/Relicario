@@ -36,11 +36,11 @@
   {"id": "targets", "nome": "Alvos", "noJogo": true, "texto": "Quebre os alvos com qualquer golpe."},
   {"id": "sequence", "nome": "Sequência", "noJogo": true, "texto": "As runas acendem numa ordem. Pise nelas na mesma ordem."},
   {"id": "timed", "nome": "Placas rápidas", "noJogo": true, "texto": "Pise em todas as placas antes que o tempo acabe."},
-  {"id": "alavanca", "nome": "Alavanca e portão", "noJogo": false, "texto": "A alavanca abre uma grade que leva a um atalho ou a um baú."},
-  {"id": "braseiros", "nome": "Acender braseiros", "noJogo": false, "texto": "Acerte os braseiros com magia antes que o primeiro apague."},
-  {"id": "bloco", "nome": "Empurrar bloco", "noJogo": false, "texto": "Leve o bloco até a placa. No Abismo ele desliza até bater."},
-  {"id": "dupla", "nome": "Placa dupla", "noJogo": false, "texto": "Duas placas longe uma da outra precisam ficar apertadas juntas."},
-  {"id": "parede", "nome": "Parede rachada", "noJogo": false, "texto": "Um explosivo levado até ela abre uma sala secreta."},
-  {"id": "mimico", "nome": "Baú mímico", "noJogo": false, "texto": "Às vezes o baú é um inimigo. Ele treme de leve antes."}
+  {"id": "alavanca", "nome": "Alavanca e portão", "noJogo": true, "texto": "Ache a alavanca do andar. Ela abre a grade que guarda um baú."},
+  {"id": "braseiros", "nome": "Acender braseiros", "noJogo": true, "texto": "Acerte os braseiros com qualquer golpe. Todos precisam acender antes que o primeiro apague."},
+  {"id": "bloco", "nome": "Empurrar bloco", "noJogo": true, "texto": "Ande encostado no bloco para empurrar até a placa. No Abismo ele desliza até bater."},
+  {"id": "dupla", "nome": "Placa dupla", "noJogo": true, "texto": "Duas placas longe uma da outra. A primeira fica apertada só o tempo de correr até a segunda. Em dupla, cada um pisa em uma."},
+  {"id": "parede", "nome": "Entulho e barril", "noJogo": true, "texto": "Pegue o barril e leve até o entulho. A explosão revela um baú escondido."},
+  {"id": "mimico", "nome": "Baú mímico", "noJogo": true, "texto": "Às vezes o baú é um inimigo. Ele treme de leve antes. Derrotado, deixa o baú de verdade."}
  ]
 }

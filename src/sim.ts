@@ -2,7 +2,7 @@ import { Afflict, ENEMY_AREA, MONSTERS, MonsterKind, PLAYER, SCORE } from './con
 import { HazEvent, onIce, spawnHazards, stepHazards } from './hazards';
 import { canStand, getFloor, heightAt, inRect, isSolid, key, walkable, Floor } from './level';
 import { difficulty, KIND_CAP, KIND_WEIGHT, levelsInStage, RELICS, RelicId, themeOf } from './progression';
-import { equippedRelics, GameState, Monster, Player, RelHit } from './state';
+import { equippedRelics, GameState, Monster, Player, RelHit, PuzzleState } from './state';
 import { SchoolId } from './schools';
 import { isMelee, MELEE, type MoveType } from './classes';
 import { SHIELD_BLOCK, SHIELD_CLASSES } from './melee';
@@ -50,6 +50,7 @@ export type GameEvent = Who & (
   | { type: 'puzzleSolved' }
   | { type: 'puzzleFail' }
   | { type: 'targetBroken'; x: number; y: number; h: number }
+  | { type: 'mimic'; x: number; y: number; h: number }
   | { type: 'spike'; x: number; y: number }
   | { type: 'afflict'; fx: Afflict | 'gelo'; x: number; y: number; h: number; who: 0 | 1 }
   | HazEvent
@@ -87,6 +88,14 @@ export function aliveTargets(s: GameState, f: Floor): Set<string> {
   const set = new Set<string>();
   const pz = s.puzzles[f.index];
   if (f.puzzle?.kind === 'targets' && pz) f.puzzle.cells.forEach((c, i) => { if (!pz.active[i]) set.add(key(c.x, c.y)); });
+  if (f.puzzle && pz) {
+    // objetos sólidos dos puzzles novos: braseiros, alavanca, grade do baú, entulho e o bloco de empurrar
+    const k = f.puzzle.kind, c = f.puzzle.cells, x = f.puzzle.extra ?? [];
+    if (k === 'braseiros') c.forEach(q => set.add(key(q.x, q.y)));
+    else if (k === 'alavanca') { set.add(key(c[0].x, c[0].y)); if (!pz.solved && x[0]) set.add(key(x[0].x, x[0].y)); }
+    else if (k === 'parede' && !pz.solved) set.add(key(c[0].x, c[0].y));
+    else if (k === 'bloco' && pz.bx != null) set.add(key(pz.bx, pz.by!));
+  }
   return set;
 }
 
@@ -260,7 +269,7 @@ export function spawnFloor(s: GameState, i: number, ev: GameEvent[]) {
   s.floorsSpawned = i + 1;
   if (s.training) return;
   if (f.puzzle) {
-    s.puzzles[i] = { kind: f.puzzle.kind, active: f.puzzle.cells.map(() => false), progress: 0, solved: false, timer: 0, showT: f.puzzle.kind === 'sequence' ? 1 + f.puzzle.cells.length * 0.8 : 0, lastCell: '' };
+    s.puzzles[i] = { kind: f.puzzle.kind, active: f.puzzle.cells.map(() => false), progress: 0, solved: false, timer: 0, showT: f.puzzle.kind === 'sequence' ? 1 + f.puzzle.cells.length * 0.8 : 0, lastCell: '', ...(f.puzzle.kind === 'bloco' && f.puzzle.extra ? { bx: f.puzzle.extra[0].x, by: f.puzzle.extra[0].y, pushT: 0, idleT: 0 } : {}) };
   }
   const theme = themeOf(s.stage);
   if (f.isBoss) {
@@ -377,7 +386,8 @@ function placeChest(s: GameState, f: Floor, i: number) {
     const x = room.x0 + Math.floor(Math.random() * (room.x1 - room.x0)) + 0.5, y = room.y0 + Math.floor(Math.random() * (room.y1 - room.y0)) + 0.5;
     if (!canStand(walk, x, y, 0.45) || puzzle.has(key(x, y)) || spikes.has(key(x, y)) || f.lane(x, y) || f.hidden(x, y)) continue;
     if (dist(x, y, f.entry.x, f.entry.y) < 6) continue;
-    s.chests.push({ id: s.nextId++, x, y, floor: i, open: false });
+    // às vezes o baú é um mímico: treme de leve e vira inimigo quando o herói chega perto
+    s.chests.push({ id: s.nextId++, x, y, floor: i, open: false, ...(difficulty(s.stage, i) >= 1.2 && Math.random() < 0.2 ? { mimic: 1 as const } : {}) });
     return;
   }
 }
@@ -399,7 +409,7 @@ export function damageMonster(s: GameState, m: Monster, dmg: number, ev: GameEve
     m.hp = 0;
     m.deadT = m.kind === 'boss' ? 2.5 : 1.1;
     if (m.kind === 'bomber' || m.elite === 'explosivo') armBlast(s, m, m.elite ? 0.8 : 0.5);
-    if (m.elite) s.chests.push({ id: s.nextId++, x: m.x, y: m.y, floor: m.floor, open: false });
+    if (m.elite || m.loot) s.chests.push({ id: s.nextId++, x: m.x, y: m.y, floor: m.floor, open: false });
     m.chg = undefined; m.leap = undefined;
     s.kills++;
     const p = s.player;
@@ -436,17 +446,25 @@ export function damageMonster(s: GameState, m: Monster, dmg: number, ev: GameEve
   return true;
 }
 
+/** Acende um braseiro. O primeiro aceso liga o relógio: todos precisam acender antes de ele apagar. */
+function lightBrazier(pz: PuzzleState, i: number, ev: GameEvent[]) {
+  pz.active[i] = true;
+  if (pz.timer <= 0) pz.timer = 4 + pz.active.length * 2;
+  ev.push({ type: 'puzzleStep', ok: true });
+}
+
 /** Golpe de perto (melee) também quebra os alvos do puzzle de alvos que estiverem no alcance. */
 export function strikeTargets(s: GameState, floor: number, x: number, y: number, r: number, face: number, arc: number, ev: GameEvent[]) {
   const sf = getFloor(floor), pz = s.puzzles[sf.index];
-  if (sf.puzzle?.kind !== 'targets' || !pz) return;
+  if ((sf.puzzle?.kind !== 'targets' && sf.puzzle?.kind !== 'braseiros') || !pz || pz.solved) return;
+  const braz = sf.puzzle.kind === 'braseiros';
   sf.puzzle.cells.forEach((c, i) => {
     if (pz.active[i]) return;
     const cx = c.x + 0.5, cy = c.y + 0.5, d = Math.hypot(cx - x, cy - y);
     let da = Math.atan2(cy - y, cx - x) - face;
     while (da > Math.PI) da -= Math.PI * 2;
     while (da < -Math.PI) da += Math.PI * 2;
-    if (d < r + 0.5 && (Math.abs(da) < arc || d < 1)) { pz.active[i] = true; ev.push({ type: 'targetBroken', x: cx, y: cy, h: sf.h + 1.2 }); }
+    if (d < r + 0.5 && (Math.abs(da) < arc || d < 1)) { if (braz) lightBrazier(pz, i, ev); else { pz.active[i] = true; ev.push({ type: 'targetBroken', x: cx, y: cy, h: sf.h + 1.2 }); } }
   });
 }
 
@@ -1323,6 +1341,10 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
     const k = key(sh.x, sh.y);
     if (sh.school === 'sombra' && !isSolid(sf, sh.x, sh.y) && !(sf.stair && inRect(sf.stair, sh.x, sh.y))) { sh.life = 0; continue; }
     if (inRect(sf.rect, sh.x, sh.y) && sf.blocked.has(k)) { sh.life = 0; ev.push({ type: 'hit', x: sh.x, y: sh.y, h: sh.h, enemy: sh.enemy }); continue; }
+    if (!sh.vis && sf.puzzle?.kind === 'braseiros') {
+      const pz = s.puzzles[sf.index], idx = sf.puzzle.cells.findIndex(c => key(c.x, c.y) === k);
+      if (pz && idx >= 0) { if (!sh.enemy && !pz.active[idx] && !pz.solved) lightBrazier(pz, idx, ev); sh.life = 0; continue; }
+    }
     if (!sh.enemy && !sh.vis && sf.puzzle?.kind === 'targets') {
       const pz = s.puzzles[sf.index];
       const idx = sf.puzzle.cells.findIndex(c => key(c.x, c.y) === k);
@@ -1445,14 +1467,62 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
             else { pz.active = pz.active.map(() => false); pz.progress = 0; pz.showT = 1 + cells.length * 0.8; ev.push({ type: 'puzzleFail' }); }
           }
         }
+        else if (pz.kind === 'dupla') {
+          // as duas placas precisam ficar apertadas juntas: sozinho, a primeira segura só o tempo de correr até a outra
+          if (idx >= 0 && !pz.active[idx]) {
+            pz.active[idx] = true; ev.push({ type: 'puzzleStep', ok: true });
+            pz.timer = 2 + dist(cells[0].x, cells[0].y, cells[1].x, cells[1].y) / PLAYER.speed * 1.4;
+          }
+        } else if (pz.kind === 'alavanca') {
+          if (!pz.active[0] && dist(p.x, p.y, cells[0].x + 0.5, cells[0].y + 0.5) < 1.35) { pz.active[0] = true; ev.push({ type: 'puzzleStep', ok: true }); }
+        } else if (pz.kind === 'parede' && f.puzzle.extra) {
+          const keg = f.puzzle.extra[0], me = second ? 1 : 0;
+          if (pz.who == null && dist(p.x, p.y, keg.x + 0.5, keg.y + 0.5) < 0.9) { pz.who = me; ev.push({ type: 'puzzleStep', ok: true }); }
+          else if (pz.who === me && dist(p.x, p.y, cells[0].x + 0.5, cells[0].y + 0.5) < 1.7) {
+            pz.active[0] = true; pz.who = undefined;
+            ev.push({ type: 'targetBroken', x: cells[0].x + 0.5, y: cells[0].y + 0.5, h: f.h + 0.8 });
+          }
+        } else if (pz.kind === 'bloco' && pz.bx != null) {
+          // ele anda uma casa por empurrão (no Abismo, desliza até bater)
+          const cx = pz.bx + 0.5, cy = pz.by! + 0.5, dx = cx - p.x, dy = cy - p.y;
+          const sx = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0, sy = sx ? 0 : Math.sign(dy);
+          // andar encostado nele, alinhado, empurra para o lado oposto ao do herói
+          const lined = Math.abs(sx ? dy : dx) < 0.45 && Math.abs(sx ? dx : dy) < 0.5 + PLAYER.radius + 0.14;
+          if (p.moving && !p.act && lined) {
+            pz.pushT = (pz.pushT ?? 0) + dt; pz.idleT = 0;
+            if (pz.pushT >= 0.28) {
+              pz.pushT = 0;
+              const ice = themeOf(s.stage).name.startsWith('Abismo');
+              let moved = false;
+              for (let n = 0; n < (ice ? 30 : 1); n++) {
+                const nx: number = pz.bx! + sx, ny: number = pz.by! + sy;
+                if (!isSolid(f, nx + 0.5, ny + 0.5) || f.spikes.some(q => q.x === nx && q.y === ny) || s.monsters.some(m => m.floor === fi && m.deadT <= 0 && key(m.x, m.y) === key(nx, ny))) break;
+                pz.bx = nx; pz.by = ny; moved = true;
+                if (nx === cells[0].x && ny === cells[0].y) break; // a placa segura o bloco
+              }
+              if (moved) ev.push({ type: 'puzzleStep', ok: true });
+              if (pz.bx === cells[0].x && pz.by === cells[0].y) pz.active[0] = true;
+            }
+          }
+        }
         if (second) pz.lastCellB = idx >= 0 ? here : ''; else pz.lastCell = idx >= 0 ? here : '';
       }
-      if (pz.kind === 'timed' && pz.timer > 0 && !pz.active.every(Boolean)) {
+      if (pz.kind === 'parede' && pz.who != null && (pz.who ? !s.ally || s.ally.dead || s.ally.floor !== fi : s.player.dead || s.player.floor !== fi)) pz.who = undefined; // quem carregava caiu: o barril volta
+      if (pz.kind === 'bloco' && pz.bx != null && f.puzzle.extra) {
+        // preso num canto: depois de 20 s parado, o bloco volta para onde começou
+        const st = f.puzzle.extra[0];
+        pz.idleT = (pz.idleT ?? 0) + dt; pz.pushT = Math.max(0, (pz.pushT ?? 0) - dt * 0.3);
+        if (pz.idleT > 20 && (pz.bx !== st.x || pz.by !== st.y) && !alive.some(h => h.floor === fi && dist(h.x, h.y, st.x + 0.5, st.y + 0.5) < 1.2)) { pz.bx = st.x; pz.by = st.y; pz.idleT = 0; ev.push({ type: 'puzzleFail' }); }
+      }
+      if ((pz.kind === 'timed' || pz.kind === 'dupla' || pz.kind === 'braseiros') && pz.timer > 0 && !pz.active.every(Boolean)) {
         pz.timer -= dt;
         if (pz.timer <= 0) { pz.active = pz.active.map(() => false); pz.timer = 0; ev.push({ type: 'puzzleFail' }); }
       }
       if (pz.active.every(Boolean)) {
         pz.solved = true; pz.timer = 0; s.score += SCORE.puzzle; ev.push({ type: 'puzzleSolved' });
+        // alavanca abre a grade do baú; a explosão revela o baú escondido atrás do entulho
+        const prize = pz.kind === 'alavanca' ? f.puzzle.extra?.[0] : pz.kind === 'parede' ? cells[0] : null;
+        if (prize) s.chests.push({ id: s.nextId++, x: prize.x + 0.5, y: prize.y + 0.5, floor: fi, open: false });
         // reforço final: uma onda pequena chega pela entrada do andar
         if (difficulty(s.stage, fi) >= 1.2 && spawnWave(s, fi, f.entry.x, f.entry.y, 3, 2.6, {})) ev.push({ type: 'reinforce' });
       }
@@ -1466,13 +1536,22 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
   }
 
   // ---------- baú de poder (quem abre ganha) ----------
+  let gone = false;
   for (const c of s.chests) {
     if (c.open) continue;
+    if (c.mimic) {
+      if (!alive.some(h => h.floor === c.floor && dist(c.x, c.y, h.x, h.y) <= 1.7)) continue;
+      c.open = true; gone = true;
+      makeMonster(s, 'brute', c.x, c.y, c.floor, { loot: 1, aggro: true, spawnT: 0.5 });
+      ev.push({ type: 'mimic', x: c.x, y: c.y, h: getFloor(c.floor).h });
+      continue;
+    }
     const p = alive.find(h => h.floor === c.floor && dist(c.x, c.y, h.x, h.y) <= 0.95);
     if (!p) continue;
     c.open = true;
     ev.push({ type: 'chestOpen', x: c.x, y: c.y, h: getFloor(c.floor).h, who: who(p) });
   }
+  if (gone) s.chests = s.chests.filter(c => !(c.mimic && c.open));
 
   // ---------- relíquia do chefão ----------
   if (s.relicDrop && !s.monsters.some(m => m.kind === 'boss')) {

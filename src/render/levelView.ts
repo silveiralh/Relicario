@@ -419,6 +419,7 @@ function dressFloor(f: Floor, theme: Theme, mood: Mood, group: THREE.Group) {
   const busy = new Set<string>();
   f.spikes.forEach(s => busy.add(key(s.x, s.y)));
   f.puzzle?.cells.forEach(c => busy.add(key(c.x, c.y)));
+  f.puzzle?.extra?.forEach(c => busy.add(key(c.x, c.y)));
   const free = (x: number, y: number) => {
     const k = key(x, y);
     return x >= f.rect.x0 && x < f.rect.x1 && y >= f.rect.y0 && y < f.rect.y1 && !f.holes.has(k) && !f.blocked.has(k) && !busy.has(k) && !f.lane(Math.floor(x), Math.floor(y)) && !(f.stair && inStair(f, x, y));
@@ -463,6 +464,7 @@ function groundCover(f: Floor, mood: Mood, group: THREE.Group) {
   const busy = new Set<string>();
   f.spikes.forEach(s => busy.add(key(s.x, s.y)));
   f.puzzle?.cells.forEach(c => busy.add(key(c.x, c.y)));
+  f.puzzle?.extra?.forEach(c => busy.add(key(c.x, c.y)));
   const floorAt = (x: number, y: number) => x >= f.rect.x0 && x < f.rect.x1 && y >= f.rect.y0 && y < f.rect.y1 && !f.holes.has(key(x, y));
   const grass: { x: number; y: number; z: number; s: number; rot: number }[] = [];
   const mounds: { x: number; y: number; z: number; s: number; rot: number }[] = [];
