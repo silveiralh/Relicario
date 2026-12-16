@@ -6,10 +6,11 @@ import { FIREBASE_CONFIG } from './config';
 import * as save from '../save';
 
 export type CloudStatus = 'off' | 'out' | 'busy' | 'ok' | 'pending' | 'error';
-export interface CloudState { status: CloudStatus; name: string; msg: string }
+export interface CloudState { status: CloudStatus; name: string; msg: string; firstLogin?: boolean }
 
 const SIGNED = 'magoquest.conta'; // '1' = havia conta ligada neste navegador
 const DIRTY = 'magoquest.conta.sujo'; // '1' = há mudança que ainda não subiu
+const REDIR = 'magoquest.conta.redir'; // '1' = saiu para o login do Google e vai voltar
 const PUSH_DELAY = 4000;
 const MAX_BYTES = 900_000; // o documento do Firestore aceita até 1 MiB
 
@@ -43,7 +44,13 @@ function ensureSdk() {
     sdkP = loadSdk().then(s => {
       sdk = s;
       s.auth.onAuthStateChanged(s.au, u => { if (u) void signedIn(u); else signedOut(); });
-      s.auth.getRedirectResult(s.au).catch(() => {});
+      if (flag(REDIR)) {
+        flag(REDIR, false);
+        s.auth.getRedirectResult(s.au).then(r => { if (!r) set({ status: 'out', msg: 'O login não terminou. Tente de novo.' }); }).catch(e => {
+          console.warn('[conta]', e);
+          set({ status: 'out', msg: 'Não deu para entrar. Tente de novo.' });
+        });
+      }
       return s;
     });
   }
@@ -60,10 +67,11 @@ async function signedIn(u: { uid: string; displayName: string | null }) {
   try {
     const snap = await sdk!.fs.getDoc(docOf(sdk!, u.uid));
     const remote = snap.exists() ? (JSON.parse(snap.data().data as string) as save.SaveBlob) : null;
+    const firstLogin = !snap.exists();
     const local = save.snapshot();
     const merged = save.mergeBlobs(local, remote);
     if (!save.sameBlob(merged, local)) { save.applyBlob(merged); onRemote?.(); }
-    set({ name: save.getNick() || state.name });
+    set({ name: save.getNick() || state.name, firstLogin });
     if (!remote || !save.sameBlob(merged, remote) || flag(DIRTY)) await push();
     else set({ status: 'ok', msg: 'Progresso salvo na conta' });
   } catch (e) {
@@ -110,7 +118,7 @@ export function initCloud(refresh: () => void) {
   if (!cloudAvailable()) return;
   window.addEventListener('online', () => { if (flag(DIRTY)) void push(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && flag(DIRTY)) void push(); });
-  if (flag(SIGNED)) { set({ status: 'busy', msg: 'Entrando na conta…' }); void ensureSdk(); }
+  if (flag(SIGNED) || flag(REDIR)) { set({ status: 'busy', msg: 'Entrando na conta…' }); void ensureSdk(); }
 }
 
 export async function signIn() {
@@ -123,11 +131,17 @@ export async function signIn() {
     try { await s.auth.signInWithPopup(s.au, provider); }
     catch (e) {
       const code = (e as { code?: string }).code ?? '';
-      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') { await s.auth.signInWithRedirect(s.au, provider); return; }
+      if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+        // sem janela de login: vai para a página do Google e volta (a abertura do jogo termina o login)
+        flag(REDIR, true);
+        await s.auth.signInWithRedirect(s.au, provider);
+        return;
+      }
       throw e;
     }
   } catch (e) {
     const code = (e as { code?: string }).code ?? '';
+    console.warn('[conta]', e);
     set({ status: 'out', msg: code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' ? '' : offline() ? 'Sem internet para entrar agora' : 'Não deu para entrar. Tente de novo.' });
   }
 }
@@ -165,5 +179,5 @@ export async function deleteAccount(): Promise<boolean> {
 /** Salva o apelido e sobe na hora, se houver conta. */
 export function renameNick(n: string) {
   save.setNick(n);
-  if (state.status !== 'off' && state.status !== 'out') set({ name: save.getNick() || state.name });
+  if (state.status !== 'off' && state.status !== 'out') set({ name: save.getNick() || state.name, firstLogin: false });
 }

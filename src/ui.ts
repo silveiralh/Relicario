@@ -81,7 +81,7 @@ function masteryBar(school: SchoolId, m: number) {
   const next = basicsOf(school).find(b => b.unlock > m);
   const prev = [...basicsOf(school)].reverse().find(b => b.unlock <= m)?.unlock ?? 0;
   const frac = next ? (m - prev) / (next.unlock - prev) : 1;
-  return `<div class="mastery"><div class="m-row"><span>${icon('laurels', 14)} Maestria <b class="num">${fmt(m)}</b></span><span class="m-next">${next ? `${next.name} em ${fmt(next.unlock - m)}` : 'Todos os ataques liberados'}</span></div>
+  return `<div class="mastery"><div class="m-row"><span class="m-next">${icon('laurels', 14)} ${next ? next.name : 'Todos os ataques'}</span></div>
     <div class="m-bar"><div style="width:${Math.min(100, frac * 100)}%"></div></div></div>`;
 }
 
@@ -92,19 +92,17 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
     <div class="hub-logo"><span class="lg-tx"><span class="lg-small">${GAME_LOGO.small}</span><span class="lg-name">${GAME_LOGO.big}</span><span class="lg-orn"><i></i><b></b><i></i></span><span class="lg-tag">${GAME_TAGLINE}</span></span></div>
     <nav class="hub-nav glass">
       ${info.saved ? `<button class="nav-btn primary" id="h-cont"><span><b>Continuar</b><small>${info.saved.where} · ${info.saved.when}</small></span></button>` : ''}
-      <button class="nav-btn${info.saved ? '' : ' primary'}" id="h-play"><span><b>Nova jornada</b>${info.saved ? '<small>Apaga a jornada salva</small>' : '<small>Começa da primeira fase</small>'}</span></button>
-      <button class="nav-btn" id="h-school"><span><b>Herói</b><small>Classe, escola e golpes</small></span></button>
-      <button class="nav-btn" id="h-train"><span><b>Treinamento</b><small>Teste classes e poderes contra bots</small></span></button>
+      <button class="nav-btn${info.saved ? '' : ' primary'}" id="h-play"><span><b>Nova jornada</b></span></button>
+      <button class="nav-btn" id="h-school"><span><b>Herói</b></span></button>
+      <button class="nav-btn" id="h-train"><span><b>Arena de treino</b></span></button>
       <button class="nav-btn" id="h-opts"><span><b>Opções</b></span></button>
       <button class="nav-btn" id="h-help"><span><b>Como jogar</b></span></button>
-      ${best ? `<div class="record">Recorde <b class="num">${fmt(best.score)}</b></div>` : ''}
+      ${best ? `<div class="record" title="Recorde">${icon('trophy', 16)} <b class="num">${fmt(best.score)}</b></div>` : ''}
     </nav>
     <button class="hub-card hc-clean" id="h-card" style="--c:${sc.css}">
-      <span class="eyebrow">Seu herói</span>
       <b class="hc-name"><i></i>${sc.name}</b>
-      <span class="hc-line">${b.name} <span class="lv">Nv ${info.basicLv + 1}</span></span>
+      <span class="hc-line">${b.name}</span>
       ${masteryBar(info.school, info.mastery)}
-      <span class="hc-go">Trocar classe, escola e golpes</span>
     </button>`, 'hub-home');
   if (info.saved) $('h-cont').onclick = on.cont;
   let armed = !info.saved;
@@ -112,7 +110,8 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
     if (armed) return on.play();
     armed = true; // pede um segundo toque para não apagar a jornada sem querer
     $('h-play').classList.add('confirm');
-    $('h-play').querySelector('small')!.textContent = 'Toque de novo para confirmar';
+    const sp = $('h-play').querySelector('span')!;
+    if (!sp.querySelector('small')) sp.insertAdjacentHTML('beforeend', '<small>Toque de novo para apagar a jornada salva</small>');
   };
   $('h-school').onclick = on.school;
   $('h-card').onclick = on.school;
@@ -341,7 +340,8 @@ export function setSchool(school: SchoolId) {
   fire.style.setProperty('--fc', sc.css);
 }
 
-const lvTag = (n: number) => n ? `<span class="lv">Nv ${n} → ${n + 1}</span>` : '<span class="lv new">Novo</span>';
+/** Nível em marcas: losangos cheios = nível atual, o aceso = o que esta escolha dá. */
+const lvTag = (n: number) => `<span class="lv-m" title="Nível ${n + 1}">${'<i></i>'.repeat(n)}<i class="nx"></i></span>`;
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const roman = (n: number) => ROMAN[n - 1] ?? String(n);
@@ -417,13 +417,13 @@ export function upgradeChoice(options: Upgrade[], title: string, levels: Record<
 export function grimoire(list: Upgrade[], levels: Record<string, number>, crystals: number, school: SchoolId, cost: (lv: number) => number, onBuy: (u: Upgrade) => void, onClose: () => void) {
   const sc = SCHOOLS[school];
   show(`
-    <div class="grim-head"><div><div class="eyebrow" style="color:${sc.css}">Grimório · ${sc.name}</div><div class="title">Aprimorar</div></div>
+    <div class="grim-head"><div><div class="title" style="color:${sc.css}">Grimório</div></div>
       <div class="purse">${icon('gem', 18)} <b class="num">${fmt(crystals)}</b></div></div>
     <div class="grim" id="grim">${list.map((u, i) => {
       const lv = levels[u.id] ?? 0, c = cost(lv), ok = crystals >= c;
-      return `<button class="g-item${u.school ? ' own' : ''}${ok ? '' : ' off'}" data-i="${i}" style="--c:${sc.css}"><span class="ic">${medal(u.icon, 22)}</span><span class="tx"><span class="nm">${u.name} ${lv ? `<span class="lv">Nv ${lv}</span>` : ''}</span><span class="ds">${u.desc}</span></span><span class="cost">${icon('gem', 13)} ${c}</span></button>`;
+      return `<button class="g-item${u.school ? ' own' : ''}${ok ? '' : ' off'}" data-i="${i}" style="--c:${sc.css}"><span class="ic">${medal(u.icon, 22)}</span><span class="tx"><span class="nm">${u.name} ${lv ? `<span class="lv-m" title="Nível ${lv}">${'<i></i>'.repeat(lv)}</span>` : ''}</span><span class="ds">${u.desc}</span></span><span class="cost">${icon('gem', 13)} ${c}</span></button>`;
     }).join('')}</div>
-    <div class="actions"><button class="btn ghost" id="close">Voltar ao jogo${isTouch() ? '' : ' <span class="kbd">Tab</span>'}</button></div>`, true);
+    <div class="actions"><button class="btn ghost" id="close">Fechar${isTouch() ? '' : ' <span class="kbd">Tab</span>'}</button></div>`, true);
   screen().querySelector('.panel')!.classList.add('wide');
   screen().querySelectorAll('.g-item').forEach(c => (c as HTMLElement).onclick = () => onBuy(list[Number((c as HTMLElement).dataset.i)]));
   $('close').onclick = onClose;
@@ -432,7 +432,7 @@ export function grimoire(list: Upgrade[], levels: Record<string, number>, crysta
 export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
   const r = RELICS[id];
   show(`
-    <div class="eyebrow">${upgraded ? 'Relíquia fortalecida' : 'Nova relíquia'}</div>
+    <div class="eyebrow">${upgraded ? 'Relíquia fortalecida' : 'Relíquia conquistada'}</div>
     <div class="relic-big" style="--c:${r.color}">${medal(RELIC_ICON[id], 60)}</div>
     <div class="title">${r.name}</div>
     <div class="subtitle">${upgraded ? 'Recarga 25% mais rápida.' : r.desc}</div>
@@ -444,22 +444,21 @@ export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
 export function gameOver(score: number, stage: number, floor: number, kills: number, gems: number, record: boolean, onRetry: () => void, onMenu: () => void) {
   const best = loadBest();
   show(`
-    <div class="eyebrow" style="color:var(--danger)">Você caiu</div>
     <div class="title">Fim da jornada</div>
-    <div class="where-ended">${themeOf(stage).name} · etapa ${stage + 1}, andar ${floor + 1}</div>
+    <div class="where-ended">${themeOf(stage).name} · ${roman(floor + 1)}</div>
     <div class="stats">
-      <div class="stat"><b>${fmt(score)}</b><span>pontos</span></div>
-      <div class="stat"><b>${fmt(kills)}</b><span>monstros</span></div>
-      <div class="stat"><b>${fmt(gems)}</b><span>cristais</span></div>
+      <div class="stat" title="Pontos">${icon('crown', 18)}<b>${fmt(score)}</b></div>
+      <div class="stat" title="Monstros">${icon('skull', 18)}<b>${fmt(kills)}</b></div>
+      <div class="stat" title="Cristais">${icon('gem', 18)}<b>${fmt(gems)}</b></div>
     </div>
     ${record ? `<div class="record big">${icon('trophy', 18)} Novo recorde!</div>` : best ? `<div class="record">${icon('trophy', 16)} Recorde <b class="num">${fmt(best.score)}</b></div>` : ''}
-    <div class="actions"><button class="btn" id="retry">Recomeçar${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">Menu</button></div>`, true);
+    <div class="actions"><button class="btn" id="retry">Tentar de novo${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">Menu</button></div>`, true);
   $('retry').onclick = onRetry;
   $('menu').onclick = onMenu;
 }
 
 export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void) {
-  show(`<div class="eyebrow">Jogo pausado · progresso salvo</div><div class="title">Pausa</div>
+  show(`<div class="title pause-t">Pausa <span class="saved" title="Progresso salvo">${icon('save', 16)}</span></div>
     <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="help">Como jogar</button><button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button></div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
   volumeSliders();
@@ -501,7 +500,7 @@ export function trainPanel(levels: string[] | null, cur = 0, onPick?: (i: number
   const el = $('train');
   el.classList.toggle('hidden', !levels);
   if (!levels) { el.innerHTML = ''; return; }
-  el.innerHTML = `<span class="tr-t">Bots <small>tecla B</small></span>` + levels.map((n, i) => `<button class="tr-b${i === cur ? ' on' : ''}" data-i="${i}">${n}</button>`).join('')
+  el.innerHTML = `<span class="tr-t">Bonecos de treino${isTouch() ? '' : ' <small>B</small>'}</span>` + levels.map((n, i) => `<button class="tr-b${i === cur ? ' on' : ''}" data-i="${i}">${n}</button>`).join('')
     + (stages ? `<span class="tr-t tr-f">Fase</span><select class="tr-s">${stages.names.map((n, i) => `<option value="${i}"${i === stages.cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` : '');
   const sel = el.querySelector<HTMLSelectElement>('.tr-s');
   if (sel && stages) { sel.onpointerdown = e => e.stopPropagation(); sel.onchange = () => { sel.blur(); stages.onPick(+sel.value); }; }
