@@ -15,7 +15,7 @@ import { RootFx } from './render/rootfx';
 import { FrostFx } from './render/frostfx';
 import { initWater, makeSea, QS, splash, updateWater, waterTime } from './render/waterfx';
 import { LEVE, nextFrame, perfPanel, prepOverlay } from './perf';
-import { smokeBig, useSchool, vEmbers } from './render/schoolvis';
+import { fxState, smokeBig, useSchool, vEmbers } from './render/schoolvis';
 import { castFx, chainFx, echoFx, explodeFx, glassPane, hitFx, leafCut, makeShotView, shotGone, shotTrail, zoneStart, zoneTick } from './render/schoolfx';
 import { propClone } from './render/assets';
 import { hiddenAt } from './hazards';
@@ -42,7 +42,7 @@ import { Particles, Rings } from './render/fx';
 import { Chain, relicMesh, sawMesh } from './render/relics';
 import { loadModels, models } from './render/assets';
 import { Minimap } from './render/minimap';
-import { Hero, heroReady, heroTime, loadHero } from './render/heroes';
+import { Hero, heroReady, heroTime, loadHero, menuSchool, showcaseHero } from './render/heroes';
 import { SkillPreview } from './render/skillpreview';
 import { kindHitFx, prisonFx } from './render/kindfx';
 import { BroomFx } from './render/broomfx';
@@ -605,6 +605,7 @@ export class Game {
       scene: this.scene, hall: this.showcase!.group, demo: this.demoFx, melee: this.meleeFx, fx: this.spellFx,
       shake: k => this.shake(k), hero: () => this.showHero,
       rewind: on => { ui.fx('rewind', on ? 1 : 0); if (on) sfx.rewind(); },
+      form: wolf => this.showcaseForm(wolf),
     }));
     return {
       play: ref => { if (!sc()?.ready) return false; sc()!.setHold(true); void pv().play(ref); return true; },
@@ -618,6 +619,17 @@ export class Game {
     if (!this.preview?.on) return;
     this.preview.stop();
     this.showcase?.setHold(false);
+    if (this.showHero?.form) this.showcaseForm(false); // fechou a prévia: o Licantropo volta a humano
+  }
+
+  /** Licantropo no pedestal troca de forma (mesmo Hero do jogo, com a fumaça e as brasas da transformação). */
+  private showcaseForm(wolf: boolean) {
+    const h = this.showHero;
+    if (!h || !this.showcase || !CLASSES[h.cls].formModel || !heroReady(h.cls)) return h;
+    this.showcaseClass(h.cls, wolf);
+    const g = new THREE.Vector3();
+    smokeBig(this.spellFx, g, 6, 1, 2); vEmbers(this.spellFx, g.clone().add(new THREE.Vector3(0, 0.8, 0)), 10, 0.6, 1.4);
+    return this.showHero;
   }
 
   private togglePauseBack() { this.mode = 'play'; this.togglePause(); }
@@ -706,7 +718,20 @@ export class Game {
     return this.raycaster.intersectObject(this.showcase!.mage.root, true).length > 0;
   }
 
+  /**
+   * Sonda dos testes (só no modo de desenvolvimento): o herói do pedestal do menu está com o motor de
+   * partículas do jogo e com as cores certas? Usada por test/menu-aura.mjs.
+   */
+  private probeMenu() {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __menuAura: unknown }).__menuAura = {
+      hero: () => { const h = this.showHero; return h && { cls: h.cls, school: h.school, form: h.form, fx: h.fx === this.spellFx, blood: fxState.blood, necro: fxState.necro }; },
+      count: (on: boolean) => { const t = this.spellFx.tally; this.spellFx.tally = on ? {} : null; return t; },
+    };
+  }
+
   private openShowcase(school: SchoolId) {
+    this.probeMenu();
     if (!this.showcase) {
       this.showcase = new MageShowcase(this.spellFx);
       this.showcase.onCast = (hand, body) => castFx(this.spellFx, this.showcase!.school, 2, hand, body);
@@ -729,14 +754,14 @@ export class Game {
   private pvCenter = new THREE.Vector3(); // centro da prévia (a câmera desliza até ele)
   private showcaseToken = 0;
   /** Põe no pedestal o herói da classe escolhida (na hora, se os modelos já vieram). */
-  private showcaseClass(cls: ClassId) {
+  private showcaseClass(cls: ClassId, form = false) {
     const tok = ++this.showcaseToken;
     const put = () => {
       if (tok !== this.showcaseToken || !this.showcase) return;
       const sc = this.showcase, fresh = !sc.ready;
-      const h = new Hero(cls, sc.school);
+      const h = showcaseHero(this.spellFx, cls, sc.school, form);
       this.showHero = h;
-      sc.setActor(h.actor, { dress: id => h.setSchool(id), update: dt => { heroTime.value += dt; h.update(dt); }, hand: () => h.hand() });
+      sc.setActor(h.actor, { dress: id => { menuSchool(this.spellFx, h, id); h.setSchool(id); }, update: dt => { heroTime.value += dt; h.update(dt); }, hand: () => h.hand() });
       if (fresh && sc.group.parent) sc.mage.play('Spellcast_Raise', { once: true, restart: true });
     };
     if (heroReady(cls)) put();
@@ -1438,7 +1463,10 @@ export class Game {
     else if (this.showcase?.group.parent) { this.showcase.update(dt); this.preview?.update(dt); this.showcaseCam(dt); }
     this.particles.update(animDt);
     this.rings.update(animDt);
-    if (this.state?.player) useSchool(this.spellFx, this.state.player.school, this.state.player.cls === 'vampiro', this.state.player.cls === 'necromante');
+    // no menu manda o herói do pedestal (a jornada anterior pode ter deixado outra escola/classe no motor)
+    const menuHero = this.showcase?.group.parent ? this.showHero : null;
+    if (menuHero) menuSchool(this.spellFx, menuHero, menuHero.school);
+    else if (this.state?.player) useSchool(this.spellFx, this.state.player.school, this.state.player.cls === 'vampiro', this.state.player.cls === 'necromante');
     this.spellFx.update(animDt);
     this.broomFx.update(animDt, performance.now() / 1000);
     updateWater(animDt);

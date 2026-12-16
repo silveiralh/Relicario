@@ -224,11 +224,15 @@ export class SpellFx {
     }
   }
 
+  /** Só nos testes: conta as partículas criadas por textura (desligado = null, custo zero). */
+  tally: Record<string, number> | null = null;
+
   /** Pixels por unidade do mundo (câmera ortográfica). */
   setScale(pixelsPerUnit: number) { this.uScale.value = pixelsPerUnit; }
 
   /** Partícula. Faíscas pequenas ganham tamanho, uma cópia e um halo de luz (mais visíveis de longe). */
   P(o: POpts, raw = false) {
+    if (this.tally) this.tally[o.tex] = (this.tally[o.tex] ?? 0) + 1;
     if (!raw && !o.norm && (o.s0 ?? 1) < 0.7 && o.tex !== 'light_02' && o.tex !== 'skull' && o.tex !== 'bubble') {
       const s0 = (o.s0 ?? 1) * 1.45, s1 = (o.s1 ?? o.s0 ?? 1) * 1.45;
       o = { ...o, s0, s1 };

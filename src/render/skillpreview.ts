@@ -40,6 +40,8 @@ export interface PreviewHost {
   hero: () => Hero | null;
   /** véu da Relíquia do Tempo na tela (o mesmo do jogo) e o som dela */
   rewind: (on: boolean) => void;
+  /** Licantropo: troca o herói do pedestal para a outra forma (lobo/humano), como no jogo; devolve o herói novo. */
+  form?: (wolf: boolean) => Hero | null;
 }
 
 export class SkillPreview {
@@ -141,9 +143,16 @@ export class SkillPreview {
     };
   }
 
-  private cast() {
-    const ref = this.ref, hero = this.h.hero();
+  private cast(repeat = false) {
+    const ref = this.ref;
+    let hero = this.h.hero();
     if (!ref || !hero) return;
+    // Transformar (Licantropo): tocar vira lobo; cada repetição do laço troca de forma (lobo/humano),
+    // com o mesmo modelo e aura do jogo
+    if (ref.k === 'move' && CLASSES[ref.cls].moves[ref.i]?.kind === 'shift' && this.h.form) {
+      const wolf = repeat ? !hero.form : true;
+      if (wolf !== hero.form) hero = this.h.form(wolf) ?? hero;
+    }
     this.h.demo.release();
     this.h.rewind(false);
     this.castN++;
@@ -299,7 +308,7 @@ export class SkillPreview {
       }
     }
     if (this.t >= this.len + this.back) {
-      if (this.loop) this.cast();
+      if (this.loop) this.cast(true);
       else this.back = Infinity; // só uma vez: fica parado até "De novo"
     }
   }
