@@ -2,6 +2,8 @@ import { Btn, glyph, PadKind } from './controle';
 import { isPassiveRelic, levelsInStage, RELIC_KEYS, RELICS, RelicId, THEMES, themeOf, cycleOf } from './progression';
 import { BASIC_BY_ID, BASICS, basicsOf, SCHOOL_LIST, SCHOOLS, SchoolId, Upgrade, upgradesFor } from './schools';
 import { loadBest, setVolumePref } from './save';
+import * as save from './save';
+import * as dicas from './dicas';
 import { ClassId, CLASSES, CLASS_LIST, schoolFor } from './classes';
 import { LIVES } from './state';
 import { unlockStage, unlockText } from './herois';
@@ -115,7 +117,7 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
       <button class="nav-btn" id="h-school"><span><b>Herói</b></span></button>
       <button class="nav-btn" id="h-train"><span><b>Arena de treino</b></span></button>
       <button class="nav-btn" id="h-opts"><span><b>Opções</b></span></button>
-      <button class="nav-btn" id="h-help"><span><b>Como jogar</b></span></button>
+      <button class="nav-btn" id="h-tips"><span><b>Dicas${dicas.unseenCount() ? '<i class="dx-new" aria-label="Dicas novas"></i>' : ''}</b></span></button>
       ${best ? `<div class="record" title="Recorde">${icon('trophy', 16)} <b class="num">${fmt(best.score)}</b></div>` : ''}
     </nav>
     <button class="hub-card hc-clean" id="h-card" style="--c:${sc.css}">
@@ -134,7 +136,7 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
   };
   $('h-school').onclick = on.school;
   $('h-card').onclick = on.school;
-  $('h-help').onclick = on.help;
+  $('h-tips').onclick = () => dicas.codex(() => hub(info, on));
   $('h-opts').onclick = () => options(() => hub(info, on));
   $('h-train').onclick = on.train;
   menuKeys();
@@ -645,7 +647,7 @@ export function gameOver(score: number, stage: number, floor: number, kills: num
 
 export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void, training = false) {
   show(`<div class="title pause-t">Pausa${training ? '' : ` <span class="saved" title="Progresso salvo">${icon('save', 16)}</span>`}</div>
-    <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="help">Como jogar</button>${training
+    <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="tips">Dicas</button>${training
       ? '<button class="btn ghost" id="menu">Sair do treino</button>'
       : '<button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button>'}</div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
@@ -653,7 +655,7 @@ export function pause(onResume: () => void, onQuit: () => void, onHelp: () => vo
   $('resume').onclick = onResume;
   $('school').onclick = onSchool;
   $('menu').onclick = onMenu;
-  $('help').onclick = onHelp;
+  $('tips').onclick = () => dicas.codex(() => pause(onResume, onQuit, onHelp, onSchool, onMenu, training), 'Pausa');
   document.getElementById('quit')?.addEventListener('click', onQuit);
   nav.setBack('Jogo', onResume);
   nav.focusFirst();
@@ -665,12 +667,17 @@ export function options(onBack: () => void, to = 'Menu') {
     <div class="opt-sec">Som</div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>
     <p class="opt-hint">A tecla M ou o botão de som no canto liga e desliga tudo.</p>
+    <div class="opt-sec">Dicas</div>
+    <div class="actions opt-tips"><button class="btn ghost" id="opt-tips" aria-pressed="${!save.tipsOff()}">Dicas automáticas: ${save.tipsOff() ? 'desligadas' : 'ligadas'}</button><button class="btn ghost" id="opt-tips-reset">Mostrar todas de novo</button></div>
+    <p class="opt-hint" id="opt-tips-hint">Aparecem no começo de cada fase e na primeira vez que algo novo acontece. Todas ficam no menu Dicas.</p>
     <div class="opt-sec">Tela</div>
     <div class="actions"><button class="btn ghost" id="opt-fs">Tela cheia</button></div>
     <div class="actions"><button class="btn" id="opt-back">Voltar</button></div>`, true);
   volumeSliders();
   $('opt-fs').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.().catch(() => {}); };
   $('opt-back').onclick = onBack;
+  $('opt-tips').onclick = () => { save.setTipsOff(!save.tipsOff()); options(onBack, to); };
+  $('opt-tips-reset').onclick = () => { save.resetTips(); $('opt-tips-hint').textContent = 'Pronto: as dicas vão aparecer de novo.'; $('opt-tips').textContent = 'Dicas automáticas: ligadas'; };
   nav.setBack(to, onBack);
   nav.focusFirst();
 }

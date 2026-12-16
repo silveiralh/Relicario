@@ -1,0 +1,470 @@
+{
+  "_leia_me": "Cards de dicas do jogo. Efeitos, hordas, perigos dos mapas e puzzles vêm sozinhos de src/data/mecanicas.json (só os itens com noJogo true; ids efeito-<id>, horda-<id>, mapa-<id>, pz-<id>). Aqui ficam as outras dicas: para criar uma, adicione um item em 'dicas' (id único). Campos: cat (id de uma categoria), icone (nome em src/data/gameIcons.ts), cor (opcional, cor do medalhão), titulo, texto (curto: até ~160 letras) e quando (opcional: o que faz a dica aparecer na hora certa durante a fase, 'inimigo:<minion|warrior|rogue|mage|charger|leaper|bomber|brute|healer|flyer>' ou 'evento:<bau|escada|checkpoint|queda|ultimaVida|chefao|reliquia|heroi|cristais>'). No texto, {acao} vira a tecla, o botão do controle ou o botão de toque certo: andar, magia, nova, golpes, cura, reliquias, grimorio, pausa, mapa. 'fases' liga o nome de cada etapa (igual a etapas.json) às dicas do começo dela (até 3, na ordem; o perigo do mapa entra sozinho quando estiver no jogo).",
+  "categorias": [
+    {
+      "id": "basico",
+      "nome": "Primeiros passos",
+      "icone": "hat"
+    },
+    {
+      "id": "combate",
+      "nome": "Combate",
+      "icone": "crossed-swords"
+    },
+    {
+      "id": "efeitos",
+      "nome": "Efeitos dos mapas",
+      "icone": "aura"
+    },
+    {
+      "id": "inimigos",
+      "nome": "Inimigos",
+      "icone": "skull"
+    },
+    {
+      "id": "hordas",
+      "nome": "Hordas",
+      "icone": "users"
+    },
+    {
+      "id": "mapas",
+      "nome": "Perigos dos mapas",
+      "icone": "aura"
+    },
+    {
+      "id": "puzzles",
+      "nome": "Puzzles",
+      "icone": "puzzle"
+    },
+    {
+      "id": "reliquias",
+      "nome": "Relíquias",
+      "icone": "crystal-ball"
+    },
+    {
+      "id": "fases",
+      "nome": "Fases",
+      "icone": "portal"
+    },
+    {
+      "id": "jornada",
+      "nome": "Jornada e progresso",
+      "icone": "laurels"
+    }
+  ],
+  "dicas": [
+    {
+      "id": "andar",
+      "cat": "basico",
+      "icone": "move",
+      "titulo": "Andar",
+      "texto": "Use {andar} para andar. O mapa só sobe: limpe o andar e suba a escada para o próximo."
+    },
+    {
+      "id": "magia",
+      "cat": "basico",
+      "icone": "wand-sparkles",
+      "titulo": "Magia da escola",
+      "texto": "{magia} lança a magia da sua escola. No toque e no controle ela mira sozinha no inimigo mais perto."
+    },
+    {
+      "id": "nova",
+      "cat": "basico",
+      "icone": "circle-dot",
+      "titulo": "Nova",
+      "texto": "{nova} solta uma explosão em volta do herói. Guarde para quando estiver cercado."
+    },
+    {
+      "id": "golpes",
+      "cat": "basico",
+      "icone": "sword-slice",
+      "titulo": "Golpes da classe",
+      "texto": "Cada herói tem 3 golpes em {golpes} e uma cura em {cura}. Troque os golpes na tela do Herói."
+    },
+    {
+      "id": "minimapa",
+      "cat": "basico",
+      "icone": "crosshair",
+      "titulo": "Mapa do andar",
+      "texto": "O minimapa fica no canto. {mapa} abre o andar inteiro no meio da tela para achar a escada e o baú."
+    },
+    {
+      "id": "pausa",
+      "cat": "basico",
+      "icone": "pause",
+      "titulo": "Pausa e dicas",
+      "texto": "{pausa} pausa o jogo. Na pausa e no menu você revê todas as dicas em Dicas."
+    },
+    {
+      "id": "escada",
+      "cat": "basico",
+      "icone": "arrow-up",
+      "titulo": "Escada",
+      "texto": "A escada abre quando o andar fica sem inimigos e o puzzle, se houver, está resolvido.",
+      "quando": "evento:escada"
+    },
+    {
+      "id": "combo",
+      "cat": "combate",
+      "icone": "crossed-slashes",
+      "titulo": "Golpe de perto",
+      "texto": "Heróis de arma batem em sequência de 3: o terceiro golpe é o mais forte. Acertar trava a tela um instante."
+    },
+    {
+      "id": "aprimoramento",
+      "cat": "combate",
+      "icone": "upgrade",
+      "titulo": "Aprimoramentos",
+      "texto": "Nos checkpoints você escolhe 1 de 3 aprimoramentos. Os da sua escola vêm marcados e combinam entre si.",
+      "quando": "evento:checkpoint"
+    },
+    {
+      "id": "cristais",
+      "cat": "combate",
+      "icone": "gem",
+      "titulo": "Cristais e grimório",
+      "texto": "Inimigos deixam cristais. Abra o grimório com {grimorio} e gaste em aprimoramentos a qualquer hora.",
+      "quando": "evento:cristais"
+    },
+    {
+      "id": "bau",
+      "cat": "combate",
+      "icone": "gift",
+      "titulo": "Baú de poder",
+      "texto": "Siga a luz dourada: o baú fica longe da chegada e dá cristais e um aprimoramento.",
+      "quando": "evento:bau"
+    },
+    {
+      "id": "maestria",
+      "cat": "combate",
+      "icone": "laurels",
+      "titulo": "Maestria",
+      "texto": "Cada abate dá maestria na escola. Com maestria você libera ataques básicos novos no menu."
+    },
+    {
+      "id": "ini-minion",
+      "cat": "inimigos",
+      "icone": "skeleton",
+      "titulo": "Lacaios",
+      "texto": "Fracos, mas vêm em grupo. A Nova limpa um bando de uma vez.",
+      "quando": "inimigo:minion"
+    },
+    {
+      "id": "ini-warrior",
+      "cat": "inimigos",
+      "icone": "visored-helm",
+      "titulo": "Guerreiros",
+      "texto": "Muita vida. Ataque e recue: o golpe deles demora meio segundo para sair.",
+      "quando": "inimigo:warrior"
+    },
+    {
+      "id": "ini-rogue",
+      "cat": "inimigos",
+      "icone": "daggers",
+      "titulo": "Ladinos",
+      "texto": "Rápidos e frágeis. Correm até você: acerte antes que cheguem.",
+      "quando": "inimigo:rogue"
+    },
+    {
+      "id": "ini-mage",
+      "cat": "inimigos",
+      "icone": "wizard-staff",
+      "titulo": "Atiradores",
+      "texto": "Atacam de longe e ficam atrás dos outros. Vá até eles primeiro.",
+      "quando": "inimigo:mage"
+    },
+    {
+      "id": "ini-charger",
+      "cat": "inimigos",
+      "icone": "sprint",
+      "titulo": "Investida",
+      "texto": "Uma faixa no chão avisa a corrida. Saia para o lado: se ele bater na parede, fica tonto.",
+      "quando": "inimigo:charger"
+    },
+    {
+      "id": "ini-leaper",
+      "cat": "inimigos",
+      "icone": "jump-across",
+      "titulo": "Saltador",
+      "texto": "Marca um círculo onde você está e cai nele. Saia do círculo antes da queda.",
+      "quando": "inimigo:leaper"
+    },
+    {
+      "id": "ini-bomber",
+      "cat": "inimigos",
+      "icone": "bomb",
+      "titulo": "Explosivo",
+      "texto": "Corre até você, pisca e explode. A explosão fere os inimigos também: leve-o até um grupo.",
+      "quando": "inimigo:bomber"
+    },
+    {
+      "id": "ini-brute",
+      "cat": "inimigos",
+      "icone": "hammer-drop",
+      "titulo": "Pesado",
+      "texto": "Lento e com muita vida. O golpe em área empurra: ataque de lado e saia quando ele levantar a arma.",
+      "quando": "inimigo:brute"
+    },
+    {
+      "id": "ini-healer",
+      "cat": "inimigos",
+      "icone": "healing",
+      "titulo": "Suporte",
+      "texto": "O fio verde cura o aliado mais ferido. Derrube o suporte primeiro.",
+      "quando": "inimigo:healer"
+    },
+    {
+      "id": "ini-flyer",
+      "cat": "inimigos",
+      "icone": "bat",
+      "titulo": "Voador",
+      "texto": "Passa por cima de buracos e lava e mergulha em linha reta. Desvie para o lado quando ele descer.",
+      "quando": "inimigo:flyer"
+    },
+    {
+      "id": "ini-chefao",
+      "cat": "inimigos",
+      "icone": "crown",
+      "titulo": "Chefão",
+      "texto": "No topo de cada fase o chefão usa a própria relíquia contra você. Vença e ela é sua.",
+      "quando": "evento:chefao"
+    },
+    {
+      "id": "rel-tempo",
+      "cat": "reliquias",
+      "icone": "rotate-ccw-clock",
+      "cor": "#5fe8e0",
+      "titulo": "Relíquia do Tempo",
+      "texto": "Volta 5 segundos no tempo, até no meio de uma queda. É a sua primeira chance antes de perder uma vida."
+    },
+    {
+      "id": "rel-equipar",
+      "cat": "reliquias",
+      "icone": "sparkles",
+      "titulo": "Equipar relíquias",
+      "texto": "Você leva até 3 relíquias em {reliquias}. Troque quais estão equipadas na tela de fases.",
+      "quando": "evento:reliquia"
+    },
+    {
+      "id": "rel-escudo",
+      "cat": "reliquias",
+      "icone": "energy-shield",
+      "cor": "#ffcf6e",
+      "titulo": "Égide Dourada",
+      "texto": "Cúpula por 3,4 s que bloqueia o dano, rebate projéteis e solta 3 pulsos em volta."
+    },
+    {
+      "id": "rel-passo",
+      "cat": "reliquias",
+      "icone": "star-swirl",
+      "cor": "#a866ff",
+      "titulo": "Estrela Sombria",
+      "texto": "Some na fumaça e corta até 4 inimigos. Sem inimigos perto, vira um teleporte curto."
+    },
+    {
+      "id": "rel-raizes",
+      "cat": "reliquias",
+      "icone": "sprout",
+      "cor": "#9fe87a",
+      "titulo": "Semente do Luar",
+      "texto": "Cura 30 de vida e solta cipós que ferem e prendem os inimigos."
+    },
+    {
+      "id": "rel-brasa",
+      "cat": "reliquias",
+      "icone": "flame",
+      "cor": "#ff7a1e",
+      "titulo": "Coração de Brasa",
+      "texto": "Chuva de meteoros com aviso no chão e um meteoro gigante no fim."
+    },
+    {
+      "id": "rel-gelo",
+      "cat": "reliquias",
+      "icone": "snowflake",
+      "cor": "#8fe4ff",
+      "titulo": "Cristal Glacial",
+      "texto": "Uma pedra de gelo prende o grupo; 2 s depois tudo estilhaça e fere."
+    },
+    {
+      "id": "rel-ampulheta",
+      "cat": "reliquias",
+      "icone": "hourglass",
+      "cor": "#ffcf6e",
+      "titulo": "Ampulheta Partida",
+      "texto": "Para o tempo dos inimigos em volta e solta os golpes guardados de uma vez. A Relíquia do Tempo recarrega na metade."
+    },
+    {
+      "id": "rel-ancora",
+      "cat": "reliquias",
+      "icone": "anchor",
+      "cor": "#58c8e8",
+      "titulo": "Âncora do Naufrágio",
+      "texto": "Correntes puxam os inimigos até você, ferem e deixam todos lentos."
+    },
+    {
+      "id": "rel-engrenagem",
+      "cat": "reliquias",
+      "icone": "cog",
+      "cor": "#ffb450",
+      "titulo": "Engrenagem Mestra",
+      "texto": "Serras giram em volta por 5 s, cortam quem chega perto e destroem projéteis."
+    },
+    {
+      "id": "rel-fantasma",
+      "cat": "reliquias",
+      "icone": "spectre",
+      "cor": "#b8f4e8",
+      "titulo": "Véu Espectral",
+      "texto": "Vira fantasma por 3,5 s: atravessa pilares e inimigos sem levar dano."
+    },
+    {
+      "id": "fase-cripta",
+      "cat": "fases",
+      "icone": "skull",
+      "titulo": "Cripta Esquecida",
+      "texto": "Onde os primeiros magos foram enterrados. O chefão Grul se fecha na Égide Dourada e bate no chão em volta: saia do círculo e ataque quando a cúpula sumir."
+    },
+    {
+      "id": "fase-cemiterio",
+      "cat": "fases",
+      "icone": "grim-reaper",
+      "titulo": "Cemitério Assombrado",
+      "texto": "A névoa esconde quem não descansa. O Colosso de Ossos usa a Estrela Sombria: some, aparece perto e solta um leque de tiros. Ande de lado."
+    },
+    {
+      "id": "fase-bosque",
+      "cat": "fases",
+      "icone": "oak-leaf",
+      "titulo": "Bosque do Luar",
+      "texto": "As árvores ouvem cada passo. O Senhor das Folhas recua e faz brotar raízes onde você pisa: não pare de andar."
+    },
+    {
+      "id": "fase-forja",
+      "cat": "fases",
+      "icone": "flame-kindling",
+      "titulo": "Forja Vulcânica",
+      "texto": "O chão arde. O Demônio da Forja chama meteoros com o Coração de Brasa: olhe os círculos no chão e saia deles."
+    },
+    {
+      "id": "fase-abismo",
+      "cat": "fases",
+      "icone": "icicles-aura",
+      "titulo": "Abismo Glacial",
+      "texto": "Cada passo ecoa no gelo. O Necromante do Inverno derruba gelo onde você está e avança em linha: desvie de lado."
+    },
+    {
+      "id": "fase-cidadela",
+      "cat": "fases",
+      "icone": "andromeda-chain",
+      "titulo": "Cidadela Astral",
+      "texto": "O tempo se curva no topo do mundo. Com pouca vida, o Guardião do Tempo volta no tempo uma vez e recupera vida: guarde força para o fim."
+    },
+    {
+      "id": "fase-porto",
+      "cat": "fases",
+      "icone": "trident",
+      "titulo": "Porto Naufragado",
+      "texto": "A maré devolve o que afundou. O Capitão Saqueador puxa você com a Âncora: guarde um teleporte para fugir."
+    },
+    {
+      "id": "fase-mina",
+      "cat": "fases",
+      "icone": "cog",
+      "titulo": "Mina Esquecida",
+      "texto": "Algo ainda cava lá embaixo. O Colosso de Engrenagens gira serras em volta: ataque de longe enquanto elas giram."
+    },
+    {
+      "id": "fase-solar",
+      "cat": "fases",
+      "icone": "spectre",
+      "titulo": "Solar dos Ecos",
+      "texto": "Quem entra aprende a atravessar paredes. O Sem-Rosto vira fantasma, cruza o salão até você e golpeia em volta ao reaparecer."
+    },
+    {
+      "id": "vidas",
+      "cat": "jornada",
+      "icone": "heart-pulse",
+      "cor": "#c8323c",
+      "titulo": "Três vidas",
+      "texto": "Cada jornada tem 3 vidas. Cair gasta uma e refaz o andar com os aprimoramentos que você já tinha.",
+      "quando": "evento:queda"
+    },
+    {
+      "id": "ultima-vida",
+      "cat": "jornada",
+      "icone": "heart-drop",
+      "cor": "#c8323c",
+      "titulo": "Última vida",
+      "texto": "Sem vidas, a jornada acaba e volta do zero. Vencer um chefão devolve 1 vida.",
+      "quando": "evento:ultimaVida"
+    },
+    {
+      "id": "herois",
+      "cat": "jornada",
+      "icone": "users",
+      "titulo": "Heróis novos",
+      "texto": "Cada chefão vencido pela primeira vez libera um herói com mecânica própria. Veja em Herói.",
+      "quando": "evento:heroi"
+    },
+    {
+      "id": "atalhos",
+      "cat": "jornada",
+      "icone": "portal",
+      "titulo": "Atalhos de fase",
+      "texto": "Fases que você já alcançou ficam abertas no começo de uma jornada nova: escolha \"Começar aqui\"."
+    },
+    {
+      "id": "salvar",
+      "cat": "jornada",
+      "icone": "save",
+      "titulo": "Progresso salvo",
+      "texto": "A jornada salva sozinha a cada andar. Entre com Google para levar o progresso para outro aparelho."
+    },
+    {
+      "id": "dupla",
+      "cat": "jornada",
+      "icone": "link",
+      "titulo": "Jogar em dupla",
+      "texto": "Crie uma sala e passe o código para outro mago. As vidas e o progresso da fase são do time."
+    }
+  ],
+  "fases": {
+    "Cripta Esquecida": [
+      "fase-cripta",
+      "efeito-escuro",
+      "efeito-empurrao"
+    ],
+    "Cemitério Assombrado": [
+      "fase-cemiterio",
+      "efeito-dreno"
+    ],
+    "Bosque do Luar": [
+      "fase-bosque",
+      "efeito-veneno"
+    ],
+    "Forja Vulcânica": [
+      "fase-forja",
+      "efeito-queimar"
+    ],
+    "Abismo Glacial": [
+      "fase-abismo",
+      "efeito-lento"
+    ],
+    "Cidadela Astral": [
+      "fase-cidadela",
+      "efeito-marca"
+    ],
+    "Porto Naufragado": [
+      "fase-porto",
+      "efeito-encharcado"
+    ],
+    "Mina Esquecida": [
+      "fase-mina",
+      "efeito-choque"
+    ],
+    "Solar dos Ecos": [
+      "fase-solar",
+      "efeito-atraso"
+    ]
+  }
+}
