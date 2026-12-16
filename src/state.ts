@@ -165,7 +165,13 @@ export interface GameState {
   kills: number;
   gems_: number;
   bossesDefeated: number;
+  /** Vidas da jornada (incluindo a atual). Cair com mais de uma refaz o andar; sem nenhuma, a jornada acaba. */
+  lives?: number;
 }
+
+/** Vidas no começo da jornada (e o máximo que dá para ter). */
+export const LIVES = 3;
+export const livesOf = (s: GameState) => s.lives ?? LIVES;
 
 export function freshStats(): Stats {
   return { dmgMul: 1, rateMul: 1, multi: 1, pierce: 0, novaMul: 1, speedMul: 1, leech: 0, magnetMul: 1, gemScoreMul: 1, timeCdMul: 1, relicCdMul: {} };
@@ -177,7 +183,7 @@ export function createRun(seed: number, school: SchoolId = 'arcano', basic = '',
     player: newPlayer(school, basic, basicLv, cls, kitSlots),
     ally: null,
     monsters: [], shots: [], teles: [], gems: [], zones: [], echoes: [], chests: [], nextId: 1, floorsSpawned: 0, openStairs: 0,
-    puzzles: {}, relicDrop: null, relics: ['tempo'], score: 0, kills: 0, gems_: 0, bossesDefeated: 0,
+    puzzles: {}, relicDrop: null, relics: ['tempo'], score: 0, kills: 0, gems_: 0, bossesDefeated: 0, lives: LIVES,
   };
   startStage(s, 0);
   return s;
