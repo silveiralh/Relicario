@@ -2,6 +2,7 @@
 // código para exportar/importar o progresso e a página de privacidade.
 import * as cloud from './cloud/cloud';
 import * as save from './save';
+import * as nav from './nav';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = () => $('screen');
@@ -13,6 +14,8 @@ function show(html: string, cls = '') {
   s.innerHTML = `<div class="panel sheet conta ${cls}">${html}</div>`;
   s.classList.remove('hub-on', 'wm-on');
   s.classList.add('on');
+  nav.clearBack();
+  nav.markDialog(s.querySelector('.eyebrow')?.textContent?.trim() || 'Conta');
 }
 
 /** Linha curta do botão no menu principal. */
@@ -70,6 +73,7 @@ function choice(done: () => void) {
       <p class="ct-st ct-center" id="en-msg">${esc(st.msg)}</p>`, 'ct-entry');
     $('en-google').onclick = () => void cloud.signIn();
     $('en-casual').onclick = () => { stop(); nickScreen(false, done); };
+    nav.focusFirst();
   };
   const stop = cloud.watchCloud(s => {
     if (s.status === 'ok' || s.status === 'pending' || s.status === 'error') { stop(); nickScreen(true, done); return; }
@@ -85,8 +89,15 @@ function nickScreen(account: boolean, done: () => void) {
     <input class="ct-in ct-big" id="en-nick" maxlength="${save.NICK_MAX}" placeholder="Seu apelido" value="${esc(save.getNick())}" autocomplete="nickname">
     <p class="ct-p ct-center">É o nome que o outro mago vê no jogo em dupla. ${account ? 'Fica salvo na sua conta.' : 'Fica salvo neste aparelho.'}</p>
     <p class="ct-st ct-center error" id="en-msg"></p>
-    <button class="btn ct-wide" id="en-ok">Salvar e jogar</button>`, 'ct-entry');
+    <button class="btn ct-wide" id="en-ok">Salvar e jogar</button>
+    ${cloud.cloudAvailable() ? `<button class="ct-link ct-center ct-switch" id="en-switch">${account ? 'Usar outra conta ou jogar sem conta' : `${GOOGLE_G}<span>Entrar com Google em vez disso</span>`}</button>` : ''}`, 'ct-entry');
   const inp = $('en-nick') as HTMLInputElement;
+  // trocar de ideia: volta para "Como você quer jogar?" (saindo da conta, se entrou)
+  const again = () => { if (account) void cloud.signOut(); choice(done); };
+  if (cloud.cloudAvailable()) {
+    $('en-switch').onclick = () => { if (account) again(); else { choice(done); void cloud.signIn(); } };
+    nav.setBack('Início', again);
+  }
   const ok = () => {
     if (!save.cleanNick(inp.value)) { $('en-msg').textContent = 'Escreva um apelido.'; inp.focus(); return; }
     cloud.renameNick(inp.value);
@@ -182,6 +193,7 @@ export function open(onBack: () => void) {
     $('ct-imp').onclick = () => void load(code.value);
     ($('ct-up') as HTMLInputElement).onchange = async e => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) await load(await f.text()); };
     $('ct-back').onclick = () => { stop(); onBack(); };
+    nav.setBack('Menu', () => { stop(); onBack(); });
     $('ct-priv').onclick = () => { stop(); privacy(() => open(onBack)); };
     if (inAcc) {
       $('ct-out').onclick = () => void cloud.signOut();
@@ -214,4 +226,6 @@ export function privacy(onBack: () => void) {
     </div>
     <div class="ct-foot"><span></span><span></span><button class="btn" id="pv-back">Voltar</button></div>`);
   $('pv-back').onclick = onBack;
+  nav.setBack('Conta e save', onBack);
+  nav.focusFirst();
 }

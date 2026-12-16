@@ -10,6 +10,7 @@ import mec from './data/mecanicas.json';
 import { medal } from './icons';
 import { glyph, type PadKind, type Btn } from './controle';
 import * as save from './save';
+import * as nav from './nav';
 import { THEMES, PREVIEW } from './progression';
 
 export interface Dica { id: string; cat: string; icone: string; cor?: string; titulo: string; texto: string; quando?: string }
@@ -132,6 +133,7 @@ export function stageIntro(stageName: string, onDone: () => void) {
   function close() {
     if (done) return; done = true;
     release(); redraw = null;
+    nav.clearBack();
     el.classList.remove('on');
     setTimeout(() => { if (!el.classList.contains('on')) el.innerHTML = ''; }, 200);
     onDone();
@@ -139,6 +141,8 @@ export function stageIntro(stageName: string, onDone: () => void) {
   redraw = draw;
   draw();
   el.classList.add('on');
+  // Esc, ○/B, botão de voltar e gesto do celular: pulam as dicas e voltam ao jogo
+  nav.setBack('Jogo', close);
 }
 
 /** Dica de tecla no botão: teclado mostra a tecla, controle mostra o botão, toque não mostra nada. */
@@ -190,7 +194,7 @@ export function clearHints() { queue.length = 0; clearTimeout(hideT); showing = 
 let lastCat = CATS[0].id;
 
 /** Tela com todas as dicas por assunto. Abre por cima do que estiver no #screen e volta com onBack. */
-export function codex(onBack: () => void) {
+export function codex(onBack: () => void, to = 'Menu') {
   const scr = document.getElementById('screen')!;
   const list = visible();
   const isNew = (d: Dica) => !save.seenTip(d.id);
@@ -199,7 +203,7 @@ export function codex(onBack: () => void) {
     const items = list.filter(d => d.cat === lastCat);
     const fresh = new Set(items.filter(isNew).map(d => d.id));
     scr.innerHTML = `<div class="panel sheet dx-codex" role="dialog" aria-labelledby="dx-ct">
-      <div class="dx-head"><div class="title" id="dx-ct">Dicas</div><button class="btn ghost sm" id="dx-back" data-back>Voltar${hint('Esc', 'b')}</button></div>
+      <div class="dx-head"><div class="title" id="dx-ct">Dicas</div></div>
       <div class="dx-cats" role="tablist">${CATS.filter(c => list.some(d => d.cat === c.id)).map(c => {
         const n = c.id === lastCat ? 0 : newIn(c.id);
         return `<button role="tab" aria-selected="${c.id === lastCat}" class="dx-cat${c.id === lastCat ? ' on' : ''}" data-c="${c.id}"><span>${c.nome}</span>${n ? `<i class="dx-new" title="${n} nova${n > 1 ? 's' : ''}"></i>` : ''}</button>`;
@@ -209,7 +213,8 @@ export function codex(onBack: () => void) {
     scr.classList.remove('hub-on', 'wm-on');
     scr.classList.add('on');
     save.markTips([...fresh]);
-    (scr.querySelector('#dx-back') as HTMLElement).onclick = close;
+    nav.setBack(to, close);
+    nav.markDialog('Dicas');
     scr.querySelectorAll<HTMLElement>('.dx-cat').forEach(b => { b.onclick = () => { lastCat = b.dataset.c!; draw(); }; });
     scr.querySelector<HTMLElement>('.dx-cat.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
@@ -219,7 +224,6 @@ export function codex(onBack: () => void) {
     lastCat = cs[(i + k + cs.length) % cs.length].id; draw();
   };
   const release = grabKeys(c => {
-    if (c === 'Escape' || c === 'Backspace') { close(); return true; }
     if (c === 'ArrowRight' || c === 'KeyD' || c === 'KeyE') { step(1); return true; }
     if (c === 'ArrowLeft' || c === 'KeyA' || c === 'KeyQ') { step(-1); return true; }
     if (c === 'ArrowDown' || c === 'ArrowUp') { scr.querySelector('.dx-list')?.scrollBy({ top: c === 'ArrowDown' ? 80 : -80 }); return true; }
