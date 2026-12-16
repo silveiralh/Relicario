@@ -269,3 +269,47 @@ kbd { font-size: var(--fs-xs); color: var(--ink); background: var(--stone-1); bo
   padding: var(--s2) var(--s4); background: var(--panel-bg); box-shadow: var(--frame), var(--drop);
   font: 600 var(--fs-sm) var(--font-display); letter-spacing: .06em; color: var(--ink-hi); white-space: nowrap; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ==========================================================================
+   Navegação e acessibilidade
+   - Toda tela que não é a raiz tem o mesmo "‹ destino" no canto de cima à esquerda
+     (Esc, ○/B do controle e o gesto de voltar fazem o mesmo).
+   - Foco do teclado sempre visível, em ouro (regra 4).
+   ========================================================================== */
+.nav-back {
+  position: fixed; z-index: 31; top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left));
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; min-width: 44px; padding: 0 14px 0 10px;
+  border: 0; border-radius: 0; cursor: pointer;
+  font: 700 var(--fs-sm) var(--font-display); letter-spacing: .1em; text-transform: uppercase;
+  color: var(--ink); background: linear-gradient(180deg, #1d181d, #100d11);
+  box-shadow: inset 0 0 0 1px #5a4630, inset 0 0 0 2px #0a080b, 0 6px 18px rgba(0, 0, 0, .45);
+  transition: opacity var(--t-rapido, 140ms) ease-out; }
+.nav-back:hover { color: var(--ink-hi); box-shadow: inset 0 0 0 1px #b48a45, inset 0 0 0 2px #0a080b, 0 6px 18px rgba(0, 0, 0, .45); }
+.nav-back .nb-ar { font: 400 26px/1 var(--font-display); margin-top: -3px; color: var(--gold); }
+.nav-back .nb-k { margin-left: 4px; font-size: 10px; padding: 1px 5px; opacity: .75; text-transform: none; letter-spacing: 0; }
+.nav-back.hidden { display: none; }
+/* tela do herói: a coluna de classes desce para não ficar sob o "voltar" */
+body.nav-on .hero .hero-classes { top: calc(max(16px, env(safe-area-inset-top)) + 56px); transform: none; max-height: calc(100vh - 92px); }
+/* mapa: a faixa de cima abre espaço para o "voltar" */
+body.nav-on .wm-top { padding-left: calc(max(16px, env(safe-area-inset-left)) + 150px); }
+@media (max-height: 520px) and (orientation: landscape) {
+  .nav-back { top: max(8px, env(safe-area-inset-top)); left: max(8px, env(safe-area-inset-left)); min-height: 40px; font-size: var(--fs-xs); }
+  body.nav-on .hero .hero-classes { top: calc(max(8px, env(safe-area-inset-top)) + 48px); max-height: calc(100vh - 58px); }
+  body.nav-on .wm-top { padding-left: calc(max(8px, env(safe-area-inset-left)) + 120px); }
+}
+
+/* foco visível para quem navega pelo teclado (o mouse e o toque não mostram) */
+:is(#screen, .nav-back, #rotate, #install) :is(button, [role="button"], [role="tab"], input, select, label, a, [tabindex]):focus-visible,
+.nav-back:focus-visible {
+  outline: 2px solid var(--gold-hi); outline-offset: 2px; }
+.hub-nav .nav-btn:focus-visible { outline-offset: -2px; }
+
+/* link de trocar o modo de entrada (tela do apelido) */
+.conta .ct-switch { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: 2px auto 0; }
+
+/* alvos de toque: no celular nenhum botão fica menor que 44 px de altura */
+body.touch :is(#screen, .pv-bar) :is(.btn.sm, .ct-link, .hp-tabs button, .tr-b, .wm-jump, .wm-go) { min-height: 44px; }
+body.touch .hp-tabs button { display: inline-flex; align-items: center; }
+
+/* texto só para leitor de tela */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

@@ -10,6 +10,7 @@ import type { SkillRef } from './render/skillpreview';
 import { GAME_LOGO, GAME_NAME, GAME_TAGLINE } from './config';
 import { getVolumes, setVolumes, uiSfx, spellSfx } from './sfx';
 import { fill, morph, pulse } from './movimento';
+import * as nav from './nav';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = () => $('screen');
@@ -36,8 +37,12 @@ function show(html: string, sheet = false, again = false) {
   else s.innerHTML = `<div class="${cls}">${html}</div>`;
   s.classList.remove('hub-on', 'wm-on');
   s.classList.add('on');
+  // cada tela diz de novo para onde volta (nav.setBack); sem isso, ela é obrigatória
+  if (!again) nav.clearBack();
+  const t = s.querySelector('.title, .eyebrow');
+  nav.markDialog(t?.textContent?.trim() || 'Tela');
 }
-export function hideScreen() { screen().classList.remove('on', 'hub-on', 'loading', 'wm-on'); screen().innerHTML = ''; }
+export function hideScreen() { nav.clearBack(); screen().classList.remove('on', 'hub-on', 'loading', 'wm-on'); screen().removeAttribute('role'); screen().innerHTML = ''; }
 
 
 // sons da interface em todos os botões (passar o mouse e clicar)
@@ -81,6 +86,8 @@ function showHub(html: string, cls = '', again = false) {
   else s.innerHTML = `<div class="hub ${cls}">${html}</div>`;
   s.classList.remove('wm-on');
   s.classList.add('on', 'hub-on');
+  if (!again) nav.clearBack();
+  s.removeAttribute('role');
 }
 
 export interface HubInfo {
@@ -130,13 +137,14 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
   $('h-opts').onclick = () => options(() => hub(info, on));
   $('h-train').onclick = on.train;
   menuKeys();
+  nav.focusFirst(screen().querySelector('.hub-nav'));
 }
 
 /** Menu como nos jogos: setas para cima/baixo escolhem, Enter confirma, o mouse também marca. */
 let navKeyHandler: ((e: KeyboardEvent) => void) | null = null;
 function menuKeys() {
   const items = () => Array.from(screen().querySelectorAll<HTMLElement>('.hub-nav .nav-btn'));
-  const mark = (el: HTMLElement) => { items().forEach(b => b.classList.toggle('sel', b === el)); };
+  const mark = (el: HTMLElement, focus = false) => { items().forEach(b => b.classList.toggle('sel', b === el)); if (focus) el.focus({ preventScroll: true }); };
   let sel = items()[0];
   if (sel) mark(sel);
   screen().querySelector('.hub-nav')?.addEventListener('pointerover', e => {
@@ -148,9 +156,9 @@ function menuKeys() {
     const list = items();
     if (!list.length || !screen().querySelector('.hub-home')) { window.removeEventListener('keydown', navKeyHandler!); navKeyHandler = null; return; }
     const i = Math.max(0, list.indexOf(sel));
-    if (e.code === 'ArrowDown' || e.code === 'KeyS') { sel = list[(i + 1) % list.length]; mark(sel); uiSfx.hover(); e.preventDefault(); }
-    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { sel = list[(i - 1 + list.length) % list.length]; mark(sel); uiSfx.hover(); e.preventDefault(); }
-    else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); sel?.click(); }
+    if (e.code === 'ArrowDown' || e.code === 'KeyS') { sel = list[(i + 1) % list.length]; mark(sel, true); uiSfx.hover(); e.preventDefault(); }
+    else if (e.code === 'ArrowUp' || e.code === 'KeyW') { sel = list[(i - 1 + list.length) % list.length]; mark(sel, true); uiSfx.hover(); e.preventDefault(); }
+    else if ((e.code === 'Enter' || e.code === 'Space') && !nav.focusedControl()) { e.preventDefault(); sel?.click(); }
   };
   window.addEventListener('keydown', navKeyHandler);
 }
@@ -263,6 +271,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
       drawn = true;
       bindClasses();
       $('pk-back').onclick = () => { peek = null; o.onPeek?.(null); uiSfx.swap(); render(); };
+      arm();
       return;
     }
 
@@ -319,7 +328,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
         </header>
         <nav class="hp-tabs" role="tablist">${tabs.map(([id, n]) => `<button role="tab" class="${id === tab ? 'on' : ''}" data-tab="${id}">${n}</button>`).join('')}</nav>
         <div class="hp-body" data-tab="${tab}">${body}</div>
-        <footer class="hp-foot">${confirm}<button class="btn ghost" id="sc-back">Voltar</button></footer>
+        ${confirm ? `<footer class="hp-foot">${confirm}</footer>` : ''}
       </section>`;
     // depois do primeiro desenho, só o que mudou é trocado: nada pisca e a rolagem fica onde estava
     if (o.mode === 'run') show(`<div class="hub inrun hero">${html}</div>`, false, drawn);
@@ -348,7 +357,14 @@ export function schoolScreen(o: SchoolScreenOpts) {
     const t = document.getElementById('sc-test') as HTMLInputElement | null;
     if (t) t.onchange = e => { o.onTestUnlock((e.target as HTMLInputElement).checked); render(); };
     if (confirm) $('sc-ok').onclick = () => done(() => o.onConfirm(cur));
-    $('sc-back').onclick = () => done(o.onBack);
+    arm();
+  };
+  /** Voltar em camadas: fecha a prévia, depois sai do herói trancado, depois sai da tela. */
+  const dest = o.mode === 'run' ? 'Pausa' : 'Menu';
+  const arm = () => {
+    if (document.getElementById('pv-bar')) nav.setBack('Fechar prévia', () => closeSkill());
+    else if (peek) nav.setBack(CLASSES[cl].name, () => { peek = null; o.onPeek?.(null); uiSfx.swap(); render(); });
+    else nav.setBack(dest, () => done(o.onBack));
   };
   /** Abre a prévia: a habilidade fica marcada na lista e a barra ao lado do painel tem "De novo", "Repetir" e "Fechar". */
   const showSkill = (key: string) => {
@@ -375,6 +391,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
     screen().appendChild(bar);
     screen().classList.add('pv-on');
     placeBar();
+    arm();
     $('pv-again').onclick = () => o.skill!.again();
     $('pv-loop').onclick = e => { pvLoop = !pvLoop; o.skill!.loop(pvLoop); const b = e.currentTarget as HTMLElement; b.innerHTML = loopLbl(); b.classList.toggle('on', pvLoop); };
     $('pv-close').onclick = () => closeSkill();
@@ -385,7 +402,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
     screen().classList.remove('pv-on');
     o.skill?.stop();
     pvKey = '';
-    if (redraw) render();
+    if (redraw) render(); else arm();
   };
   /** A barra fica no meio do espaço livre à esquerda do painel (onde a cena aparece). */
   const placeBar = () => {
@@ -406,22 +423,24 @@ export function schoolScreen(o: SchoolScreenOpts) {
   }
   const pick = (id: SchoolId) => { if (id === cur) return; closeSkill(false); cur = id; o.onPreview(id); render(); };
   const onKey = (e: KeyboardEvent) => {
-    if (document.getElementById('pv-bar')) { if (e.code === 'Escape') { e.stopPropagation(); closeSkill(); } return; }
-    if (peek) { if (e.code === 'Escape' || e.code === 'Enter') { peek = null; o.onPeek?.(null); render(); } return; }
+    if (document.getElementById('pv-bar')) return;
+    if (peek) { if (e.code === 'Enter') { e.preventDefault(); peek = null; o.onPeek?.(null); render(); } return; }
     if (o.mode === 'run' || tab !== 'escola') return;
     const i = Number(e.key) - 1;
     const L = schoolsOf(cl);
     if (i >= 0 && i < L.length) pick(L[i].id);
-    if (e.code === 'Enter' && o.mode === 'start') done(() => o.onConfirm(cur));
+    if (e.code === 'Enter' && o.mode === 'start' && !nav.focusedControl()) done(() => o.onConfirm(cur));
   };
   const done = (f: () => void) => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', placeBar); closeSkill(false); f(); };
   window.addEventListener('keydown', onKey);
   window.addEventListener('resize', placeBar);
   render();
+  nav.focusFirst(screen().querySelector('.hero-panel'));
 }
 
 /** Telinha de instruções: tudo o que antes ficava espalhado na tela. */
-export function help(school: SchoolId, touch: boolean, onOk: () => void) {
+/** `to`: para onde volta (Menu, Pausa); sem ele, o botão é "Começar" (primeira jornada). */
+export function help(school: SchoolId, touch: boolean, onOk: () => void, to?: string) {
   const sc = SCHOOLS[school];
   const k = (...keys: string[]) => keys.map(x => `<kbd>${x}</kbd>`).join('');
   const rows: [string, string, string][] = touch ? [
@@ -447,11 +466,14 @@ export function help(school: SchoolId, touch: boolean, onOk: () => void) {
     <div class="title">Como jogar</div>
     <div class="help">${rows.map(([ic, a, b]) => `<div class="row"><span class="ic">${medal(ic, 20)}</span><span class="a">${a}</span><span class="b">${b}</span></div>`).join('')}</div>
     <div class="small">Limpe o andar para abrir a escada. No topo, o chefão guarda uma relíquia.</div>
-    <div class="actions"><button class="btn" id="ok">Começar</button></div>`, true);
-  const go = () => { window.removeEventListener('keydown', onKey); onOk(); };
+    <div class="actions"><button class="btn" id="ok">${to ? 'Entendi' : 'Começar'}</button></div>`, true);
+  let gone = false;
+  const go = () => { if (gone) return; gone = true; window.removeEventListener('keydown', onKey); onOk(); };
   const onKey = (e: KeyboardEvent) => { if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); go(); } };
   window.addEventListener('keydown', onKey);
   $('ok').onclick = go;
+  nav.setBack(to ?? 'Mapa', go);
+  nav.focusFirst();
 }
 
 /** Botão de ataque (toque) e cor de destaque seguem a escola escolhida. */
@@ -478,7 +500,7 @@ let wmKey: ((e: KeyboardEvent) => void) | null = null;
  * Tela de fases: as etapas do ciclo em painéis altos (acordeão). O painel aberto mostra a prévia do mapa,
  * o chefão em 3D, a relíquia que ele guarda e o tamanho da fase. Sem rótulos: ícone, cor e posição dizem o que é.
  */
-export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void, canJump: (i: number) => boolean = () => true) {
+export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void, canJump: (i: number) => boolean = () => true, onBack?: { to: string; go: () => void }) {
   const cycle = cycleOf(stage), first = cycle * THEMES.length, cur = stage - first;
   let open = cur;
   let drawn = false;
@@ -487,7 +509,7 @@ export function worldMap(stage: number, relics: RelicId[], score: number, onGo: 
       const st = first + i, s = st < stage ? 'done' : st === stage ? 'cur' : onJump && canJump(i) ? 'alc' : 'lock'; // alc: já alcançada noutra jornada (atalho)
       const m = t.boss.model, r = t.boss.relic, c = RELICS[r].color;
       const floors = levelsInStage(st);
-      const act = i === cur ? `<button class="wm-go" id="go">Entrar${isTouch() ? '' : ' <kbd>Enter</kbd>'}</button>`
+      const act = i === cur ? `<button class="wm-go" id="go" data-autofocus>Entrar${isTouch() ? '' : ' <kbd>Enter</kbd>'}</button>`
         : onJump && canJump(i) ? `<button class="wm-jump" data-jump="${i}">Começar aqui</button>` : '';
       return `<div class="wm-cd ${s}${i === open ? ' big' : ''}" data-i="${i}" style="--c:${c};--px:${PREVIEW_X[m] ?? 50}%" role="button" tabindex="0">
         <div class="wm-art" style="background-image:url(${UI_IMG}fases/${m}.webp)"></div>
@@ -508,10 +530,16 @@ export function worldMap(stage: number, relics: RelicId[], score: number, onGo: 
     const bg = `--bg:url(${UI_IMG}fases/${THEMES[open].boss.model}.webp)`;
     const old = s.querySelector(':scope > .wm');
     // ao trocar de fase o card abre deslizando (os mesmos elementos continuam na tela)
-    if (drawn && old) { old.setAttribute('style', bg); morph(old, inner); }
+    const fresh = !(drawn && old);
+    if (!fresh) { old!.setAttribute('style', bg); morph(old!, inner); }
     else s.innerHTML = `<div class="wm" style="${bg}">${inner}</div>`;
     drawn = true;
     s.classList.remove('hub-on'); s.classList.add('on', 'wm-on');
+    if (fresh) {
+      nav.markDialog('Mapa das fases');
+      if (onBack) nav.setBack(onBack.to, () => { window.removeEventListener('keydown', wmKey!); wmKey = null; onBack.go(); }); else nav.clearBack();
+      nav.focusFirst(s.querySelector('.wm-acc'));
+    }
     const go = document.getElementById('go'); if (go) go.onclick = e => { e.stopPropagation(); onGo(); };
     s.querySelectorAll<HTMLElement>('.wm-cd').forEach(el => el.onclick = e => {
       if ((e.target as HTMLElement).closest('button')) return;
@@ -524,7 +552,7 @@ export function worldMap(stage: number, relics: RelicId[], score: number, onGo: 
   if (wmKey) window.removeEventListener('keydown', wmKey);
   wmKey = (e: KeyboardEvent) => {
     if (!document.querySelector('#screen .wm')) { window.removeEventListener('keydown', wmKey!); wmKey = null; return; }
-    if (e.code === 'Enter' || e.code === 'NumpadEnter') { e.preventDefault(); window.removeEventListener('keydown', wmKey!); wmKey = null; onGo(); }
+    if ((e.code === 'Enter' || e.code === 'NumpadEnter') && !(nav.focusedControl() && document.activeElement?.tagName === 'BUTTON')) { e.preventDefault(); window.removeEventListener('keydown', wmKey!); wmKey = null; onGo(); }
     else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { open = Math.max(0, Math.min(THEMES.length - 1, open + (e.code === 'ArrowRight' ? 1 : -1))); draw(); }
   };
   window.addEventListener('keydown', wmKey);
@@ -540,6 +568,7 @@ export function upgradeChoice(options: Upgrade[], title: string, levels: Record<
   const onKey = (e: KeyboardEvent) => { const i = Number(e.key) - 1; if (i >= 0 && i < options.length) pick(i); };
   window.addEventListener('keydown', onKey);
   screen().querySelectorAll('.card').forEach(c => (c as HTMLElement).onclick = () => pick(Number((c as HTMLElement).dataset.i)));
+  nav.focusFirst();
 }
 
 /** Grimório: todos os aprimoramentos, comprados com cristais, sem limite. */
@@ -556,6 +585,7 @@ export function grimoire(list: Upgrade[], levels: Record<string, number>, crysta
   screen().querySelector('.panel')!.classList.add('wide');
   screen().querySelectorAll('.g-item').forEach(c => (c as HTMLElement).onclick = () => onBuy(list[Number((c as HTMLElement).dataset.i)]));
   $('close').onclick = onClose;
+  nav.setBack('Jogo', onClose);
 }
 
 export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
@@ -568,6 +598,7 @@ export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
     ${!upgraded && r.key !== '—' && !isTouch() ? `<div class="keychip">Equipe até 3 relíquias: teclas <kbd>Q</kbd> <kbd>E</kbd> <kbd>R</kbd></div>` : ''}
     <div class="actions"><button class="btn" id="ok">Continuar</button></div>`, true);
   $('ok').onclick = onOk;
+  nav.focusFirst();
 }
 
 /** Herói liberado por um chefão (aparece depois da relíquia, antes da carta de aprimoramento). */
@@ -581,6 +612,7 @@ export function heroUnlocked(c: ClassId, onOk: () => void) {
     <div class="keychip">Escolha na tela do herói, na próxima jornada.</div>
     <div class="actions"><button class="btn" id="ok">Continuar</button></div>`, true);
   $('ok').onclick = onOk;
+  nav.focusFirst();
 }
 
 export function gameOver(score: number, stage: number, floor: number, kills: number, gems: number, record: boolean, onRetry: () => void, onMenu: () => void) {
@@ -597,22 +629,28 @@ export function gameOver(score: number, stage: number, floor: number, kills: num
     <div class="actions"><button class="btn" id="retry">Tentar de novo${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">Menu</button></div>`, true);
   $('retry').onclick = onRetry;
   $('menu').onclick = onMenu;
+  nav.setBack('Menu', onMenu);
+  nav.focusFirst();
 }
 
-export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void) {
-  show(`<div class="title pause-t">Pausa <span class="saved" title="Progresso salvo">${icon('save', 16)}</span></div>
-    <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="help">Como jogar</button><button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button></div>
+export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void, training = false) {
+  show(`<div class="title pause-t">Pausa${training ? '' : ` <span class="saved" title="Progresso salvo">${icon('save', 16)}</span>`}</div>
+    <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="help">Como jogar</button>${training
+      ? '<button class="btn ghost" id="menu">Sair do treino</button>'
+      : '<button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button>'}</div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
   volumeSliders();
   $('resume').onclick = onResume;
   $('school').onclick = onSchool;
   $('menu').onclick = onMenu;
   $('help').onclick = onHelp;
-  $('quit').onclick = onQuit;
+  document.getElementById('quit')?.addEventListener('click', onQuit);
+  nav.setBack('Jogo', onResume);
+  nav.focusFirst();
 }
 
 /** Opções do jogo: uma folha só, com seções. */
-export function options(onBack: () => void) {
+export function options(onBack: () => void, to = 'Menu') {
   show(`<div class="eyebrow">Opções</div>
     <div class="opt-sec">Som</div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>
@@ -623,6 +661,8 @@ export function options(onBack: () => void) {
   volumeSliders();
   $('opt-fs').onclick = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen?.().catch(() => {}); };
   $('opt-back').onclick = onBack;
+  nav.setBack(to, onBack);
+  nav.focusFirst();
 }
 
 /** Liga os controles de volume (música e efeitos) da tela aberta. */

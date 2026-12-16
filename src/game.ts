@@ -52,6 +52,7 @@ import { healFx, MoveCtx, moveHitFx, moveStartFx, runeImpactFx } from './render/
 import { ClassId, CLASSES, isClass, isMelee, MOVE_INFO, Move } from './classes';
 import { heroKit, moveEnd } from './moves';
 import { Controle, PLAY_KEYS, sendKey, tapKey } from './controle';
+import * as nav from './nav';
 
 /** Distância (unidades 3D) entre o fim do caminho da demo e o alvo dela, por golpe que desloca o herói:
  *  positivo para antes do alvo, negativo passa do alvo (Atravessar, Passo do vento) ou recua (Recuo). */
@@ -323,10 +324,14 @@ export class Game {
       if (k === 'KeyB' && this.mode === 'play' && this.state?.training) this.setTrainLevel((this.state.training.level + 1) % TRAIN_LEVELS.length);
       if (k === 'Escape') { if (this.mode === 'choice' && document.getElementById('grim')) this.closeGrimoire(); else this.togglePause(); }
       if (k === 'Tab' || k === 'KeyG') this.toggleGrimoire();
-      if (k === 'Enter' && this.mode === 'dead') this.newRun();
+      if (k === 'Enter' && this.mode === 'dead' && !nav.focusedControl()) this.newRun();
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(k)) e.preventDefault();
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
+    // voltar do navegador / gesto de voltar do celular sem tela aberta: na fase, pausa (não sai do jogo)
+    nav.setFallback(() => { if (this.mode !== 'play') return false; this.togglePause(); return true; });
+    // convidado esperando o anfitrião pode sair da sala a qualquer momento
+    coopui.onLeave(() => { this.leaveCoop(); ui.centerMsg(''); ui.hideScreen(); this.clearWorld(); this.showMenu(); });
     window.addEventListener('blur', () => { this.keys.clear(); this.mouseL = false; if (this.mode === 'play') this.togglePause(); });
     const el = this.renderer.domElement;
     // mira pelo mouse só quando o último ponteiro foi um mouse (no celular os golpes miram sozinhos)
@@ -484,7 +489,7 @@ export class Game {
       cont: () => this.continueRun(),
       play: () => this.newRun(),
       school: () => this.openSchool('browse'),
-      help: () => ui.help(pr.school, this.isTouch, () => this.showMenu()),
+      help: () => ui.help(pr.school, this.isTouch, () => this.showMenu(), 'Menu'),
       train: () => this.startTraining(),
     });
     coopui.partnerHud(null);
@@ -758,7 +763,7 @@ export class Game {
 
 
 
-  showHelp(then: () => void) { ui.help(this.state?.player.school ?? 'arcano', this.isTouch, then); }
+  showHelp(then: () => void, to?: string) { ui.help(this.state?.player.school ?? 'arcano', this.isTouch, then, to); }
 
   private showMap() {
     this.mode = 'map';
@@ -943,8 +948,8 @@ export class Game {
         if (this.isGuest) { this.leaveCoop(); ui.centerMsg(''); this.showMenu(); return; }
         if (this.state.training) { this.clearWorld(); this.showMenu(); return; }
         this.mode = 'dead'; this.gameOver();
-      }, () => this.showHelp(() => { this.mode = 'play'; this.togglePause(); }),
-        () => this.openSchool('run'), () => { this.persist(); ui.hideScreen(); if (this.net) { this.leaveCoop(); ui.centerMsg(''); } this.clearWorld(); this.showMenu(); });
+      }, () => this.showHelp(() => { this.mode = 'play'; this.togglePause(); }, 'Pausa'),
+        () => this.openSchool('run'), () => { this.persist(); ui.hideScreen(); if (this.net) { this.leaveCoop(); ui.centerMsg(''); } this.clearWorld(); this.showMenu(); }, !!this.state.training);
     } else if (this.mode === 'paused') {
       ui.hideScreen();
       this.mode = 'play';
@@ -1226,7 +1231,9 @@ export class Game {
 
   private drawMap() {
     const s = this.state;
-    ui.worldMap(s.stage, s.relics, s.score, () => this.enterStage(), equippedRelics(s), r => { this.toggleEquip(r); this.drawMap(); }, i => this.jumpTo(i), i => this.canJump(i));
+    // mapa: volta ao menu com a jornada salva neste ponto (Continuar a retoma); em dupla, sai da sala
+    ui.worldMap(s.stage, s.relics, s.score, () => this.enterStage(), equippedRelics(s), r => { this.toggleEquip(r); this.drawMap(); }, i => this.jumpTo(i), i => this.canJump(i),
+      { to: 'Menu', go: () => { this.persist('map'); if (this.net) this.leaveCoop(); this.showMenu(); } });
   }
 
   private ghosted = new Map<THREE.Object3D, Map<THREE.Mesh, THREE.Material | THREE.Material[]>>();
