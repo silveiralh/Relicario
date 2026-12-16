@@ -1,5 +1,5 @@
 {
- "_leia_me": "Cada etapa do jogo é montada por esta lista. Nomes de modelos = arquivos em public/assets (sem .glb). salas: peso de cada tipo de cômodo (fileiras, centro, nave, deposito, arena). fileiras: peças repetidas em linhas alinhadas. centro: peça principal no meio do cômodo, com cantos (enfeites) ao redor. grupos: conjuntos encostados no fundo dos depósitos. decoracao: enfeites junto às bordas do fundo. bordas: paredes do fundo (canto/meia/ponta opcionais). estatuas: personagens posados como estátuas. inimigos.escalas: escala extra por modelo. inimigos.vagas: elenco do mapa por vaga (perto, longe, guerreiro, ladino, investida, saltador, explosivo, pesado, suporte), cada uma com modelo, cor, escala e efeito no herói (lento, veneno, queimar, empurrao), brilho em partes da malha ({cor, em: [\"Visor\", \"Eyes\", \"Cape\"...]}) e olhos brilhando (cor); voador = voa sobre buracos e mergulha; modelos cr_* = criaturas da galeria; vale só neste mapa e por cima de modelos/cores/escalas. pintura (vaga e chefao): cores da textura trocadas uma a uma ({\"#original\": {cor, brilho}}), partes = cor por malha ({cor, brilho, sobre}), detalhe 0-1 = sombras do desenho por baixo da cor, olhos = {cor, forca}; com pintura, cor/brilho/olhos antigos da vaga não valem. chefao.aura = aura da escola em volta do chefão (auraCor (auraCor2 = segunda cor, opcional) = cor própria). pintura.opacidade (0-1) deixa o corpo translúcido (fantasmas).",
+ "_leia_me": "Cada etapa do jogo é montada por esta lista. Nomes de modelos = arquivos em public/assets (sem .glb). salas: peso de cada tipo de cômodo (fileiras, centro, nave, deposito, arena). fileiras: peças repetidas em linhas alinhadas. centro: peça principal no meio do cômodo, com cantos (enfeites) ao redor. grupos: conjuntos encostados no fundo dos depósitos. decoracao: enfeites junto às bordas do fundo. bordas: paredes do fundo (canto/meia/ponta opcionais). estatuas: personagens posados como estátuas. inimigos.escalas: escala extra por modelo. inimigos.vagas: elenco do mapa por vaga (perto, longe, guerreiro, ladino, investida, saltador, explosivo, pesado, suporte), cada uma com modelo, cor, escala e efeito no herói (lento, veneno, queimar, empurrao, escuro, dreno, marca, encharcado, choque, atraso), brilho em partes da malha ({cor, em: [\"Visor\", \"Eyes\", \"Cape\"...]}) e olhos brilhando (cor); voador = voa sobre buracos e mergulha; modelos cr_* = criaturas da galeria; vale só neste mapa e por cima de modelos/cores/escalas. pintura (vaga e chefao): cores da textura trocadas uma a uma ({\"#original\": {cor, brilho}}), partes = cor por malha ({cor, brilho, sobre}), detalhe 0-1 = sombras do desenho por baixo da cor, olhos = {cor, forca}; com pintura, cor/brilho/olhos antigos da vaga não valem. chefao.aura = aura da escola em volta do chefão (auraCor (auraCor2 = segunda cor, opcional) = cor própria). pintura.opacidade (0-1) deixa o corpo translúcido (fantasmas).",
  "etapas": [
   {
    "nome": "Cripta Esquecida",
@@ -170,8 +170,8 @@
      },
      "explosivo": {
       "modelo": "skel_minion",
-      "efeito": "empurrao",
       "escala": 0.8,
+      "efeito": "escuro",
       "pintura": {"detalhe": 0.4, "cores": {"#e2c1a1": {"cor": "#debea8"}, "#d4a475": {"cor": "#cf9f7f"}, "#a05e48": {"cor": "#683c37"}, "#edd9c5": {"cor": "#ebd7c9"}, "#5e5149": {"cor": "#403438"}, "#864533": {"cor": "#582d2b"}, "#646869": {"cor": "#99824f"}, "#9b5a45": {"cor": "#653935"}, "#be8e62": {"cor": "#b9896d"}, "#8c9193": {"cor": "#b29c6a"}, "#6e7273": {"cor": "#a18953"}, "#1a2325": {"cor": "#1a0d26"}, "#aab8be": {"cor": "#c3b18a"}, "#7f8384": {"cor": "#ac945e"}, "#96a3a8": {"cor": "#b9a578"}, "#f6ebe1": {"cor": "#f5eae3"}, "#523933": {"cor": "#39252b"}, "#a0a6a8": {"cor": "#bba87c"}}, "olhos": {"cor": "#9a4ae0", "forca": 1.82}}
      },
      "pesado": {
@@ -190,10 +190,12 @@
      },
      "voador": {
       "modelo": "cr_bat",
+      "efeito": "escuro",
       "pintura": {"detalhe": 0.4, "cores": {"#00001c": {"cor": "#110819"}, "#7e8188": {"cor": "#6b4c9b"}, "#92959a": {"cor": "#7856ab"}, "#3c3d52": {"cor": "#42296d"}, "#585b60": {"cor": "#53387b"}, "#6a6e77": {"cor": "#5e428d"}, "#c8c1ae": {"cor": "#ab7fcd"}, "#94526d": {"cor": "#ab764f"}, "#823d5c": {"cor": "#9c6846"}, "#6a263f": {"cor": "#895736"}, "#282b32": {"cor": "#9a4ae0", "brilho": 0.96}, "#e0e0de": {"cor": "#9a4ae0", "brilho": 0.96}}, "olhos": {"cor": "#9a4ae0", "forca": 1.4}}
      },
      "longe": {
       "modelo": "skel_mage",
+      "efeito": "escuro",
       "pintura": {"detalhe": 0.4, "cores": {"#d7aa7e": {"cor": "#d2a688"}, "#e4c7aa": {"cor": "#e1c4b0"}, "#e3c5a7": {"cor": "#e0c2ae"}, "#7c6b5f": {"cor": "#524345"}, "#5d5048": {"cor": "#403337"}, "#d5a678": {"cor": "#d0a282"}, "#b98a5f": {"cor": "#b4846a"}, "#5f524a": {"cor": "#413438"}, "#7d6d61": {"cor": "#534546"}, "#edd9c5": {"cor": "#ebd7c9"}, "#f4e9dd": {"cor": "#f3e8e0"}, "#968a81": {"cor": "#b19a67"}, "#a4634a": {"cor": "#6a3f38"}, "#ae815a": {"cor": "#a97b65"}, "#a4624a": {"cor": "#6a3e38"}, "#422c2c": {"cor": "#301e26"}, "#9ca2a3": {"cor": "#b9a578"}, "#c79565": {"cor": "#c19070"}, "#f6ebe1": {"cor": "#f5eae3"}, "#822540": {"cor": "#c11b91"}, "#542138": {"cor": "#b01884"}, "#c52740": {"cor": "#d91ea3"}, "#4e4475": {"cor": "#4e1b91"}, "#5a618a": {"cor": "#561ea0"}, "#49396e": {"cor": "#4b1a8b"}, "#555481": {"cor": "#531d9a"}, "#637598": {"cor": "#c49939"}}, "olhos": {"cor": "#9a4ae0", "forca": 1.82}}
      },
      "guerreiro": {
@@ -639,10 +641,12 @@
      },
      "perto": {
       "modelo": "cr_ghost",
+      "efeito": "dreno",
       "pintura": {"detalhe": 0.4, "cores": {"#141414": {"cor": "#0c1814"}, "#979475": {"cor": "#d8ffe8", "brilho": 0.2}, "#676767": {"cor": "#d8ffe8", "brilho": 0.2}, "#b8b8b8": {"cor": "#7dffb0", "brilho": 0.7}, "#4a4a4a": {"cor": "#7dffb0", "brilho": 0.7}, "#7b8481": {"cor": "#d8ffe8", "brilho": 0.2}, "#642b4e": {"cor": "#7dffb0", "brilho": 0.7}}, "opacidade": 0.55}
      },
      "voador": {
       "modelo": "cr_bat",
+      "efeito": "dreno",
       "pintura": {"detalhe": 0.75, "tinta": "#b8ffd6", "tintaBrilho": 0.25, "opacidade": 0.5, "olhos": {"cor": "#eafff2", "forca": 1.6}}
      },
      "longe": {
@@ -651,10 +655,12 @@
      },
      "guerreiro": {
       "modelo": "skel_warrior",
+      "efeito": "dreno",
       "pintura": {"detalhe": 0.75, "tinta": "#b8ffd6", "tintaBrilho": 0.25, "opacidade": 0.5, "olhos": {"cor": "#eafff2", "forca": 1.6}}
      },
      "ladino": {
       "modelo": "skel_rogue",
+      "efeito": "dreno",
       "pintura": {"detalhe": 0.75, "tinta": "#b8ffd6", "tintaBrilho": 0.25, "opacidade": 0.5, "olhos": {"cor": "#eafff2", "forca": 1.6}}
      }
     }
@@ -1675,6 +1681,7 @@
      },
      "saltador": {
       "modelo": "cr_skull",
+      "efeito": "marca",
       "pintura": {"detalhe": 0.4, "cores": {"#2c2d1f": {"cor": "#26282f"}, "#6b674e": {"cor": "#9c8037"}, "#58533f": {"cor": "#8d7230"}, "#86805e": {"cor": "#b09140"}, "#434031": {"cor": "#7d6528"}}}
      },
      "explosivo": {
@@ -1694,6 +1701,7 @@
      },
      "voador": {
       "modelo": "cr_bat",
+      "efeito": "marca",
       "pintura": {"detalhe": 0.4, "cores": {"#00001c": {"cor": "#1b1d22"}, "#7e8188": {"cor": "#9298a5"}, "#92959a": {"cor": "#a0a5b1"}, "#3c3d52": {"cor": "#656b82"}, "#585b60": {"cor": "#777d8c"}, "#6a6e77": {"cor": "#848b9a"}, "#c8c1ae": {"cor": "#d5bb7d"}, "#94526d": {"cor": "#998d4f"}, "#823d5c": {"cor": "#8b7d46"}, "#6a263f": {"cor": "#7a6b36"}, "#282b32": {"cor": "#fff0b0", "brilho": 0.96}, "#e0e0de": {"cor": "#fff0b0", "brilho": 0.96}}, "olhos": {"cor": "#fff0b0", "forca": 1.4}}
      },
      "perto": {
@@ -1702,6 +1710,7 @@
      },
      "longe": {
       "modelo": "skel_mage",
+      "efeito": "marca",
       "pintura": {"detalhe": 0.4, "cores": {"#d7aa7e": {"cor": "#aaafbc"}, "#e4c7aa": {"cor": "#cbcfd6"}, "#e3c5a7": {"cor": "#c9ccd5"}, "#7c6b5f": {"cor": "#5b524e"}, "#5d5048": {"cor": "#494240"}, "#d5a678": {"cor": "#a5abb8"}, "#b98a5f": {"cor": "#868da0"}, "#5f524a": {"cor": "#4a4341"}, "#7d6d61": {"cor": "#5c534f"}, "#edd9c5": {"cor": "#e1e2e7"}, "#f4e9dd": {"cor": "#e2e4e9"}, "#968a81": {"cor": "#dfae3b"}, "#a4634a": {"cor": "#734d41"}, "#ae815a": {"cor": "#7d8499"}, "#a4624a": {"cor": "#734c41"}, "#422c2c": {"cor": "#382c2f"}, "#9ca2a3": {"cor": "#e3b751"}, "#c79565": {"cor": "#9298a9"}, "#f6ebe1": {"cor": "#e2e4e9"}, "#822540": {"cor": "#6d748b"}, "#542138": {"cor": "#646a80"}, "#c52740": {"cor": "#7b8298"}, "#4e4475": {"cor": "#9199b0"}, "#5a618a": {"cor": "#9ba2b7"}, "#49396e": {"cor": "#8d95ad"}, "#555481": {"cor": "#989fb5"}, "#637598": {"cor": "#a3c439"}}, "olhos": {"cor": "#fff0b0", "forca": 1.82}}
      },
      "guerreiro": {
@@ -1710,6 +1719,7 @@
      },
      "ladino": {
       "modelo": "skel_rogue",
+      "efeito": "marca",
       "pintura": {"detalhe": 0.4, "cores": {"#676a6b": {"cor": "#cc9921"}, "#dab28a": {"cor": "#b3b7c3"}, "#e5c9ae": {"cor": "#ced1d9"}, "#584c45": {"cor": "#463f3e"}, "#646869": {"cor": "#c99721"}, "#3d1f34": {"cor": "#2a2c33"}, "#9b5a45": {"cor": "#6e483e"}, "#854432": {"cor": "#613a33"}, "#7e8284": {"cor": "#dda92f"}, "#f3e5d8": {"cor": "#e2e4e9"}, "#141a1c": {"cor": "#202127"}, "#9a5944": {"cor": "#6d473e"}, "#aab8be": {"cor": "#e7c168"}, "#7f8384": {"cor": "#dda930"}, "#96a3a8": {"cor": "#e3b751"}, "#cc9968": {"cor": "#979dad"}, "#5e5149": {"cor": "#494241"}, "#b1835c": {"cor": "#80879b"}, "#68233b": {"cor": "#b48922"}, "#932643": {"cor": "#c49425"}}, "olhos": {"cor": "#fff0b0", "forca": 1.82}}
      }
     }
@@ -2092,7 +2102,7 @@
     "vagas": {
      "longe": {
       "modelo": "skel_mage",
-      "efeito": "lento",
+      "efeito": "encharcado",
       "pintura": {"detalhe": 0.75, "tinta": "#a8ecff", "tintaBrilho": 0.25, "opacidade": 0.5, "olhos": {"cor": "#e6fbff", "forca": 1.6}}
      },
      "investida": {
@@ -2105,8 +2115,8 @@
      },
      "explosivo": {
       "modelo": "skel_minion",
-      "efeito": "lento",
       "escala": 0.75,
+      "efeito": "encharcado",
       "pintura": {"detalhe": 0.4, "cores": {"#e2c1a1": {"cor": "#dac4a9"}, "#d4a475": {"cor": "#c8a881"}, "#a05e48": {"cor": "#67806e"}, "#edd9c5": {"cor": "#e8dbca"}, "#5e5149": {"cor": "#40786e"}, "#864533": {"cor": "#587161"}, "#646869": {"cor": "#995a4f"}, "#9b5a45": {"cor": "#647e6c"}, "#be8e62": {"cor": "#b09370"}, "#8c9193": {"cor": "#b2766a"}, "#6e7273": {"cor": "#a15f53"}, "#1a2325": {"cor": "#20625c"}, "#aab8be": {"cor": "#c3938a"}, "#7f8384": {"cor": "#ac6a5e"}, "#96a3a8": {"cor": "#b98278"}, "#f6ebe1": {"cor": "#f3ece4"}, "#523933": {"cor": "#386a61"}, "#a0a6a8": {"cor": "#bb867c"}}, "olhos": {"cor": "#e8fbff", "forca": 1.82}}
      },
      "pesado": {
@@ -2120,7 +2130,7 @@
      },
      "voador": {
       "modelo": "cr_bat",
-      "efeito": "lento",
+      "efeito": "encharcado",
       "pintura": {"detalhe": 0.4, "cores": {"#00001c": {"cor": "#1c5450"}, "#7e8188": {"cor": "#4a79b4"}, "#92959a": {"cor": "#5887c0"}, "#3c3d52": {"cor": "#294f85"}, "#585b60": {"cor": "#376093"}, "#6a6e77": {"cor": "#406da5"}, "#c8c1ae": {"cor": "#7eb2db"}, "#94526d": {"cor": "#ab4f4f"}, "#823d5c": {"cor": "#9c4246"}, "#6a263f": {"cor": "#893536"}, "#282b32": {"cor": "#e8fbff", "brilho": 0.96}, "#e0e0de": {"cor": "#e8fbff", "brilho": 0.96}}, "olhos": {"cor": "#e8fbff", "forca": 1.4}}
      },
      "perto": {
@@ -2129,6 +2139,7 @@
      },
      "guerreiro": {
       "modelo": "skel_warrior",
+      "efeito": "encharcado",
       "pintura": {"detalhe": 0.75, "tinta": "#a8ecff", "tintaBrilho": 0.25, "opacidade": 0.5, "olhos": {"cor": "#e6fbff", "forca": 1.6}}
      },
      "ladino": {
@@ -2395,11 +2406,12 @@
      },
      "saltador": {
       "modelo": "cr_skull",
+      "efeito": "choque",
       "pintura": {"detalhe": 0.4, "cores": {"#2c2d1f": {"cor": "#112629"}, "#6b674e": {"cor": "#56a890"}, "#58533f": {"cor": "#469e88"}, "#86805e": {"cor": "#6ab599"}, "#434031": {"cor": "#37947f"}}}
      },
      "explosivo": {
       "modelo": "skel_minion",
-      "efeito": "veneno",
+      "efeito": "choque",
       "pintura": {"detalhe": 0.4, "cores": {"#e2c1a1": {"cor": "#dac5a8"}, "#d4a475": {"cor": "#c8ab7f"}, "#a05e48": {"cor": "#654336"}, "#edd9c5": {"cor": "#e8dcc9"}, "#5e5149": {"cor": "#3d3b37"}, "#864533": {"cor": "#55342a"}, "#646869": {"cor": "#587f7c"}, "#9b5a45": {"cor": "#624035"}, "#be8e62": {"cor": "#b0966c"}, "#8c9193": {"cor": "#709c98"}, "#6e7273": {"cor": "#5d8783"}, "#1a2325": {"cor": "#0f2124"}, "#aab8be": {"cor": "#8cb0ac"}, "#7f8384": {"cor": "#669490"}, "#96a3a8": {"cor": "#7ca5a1"}, "#f6ebe1": {"cor": "#f3ece3"}, "#523933": {"cor": "#362d2a"}, "#a0a6a8": {"cor": "#80a7a4"}}, "olhos": {"cor": "#8fffe8", "forca": 1.82}}
      },
      "pesado": {
@@ -2412,6 +2424,7 @@
      },
      "voador": {
       "modelo": "cr_bat",
+      "efeito": "choque",
       "pintura": {"detalhe": 0.4, "cores": {"#00001c": {"cor": "#0a1618"}, "#7e8188": {"cor": "#537c7f"}, "#92959a": {"cor": "#5f8b8d"}, "#3c3d52": {"cor": "#2e4a54"}, "#585b60": {"cor": "#3d5e61"}, "#6a6e77": {"cor": "#486d71"}, "#c8c1ae": {"cor": "#a3d7c6"}, "#94526d": {"cor": "#61689a"}, "#823d5c": {"cor": "#575a8b"}, "#6a263f": {"cor": "#4a4b76"}, "#282b32": {"cor": "#8fffe8", "brilho": 0.96}, "#e0e0de": {"cor": "#8fffe8", "brilho": 0.96}}, "olhos": {"cor": "#8fffe8", "forca": 1.4}}
      },
      "perto": {
@@ -2420,6 +2433,7 @@
      },
      "longe": {
       "modelo": "skel_mage",
+      "efeito": "choque",
       "pintura": {"detalhe": 0.4, "cores": {"#d7aa7e": {"cor": "#ccb087"}, "#e4c7aa": {"cor": "#dccbb0"}, "#e3c5a7": {"cor": "#dbc9ad"}, "#7c6b5f": {"cor": "#4f4b44"}, "#5d5048": {"cor": "#3d3a36"}, "#d5a678": {"cor": "#c9ac81"}, "#b98a5f": {"cor": "#ab9369"}, "#5f524a": {"cor": "#3e3c38"}, "#7d6d61": {"cor": "#504c45"}, "#edd9c5": {"cor": "#e8dcc9"}, "#f4e9dd": {"cor": "#f1ebdf"}, "#968a81": {"cor": "#6d9a96"}, "#a4634a": {"cor": "#674638"}, "#ae815a": {"cor": "#a08a64"}, "#a4624a": {"cor": "#674538"}, "#422c2c": {"cor": "#2c2526"}, "#9ca2a3": {"cor": "#7ca5a1"}, "#c79565": {"cor": "#ba9d6f"}, "#f6ebe1": {"cor": "#f3ece3"}, "#822540": {"cor": "#759e99"}, "#542138": {"cor": "#699690"}, "#c52740": {"cor": "#85aaa5"}, "#4e4475": {"cor": "#276161"}, "#5a618a": {"cor": "#2c6d6d"}, "#49396e": {"cor": "#255c5c"}, "#555481": {"cor": "#2b6969"}, "#637598": {"cor": "#397ec4"}}, "olhos": {"cor": "#8fffe8", "forca": 1.82}}
      },
      "guerreiro": {
@@ -2693,6 +2707,7 @@
      },
      "voador": {
       "modelo": "cr_bat",
+      "efeito": "atraso",
       "pintura": {"detalhe": 0.4, "cores": {"#00001c": {"cor": "#09090b"}, "#7e8188": {"cor": "#5b5d65"}, "#92959a": {"cor": "#686a72"}, "#3c3d52": {"cor": "#32323f"}, "#585b60": {"cor": "#42434a"}, "#6a6e77": {"cor": "#4e5059"}, "#c8c1ae": {"cor": "#8d8989"}, "#94526d": {"cor": "#ab435d"}, "#823d5c": {"cor": "#9c3853"}, "#6a263f": {"cor": "#892b42"}, "#282b32": {"cor": "#ffcf6e", "brilho": 0.96}, "#e0e0de": {"cor": "#ffcf6e", "brilho": 0.96}}, "olhos": {"cor": "#ffcf6e", "forca": 1.4}}
      },
      "perto": {
@@ -2701,14 +2716,17 @@
      },
      "longe": {
       "modelo": "skel_mage",
+      "efeito": "atraso",
       "pintura": {"detalhe": 0.4, "cores": {"#d7aa7e": {"cor": "#303036"}, "#e4c7aa": {"cor": "#38383f"}, "#e3c5a7": {"cor": "#38383f"}, "#7c6b5f": {"cor": "#4c423b"}, "#5d5048": {"cor": "#3a322e"}, "#d5a678": {"cor": "#2f2f35"}, "#b98a5f": {"cor": "#27282d"}, "#5f524a": {"cor": "#3b332f"}, "#7d6d61": {"cor": "#4d433d"}, "#edd9c5": {"cor": "#3d3e45"}, "#f4e9dd": {"cor": "#42424a"}, "#968a81": {"cor": "#646475"}, "#a4634a": {"cor": "#643d2f"}, "#ae815a": {"cor": "#25252a"}, "#a4624a": {"cor": "#643d2f"}, "#422c2c": {"cor": "#2a1c1d"}, "#9ca2a3": {"cor": "#6f6f83"}, "#c79565": {"cor": "#2a2b30"}, "#f6ebe1": {"cor": "#42434b"}, "#822540": {"cor": "#42424d"}, "#542138": {"cor": "#383842"}, "#c52740": {"cor": "#4e4e5c"}, "#4e4475": {"cor": "#313139"}, "#5a618a": {"cor": "#383842"}, "#49396e": {"cor": "#2d2d35"}, "#555481": {"cor": "#36363f"}, "#637598": {"cor": "#c43953"}}, "olhos": {"cor": "#ffcf6e", "forca": 1.82}}
      },
      "guerreiro": {
       "modelo": "skel_warrior",
+      "efeito": "atraso",
       "pintura": {"detalhe": 0.4, "cores": {"#676a6b": {"cor": "#4f4f5d"}, "#dab28a": {"cor": "#323239"}, "#7e8284": {"cor": "#5d5d6d"}, "#e5c9ae": {"cor": "#393940"}, "#854432": {"cor": "#522b20"}, "#5e5149": {"cor": "#3a332e"}, "#6e7273": {"cor": "#535362"}, "#747d82": {"cor": "#5a5a69"}, "#969d9d": {"cor": "#6c6c7f"}, "#955440": {"cor": "#5b3429"}, "#9a5944": {"cor": "#5e372b"}, "#909ca2": {"cor": "#6c6c7e"}, "#585a5c": {"cor": "#464652"}, "#f0dfcf": {"cor": "#3f3f47"}, "#808486": {"cor": "#5e5e6f"}, "#864633": {"cor": "#522c21"}, "#cc9968": {"cor": "#2b2c31"}, "#9d5c46": {"cor": "#60392c"}, "#1b2326": {"cor": "#111115"}, "#939899": {"cor": "#6a6a7c"}, "#61696d": {"cor": "#4e4e5b"}, "#ab694e": {"cor": "#694131"}, "#a2b0b5": {"cor": "#77778b"}, "#b1835c": {"cor": "#26262b"}, "#fbf7f2": {"cor": "#46464e"}, "#552138": {"cor": "#24242a"}, "#962643": {"cor": "#313139"}}, "olhos": {"cor": "#ffcf6e", "forca": 1.82}}
      },
      "ladino": {
       "modelo": "skel_rogue",
+      "efeito": "atraso",
       "pintura": {"detalhe": 0.4, "cores": {"#676a6b": {"cor": "#4f4f5d"}, "#dab28a": {"cor": "#323239"}, "#e5c9ae": {"cor": "#393940"}, "#584c45": {"cor": "#37302c"}, "#646869": {"cor": "#4d4d5b"}, "#3d1f34": {"cor": "#17171c"}, "#9b5a45": {"cor": "#5f382c"}, "#854432": {"cor": "#522b20"}, "#7e8284": {"cor": "#5d5d6d"}, "#f3e5d8": {"cor": "#414149"}, "#141a1c": {"cor": "#0d0d10"}, "#9a5944": {"cor": "#5e372b"}, "#aab8be": {"cor": "#7d7d90"}, "#7f8384": {"cor": "#5e5e6e"}, "#96a3a8": {"cor": "#6f6f83"}, "#cc9968": {"cor": "#2b2c31"}, "#5e5149": {"cor": "#3a332e"}, "#b1835c": {"cor": "#26262b"}, "#68233b": {"cor": "#313138"}, "#932643": {"cor": "#393942"}}, "olhos": {"cor": "#ffcf6e", "forca": 1.82}}
      }
     }

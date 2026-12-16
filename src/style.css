@@ -1264,3 +1264,12 @@ button.pv-rel:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent
 /* mapa do andar aberto: o mesmo minimapa, no meio da tela */
 #minimap.mm-big { position: fixed !important; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; margin: 0 !important;
   width: min(78vh, 78vw, 620px) !important; height: min(78vh, 78vw, 620px) !important; background: rgba(10, 8, 12, .9) !important; }
+
+/* efeitos ativos no herói: losango na cor do efeito + nome, embaixo da vida */
+.st-row { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.st-row:not(:empty) { margin-top: 6px; }
+.st { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-display, 'Cinzel Variable', serif); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #e9e2d6; }
+.st i { width: 8px; height: 8px; transform: rotate(45deg); flex: none; }
+/* escuridão da Cripta: as bordas da tela fecham por um instante */
+#dark-vig { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s linear;
+  background: radial-gradient(ellipse at center, transparent 24%, rgba(8, 2, 18, .82) 62%, rgba(4, 0, 10, .97) 100%); }

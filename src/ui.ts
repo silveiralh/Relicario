@@ -627,6 +627,9 @@ export interface HudData {
   relics: RelicId[]; equip?: RelicId[]; canEquip?: boolean;
   /** Recurso da classe: chi do Monge (orbes) ou Fúria do Licantropo (barra). */
   res?: { label: string; v: number; max: number; dots?: boolean };
+  /** Efeitos ativos no herói (losango na cor do efeito + nome) e escuridão nas bordas da tela (0 a 1). */
+  status?: { name: string; color: string }[];
+  dark?: number;
 }
 
 let lastSlotsKey = '';
@@ -642,6 +645,20 @@ function tog(id: string, cls: string, on: boolean) { const k = id + '.' + cls, v
 export function updateHud(d: HudData) {
   fill(he('hp-fill'), d.hp / d.maxHp);
   txt('hp-text', `${Math.ceil(d.hp)} / ${d.maxHp}`);
+  const stKey = (d.status ?? []).map(x => x.name).join('|');
+  if (hudLast.status !== stKey) {
+    hudLast.status = stKey;
+    let st = document.getElementById('st-row');
+    if (!st) { st = document.createElement('div'); st.id = 'st-row'; st.className = 'st-row'; $('hp-text').closest('.hp')!.after(st); }
+    st.replaceChildren(...(d.status ?? []).map(x => { const e = document.createElement('span'); e.className = 'st'; const i = document.createElement('i'); i.style.background = x.color; i.style.boxShadow = `0 0 6px ${x.color}`; e.append(i, x.name); return e; }));
+  }
+  const dk = (d.dark ?? 0) > 0 ? (d.dark! >= 1 ? '1' : d.dark!.toFixed(1)) : '';
+  if (hudLast.dark !== dk) {
+    hudLast.dark = dk;
+    let v = document.getElementById('dark-vig');
+    if (!v && dk) { v = document.createElement('div'); v.id = 'dark-vig'; $('hud').prepend(v); }
+    if (v) v.style.opacity = dk || '0';
+  }
   let res = document.getElementById('res');
   if (d.res && !res) { res = document.createElement('div'); res.id = 'res'; res.className = 'res'; $('hp-text').closest('.hp')!.after(res); }
   if (res) {
