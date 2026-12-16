@@ -3,7 +3,7 @@
 // aqui só se aplica a regra do chat (letras, números, 2 a 16) em quem escreve e em quem chega.
 import * as save from './save';
 
-export const NICK_MIN = 2;
+export const NICK_MIN = 1;
 export const NICK_MAX = save.NICK_MAX;
 
 /**

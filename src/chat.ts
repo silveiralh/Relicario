@@ -39,7 +39,7 @@ function build() {
       <div class="cx-row">
         <input id="chat-input" type="text" maxlength="${CHAT_MAX}" enterkeyhint="send" autocomplete="off" autocorrect="on" spellcheck="false" placeholder="Mensagem para o parceiro" />
         <button type="submit" class="btn cx-send" aria-label="Enviar">Enviar</button>
-        <button type="button" class="btn ghost cx-x" aria-label="Fechar">${icon('x', 16)}</button>
+        <button type="button" class="btn ghost cx-x" aria-label="Fechar">Fechar</button>
       </div>
       <div class="cx-quick">${QUICK.map((q, i) => `<button type="button" class="cx-q" data-i="${i}">${q}</button>`).join('')}</div>
     </form>`);

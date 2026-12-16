@@ -75,8 +75,8 @@ export function askNick(prefill: string, onOk: () => void, onCancel: () => void)
     <input class="room-input nick-input" id="nick-input" maxlength="${NICK_MAX}" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Seu apelido" />
     <div class="coop-err" id="coop-err"></div>
     <div class="actions">
-      <button class="btn" id="nick-ok">${icon('check', 18)} Continuar</button>
-      <button class="btn ghost" id="cancel">${icon('x', 18)} Voltar</button>
+      <button class="btn" id="nick-ok">Continuar</button>
+      <button class="btn ghost" id="cancel">Voltar</button>
     </div>
     <div class="small">De ${NICK_MIN} a ${NICK_MAX} letras ou números. Dá para trocar depois em Conta e save.</div>`);
   const inp = $('nick-input') as HTMLInputElement;
