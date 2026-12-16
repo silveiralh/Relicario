@@ -106,7 +106,9 @@ function masteryBar(school: SchoolId, m: number) {
     <div class="m-bar"><div style="transform:scaleX(${Math.min(1, frac).toFixed(3)})"></div></div></div>`;
 }
 
-export function hub(info: HubInfo, on: { cont: () => void; play: () => void; school: () => void; help: () => void; train: () => void }) {
+export function hub(info: HubInfo, on: { cont: () => void; play: () => void; school: () => void; help: () => void; train: () => void; menu?: () => void }) {
+  // voltar de Opções/Dicas redesenha o menu inteiro (com Conta e save e os botões de dupla)
+  const again = () => (on.menu ? on.menu() : hub(info, on));
   const best = loadBest();
   const sc = SCHOOLS[info.school], b = BASIC_BY_ID[info.basic];
   showHub(`
@@ -136,8 +138,8 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
   };
   $('h-school').onclick = on.school;
   $('h-card').onclick = on.school;
-  $('h-tips').onclick = () => dicas.codex(() => hub(info, on));
-  $('h-opts').onclick = () => options(() => hub(info, on));
+  $('h-tips').onclick = () => dicas.codex(again);
+  $('h-opts').onclick = () => options(again);
   $('h-train').onclick = on.train;
   menuKeys();
   nav.focusFirst(screen().querySelector('.hub-nav'));

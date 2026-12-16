@@ -514,6 +514,7 @@ export class Game {
       school: () => this.openSchool('browse'),
       help: () => ui.help(pr.school, this.isTouch, () => this.showMenu(), this.padKind(), 'Menu'),
       train: () => this.startTraining(),
+      menu: () => this.showMenu(),
     });
     coopui.partnerHud(null);
     coopui.addMenuButtons(() => this.createRoom(), () => this.joinRoom(''));
