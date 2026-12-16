@@ -2,6 +2,7 @@
 // O golpe começa (evento 'move', a animação toca), acerta depois de um instante (evento 'moveHit')
 // e prende o herói um pouco no lugar, para o golpe ter peso.
 import { PLAYER } from './config';
+import { hitProps } from './hazards';
 import { canStand, getFloor, heightAt, inRect, walkable } from './level';
 import { ClassId, CLASSES, isMelee, kit, MELEE, MOVE_INFO, MoveType } from './classes';
 import { basicLevelMul, SCHOOLS } from './schools';
@@ -752,6 +753,7 @@ const inArc = (p: Player, m: Monster, face: number, arc: number) => {
 export function meleeBasic(s: GameState, ax: number, ay: number, ev: GameEvent[]): number {
   const p = s.player, b = basicOf(s), sc = SCHOOLS[p.school], k = kitFor(p);
   let face = Math.atan2(ay - p.y, ax - p.x);
+  hitProps(s, p.floor, p.x + Math.cos(face) * 1.1, p.y + Math.sin(face) * 1.1, 1.2); // barris da Forja
   const c = p.combo;
   const step = c && c.k === k.id && (c.t > 0 || k.seq || k.simple) ? (c.step + 1) % k.hits.length : 0;
   const h = k.hits[step], fin = isFinisher(k, step);

@@ -1,0 +1,131 @@
+import { PLAYER } from './config';
+import { canStand, Floor, getFloor, heightAt, isSolid } from './level';
+import { themeOf } from './progression';
+import { GameState, Haz, Player } from './state';
+
+/**
+ * Mecânica própria de cada mapa: um perigo e uma interação que só existem nele.
+ * Tudo que fere passa pelos avisos no chão (teles) do jogo, então também acerta os inimigos.
+ * - Forja: jatos de lava que sobem em ritmo; barris que explodem ao levar um golpe.
+ * - Abismo: estalactites que caem perto do herói e cômodos de gelo onde ele desliza; gelo fino que racha
+ *   um instante depois de pisado e fere quem ainda estiver em cima.
+ * - Mina: desmoronamento (três pedras); carrinho que vai e volta nos trilhos e atropela.
+ */
+export type HazEvent =
+  | { type: 'hazard'; kind: 'rock' | 'ice' | 'vent' | 'cart'; x: number; y: number; h: number; t: number };
+
+const mapOf = (s: GameState) => themeOf(s.stage).name.split(' ')[0];
+const heroesOf = (s: GameState) => (s.ally ? [s.player, s.ally] : [s.player]).filter(h => !h.dead);
+const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
+
+/** Monta os perigos do andar. Chamado quando o andar nasce. */
+export function spawnHazards(s: GameState, f: Floor, i: number) {
+  s.haz ??= [];
+  if (f.isBoss || s.training || (i === 0 && s.stage === 0)) return;
+  const map = mapOf(s), walk = (x: number, y: number) => isSolid(f, x, y);
+  const rooms = f.rooms.filter(r => r.kind !== 'pad');
+  const used: { x: number; y: number }[] = [];
+  const cell = (far: number, gap: number, lane = false) => {
+    for (let t = 0; t < 80; t++) {
+      const r = rooms[Math.floor(Math.random() * rooms.length)];
+      if (!r) return null;
+      const x = r.x0 + 1 + Math.floor(Math.random() * Math.max(1, r.x1 - r.x0 - 2)) + 0.5, y = r.y0 + 1 + Math.floor(Math.random() * Math.max(1, r.y1 - r.y0 - 2)) + 0.5;
+      if (!canStand(walk, x, y, 0.45) || dist(x, y, f.entry.x, f.entry.y) < far || (!lane && f.lane(x, y))) continue;
+      if (used.some(u => dist(u.x, u.y, x, y) < gap)) continue;
+      if (f.puzzle?.cells.some(c => dist(c.x + 0.5, c.y + 0.5, x, y) < 1.6)) continue;
+      used.push({ x, y });
+      return { x, y };
+    }
+    return null;
+  };
+  const add = (h: Omit<Haz, 'id' | 'floor'>) => s.haz!.push({ id: s.nextId++, floor: i, ...h });
+  if (map === 'Forja') {
+    for (let n = 0; n < 5 + Math.min(4, i); n++) { const c = cell(7, 3.2, true); if (c) add({ kind: 'vent', ...c, t: 1.5 + Math.random() * 4 }); }
+    for (let n = 0; n < 4; n++) { const c = cell(6, 2.5); if (c) add({ kind: 'barrel', ...c, t: 0 }); }
+  } else if (map === 'Abismo') {
+    const far = rooms.filter(r => dist(r.cx, r.cy, f.entry.x, f.entry.y) > 9).sort(() => Math.random() - 0.5).slice(0, 2);
+    for (const r of far) add({ kind: 'ice', x: r.cx + 0.5, y: r.cy + 0.5, t: 0, x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1 });
+    add({ kind: 'fall', x: 0, y: 0, t: 5 });
+    for (let n = 0; n < 5 + Math.min(3, i); n++) { const c = cell(6, 3, true); if (c) add({ kind: 'thin', ...c, t: 0, k: 0 }); }
+  } else if (map === 'Mina') {
+    add({ kind: 'fall', x: 0, y: 0, t: 6 });
+    // carrinho: vai e volta pela linha do meio do maior cômodo livre
+    const r = [...rooms].filter(q => dist(q.cx, q.cy, f.entry.x, f.entry.y) > 8).sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0))[0];
+    if (r) {
+      const alongX = r.x1 - r.x0 >= r.y1 - r.y0;
+      const a0 = (alongX ? r.x0 : r.y0) + 1.5, a1 = (alongX ? r.x1 : r.y1) - 1.5, c = (alongX ? r.cy : r.cx) + 0.5;
+      add({ kind: 'cart', x: alongX ? a0 : c, y: alongX ? c : a0, t: 0, x0: alongX ? a0 : c, y0: alongX ? c : a0, x1: alongX ? a1 : c, y1: alongX ? c : a1, dir: 1 });
+    }
+  }
+}
+
+/** O herói está sobre gelo escorregadio? */
+export function onIce(s: GameState, p: Player) {
+  for (const h of s.haz ?? []) if (h.kind === 'ice' && h.floor === p.floor && p.x >= h.x0! && p.x < h.x1! && p.y >= h.y0! && p.y < h.y1!) return true;
+  return false;
+}
+
+const blast = (s: GameState, floor: number, x: number, y: number, r: number, t: number, dmg: number, fx?: 'queimar' | 'lento' | 'empurrao', quiet = false) => {
+  const mul = getFloor(floor).params?.dmgMul ?? 1;
+  s.teles.push({ id: s.nextId++, x, y, r, t, total: t, dmg: dmg * mul, floor, kind: 'blast', boom: 1, ...(fx ? { fx } : {}), ...(quiet ? { quiet: 1 as const } : {}) });
+};
+
+/** Um golpe do herói perto de um barril (corpo a corpo, tiro ou explosão) faz ele estourar. */
+export function hitProps(s: GameState, floor: number, x: number, y: number, r: number) {
+  for (const h of s.haz ?? []) if (h.kind === 'barrel' && h.floor === floor && h.t === 0 && dist(h.x, h.y, x, y) < r + 0.5) {
+    h.t = 0.45; // pavio curto
+    blast(s, floor, h.x, h.y, 2.3, 0.45, 26, 'queimar');
+  }
+}
+
+export function stepHazards(s: GameState, dt: number, ev: { push(e: HazEvent): unknown }) {
+  if (!s.haz?.length) return;
+  const heroes = heroesOf(s), floors = new Set(heroes.map(h => h.floor));
+  let gone = false;
+  for (const h of s.haz) {
+    if (!floors.has(h.floor)) continue;
+    const f = getFloor(h.floor);
+    if (h.kind === 'vent') {
+      h.t -= dt;
+      if (h.t <= 0) { h.t = 4.5; blast(s, h.floor, h.x, h.y, 1.25, 1, 13, 'queimar'); ev.push({ type: 'hazard', kind: 'vent', x: h.x, y: h.y, h: f.h, t: 1 }); }
+    } else if (h.kind === 'barrel') {
+      if (h.t > 0) { h.t -= dt; if (h.t <= 0) { h.dead = 1; gone = true; } continue; }
+      // tiro do herói que passa perto, ou explosão vizinha prestes a estourar
+      if (s.shots.some(sh => !sh.enemy && !sh.vis && sh.floor === h.floor && dist(sh.x, sh.y, h.x, h.y) < 0.75)
+        || s.teles.some(t => !t.warn && t.floor === h.floor && t.t <= 0.06 && dist(t.x, t.y, h.x, h.y) < t.r + 0.5)) hitProps(s, h.floor, h.x, h.y, 0.3);
+    } else if (h.kind === 'thin') {
+      // racha 0,9 s depois de pisado (herói ou monstro), estoura e leva 6 s para congelar de novo
+      if (h.k! > 0) { h.k! -= dt; continue; }
+      if (h.t > 0) { h.t -= dt; if (h.t <= 0) { h.t = 0; h.k = 6; } continue; }
+      if (heroes.some(p => p.floor === h.floor && dist(p.x, p.y, h.x, h.y) < 0.95) || s.monsters.some(m => m.floor === h.floor && m.deadT <= 0 && !m.boss && m.kind !== 'flyer' && dist(m.x, m.y, h.x, h.y) < 0.8)) {
+        h.t = 0.9; blast(s, h.floor, h.x, h.y, 1.2, 0.9, 14, 'lento');
+      }
+    } else if (h.kind === 'fall') {
+      h.t -= dt;
+      if (h.t > 0) continue;
+      const here = heroes.filter(p => p.floor === h.floor && dist(p.x, p.y, f.entry.x, f.entry.y) > 6);
+      const ice = mapOf(s) === 'Abismo';
+      h.t = (ice ? 4.5 : 6) + Math.random() * 2;
+      const p = here[Math.floor(Math.random() * here.length)];
+      if (!p) continue;
+      for (let n = 0; n < (ice ? 1 : 3); n++) {
+        const a = Math.random() * 6.28, d = n === 0 ? 0.4 : 1.6 + Math.random() * 1.4, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d, t = 1.15 + n * 0.25;
+        if (!isSolid(f, x, y)) continue;
+        blast(s, h.floor, x, y, ice ? 1.15 : 1.3, t, ice ? 15 : 17, ice ? 'lento' : undefined);
+        ev.push({ type: 'hazard', kind: ice ? 'ice' : 'rock', x, y, h: heightAt(h.floor, x, y), t });
+      }
+    } else if (h.kind === 'cart') {
+      // anda 6 casas por segundo, para um instante em cada ponta e atropela quem estiver na frente
+      if (h.t > 0) { h.t -= dt; continue; }
+      const tx = h.dir! > 0 ? h.x1! : h.x0!, ty = h.dir! > 0 ? h.y1! : h.y0!, d = dist(h.x, h.y, tx, ty), sp = 6 * dt;
+      if (d <= sp) { h.x = tx; h.y = ty; h.dir = -h.dir!; h.t = 1.4; continue; }
+      h.x += ((tx - h.x) / d) * sp; h.y += ((ty - h.y) / d) * sp;
+      h.k = (h.k ?? 0) - dt;
+      if (h.k <= 0 && (heroes.some(p => p.floor === h.floor && dist(p.x, p.y, h.x, h.y) < 0.9 + PLAYER.radius) || s.monsters.some(m => m.floor === h.floor && m.deadT <= 0 && !m.boss && dist(m.x, m.y, h.x, h.y) < 1.2))) {
+        h.k = 0.3; blast(s, h.floor, h.x, h.y, 0.95, 0.01, 16, 'empurrao', true);
+        ev.push({ type: 'hazard', kind: 'cart', x: h.x, y: h.y, h: f.h, t: 0 });
+      }
+    }
+  }
+  if (gone) s.haz = s.haz.filter(h => !h.dead);
+}

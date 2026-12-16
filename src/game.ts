@@ -159,6 +159,8 @@ export class Game {
   private bossRigs = new Map<number, ClassRig>();
   private chestQueue: { bonus: number; t: number }[] = [];
   private teleMeshes = new Map<number, THREE.Group>();
+  private hazMeshes = new Map<number, THREE.Object3D>();
+  private hazDrops: { o: THREE.Object3D; t: number; T: number; y: number }[] = [];
   private ambMeshes = new Map<number, { g: THREE.Group; ring: THREE.Mesh; bars: THREE.Group }>();
   private roots!: RootFx;
   private broomFx!: BroomFx; // Voo na vassoura da Bruxa
@@ -951,6 +953,10 @@ export class Game {
     this.shotMeshes.clear();
     for (const m of this.teleMeshes.values()) m.removeFromParent();
     this.teleMeshes.clear();
+    for (const m of this.hazMeshes.values()) m.removeFromParent();
+    this.hazMeshes.clear();
+    for (const d of this.hazDrops) d.o.removeFromParent();
+    this.hazDrops = [];
     for (const m of this.ambMeshes.values()) m.g.removeFromParent();
     this.ambMeshes.clear();
     for (const m of this.gemMeshes.values()) m.removeFromParent();
@@ -1814,6 +1820,18 @@ export class Game {
         case 'puzzleSolved': sfx2.solved(); ui.banner('As runas respondem', '', 1500); break;
         case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); dicas.trigger('horda:emboscada'); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
         case 'reinforce': ui.banner('Reforços', '', 1400); dicas.trigger('horda:reforco'); break;
+        case 'hazard': {
+          if (e.kind === 'rock' || e.kind === 'ice') {
+            // pedra ou estalactite caindo do alto até o aviso no chão
+            const ice = e.kind === 'ice';
+            const o = new THREE.Mesh(ice ? new THREE.ConeGeometry(0.45, 1.8, 6) : new THREE.IcosahedronGeometry(0.7, 0),
+              new THREE.MeshStandardMaterial({ color: ice ? 0xbfe8ff : 0x6b5a4c, emissive: ice ? 0x3a6a9a : 0x000000, roughness: ice ? 0.2 : 0.9, flatShading: true }));
+            if (ice) o.rotation.x = Math.PI;
+            o.position.copy(this.v(e.x, e.y, e.h + 14));
+            this.scene.add(o); this.hazDrops.push({ o, t: 0, T: e.t, y: e.h });
+          } else if (e.kind === 'cart') { this.particles.burst(this.v(e.x, e.y, e.h + 0.6), 14, [0xffc860, 0xffffff], 5, 0.4); this.shake(0.15); }
+          break;
+        }
         case 'targetBroken': this.particles.burst(this.v(e.x, e.y, e.h), 30, [0x9ff6ff, 0xffffff], 6, 0.6); sfx2.plate(); break;
         case 'move': {
           const p = mine ? s.player : s.ally;
@@ -1881,6 +1899,7 @@ export class Game {
             break;
           }
           if (e.kind === 'frost') { this.frost.strike(this.v(e.x, e.y, e.h), e.r); spellSfx.hit('gelo', 1, e.r, e); this.shake(0.1); break; }
+          if (e.kind === 'blast' && e.quiet) break;
           if (e.kind === 'blast') { this.spellFx.flash(0xffd040, 30, this.v(e.x, e.y, e.h + 1), 0.3, 8); smokeBig(this.spellFx, this.v(e.x, e.y, e.h), 5, 1, 1.6); this.shake(0.3); }
           if (e.kind === 'leap') this.shake(0.12);
           const color = e.kind === 'frost' ? 0x9fdcff : e.kind === 'slam' ? 0xffd36b : e.kind === 'blast' ? 0xffc040 : e.kind === 'leap' ? 0xff8a3a : 0xff6a2a;
@@ -2506,6 +2525,78 @@ export class Game {
       if (rock) { rock.position.set(-(1 - k) * 6, (1 - k) * 14, -(1 - k) * 6); rock.rotation.x = t * 5; if (dt > 0) this.particles.trail(rock.getWorldPosition(new THREE.Vector3()), 0xff7a2a); }
     }
     for (const [id, g] of this.teleMeshes) if (!teleIds.has(id)) { g.removeFromParent(); this.teleMeshes.delete(id); }
+
+    // perigos próprios do mapa (jatos de lava, barris, gelo, carrinho)
+    const hazIds = new Set<number>();
+    for (const hz of s.haz ?? []) {
+      if (hz.floor !== p.floor || hz.kind === 'fall') continue;
+      hazIds.add(hz.id);
+      let o = this.hazMeshes.get(hz.id);
+      if (!o) {
+        // topo real do piso (a neve do Abismo e alguns ladrilhos são mais altos que o andar)
+        const hh = this.floors.get(hz.floor)?.topAt(wx(hz.x), wz(hz.y)) ?? heightAt(hz.floor, hz.x, hz.y);
+        const flat = (geo: THREE.BufferGeometry, color: number, op: number, add = true) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; return m; };
+        const g = new THREE.Group();
+        if (hz.kind === 'vent') {
+          g.add(flat(new THREE.CircleGeometry(0.75, 20), 0x140604, 0.85, false), flat(new THREE.RingGeometry(0.55, 0.8, 24), 0xff6a1e, 0.6));
+          g.position.set(wx(hz.x), hh + 0.05, wz(hz.y));
+        } else if (hz.kind === 'barrel') {
+          const body = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.95, 10), new THREE.MeshStandardMaterial({ color: 0xb02a1c, emissive: 0x5a1206, roughness: 0.6, flatShading: true }));
+          body.position.y = 0.48;
+          for (const y of [0.2, 0.76]) { const band = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x1c1614, roughness: 0.5 })); band.position.y = y; g.add(band); }
+          const top = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.06, 8), new THREE.MeshBasicMaterial({ color: 0xffc040 })); top.position.y = 0.98;
+          g.add(body, top); g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'ice') {
+          // placa de gelo polido: azul fundo com riscos claros, para destacar da neve
+          const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+          const c2 = cv.getContext('2d')!;
+          c2.fillStyle = '#2f7fd0'; c2.fillRect(0, 0, 256, 256);
+          c2.strokeStyle = 'rgba(225,245,255,0.75)'; c2.lineCap = 'round';
+          for (let n = 0; n < 16; n++) { const x = (n * 67) % 256, y = (n * 113) % 256, l = 22 + (n * 37) % 50; c2.lineWidth = 2 + (n % 3) * 2; c2.beginPath(); c2.moveTo(x, y); c2.lineTo(x + l, y - l * 0.55); c2.stroke(); }
+          c2.strokeStyle = 'rgba(235,250,255,0.95)'; c2.lineWidth = 10; c2.strokeRect(5, 5, 246, 246);
+          const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
+          const m = flat(new THREE.PlaneGeometry(Math.abs(wx(hz.x1!) - wx(hz.x0!)), Math.abs(wz(hz.y1!) - wz(hz.y0!))), 0xffffff, 0.62, false);
+          m.material.map = tx;
+          m.position.set(wx((hz.x0! + hz.x1!) / 2), hh + 0.07, wz((hz.y0! + hz.y1!) / 2)); g.add(m);
+        } else if (hz.kind === 'thin') {
+          // gelo fino: disco claro com rachaduras
+          g.add(flat(new THREE.CircleGeometry(1.05, 7), 0x3f97e0, 0.7, false), flat(new THREE.RingGeometry(0.95, 1.08, 7), 0xffffff, 0.8, false));
+          for (let n = 0; n < 5; n++) { const c = flat(new THREE.PlaneGeometry(0.07, 0.5 + (n % 3) * 0.2), 0xeaf8ff, 0.9, false); c.rotation.z = n * 1.3; c.position.set(Math.cos(n * 1.3 + 1.57) * 0.3, 0.01, -Math.sin(n * 1.3 + 1.57) * 0.3); g.add(c); }
+          g.position.set(wx(hz.x), hh + 0.06, wz(hz.y));
+        } else if (hz.kind === 'cart') {
+          // trilhos fixos no chão e o carrinho, que anda dentro do grupo
+          const rails = new THREE.Group(), L = Math.hypot(wx(hz.x1!) - wx(hz.x0!), wz(hz.y1!) - wz(hz.y0!)) + 1.6, ang = Math.atan2(wz(hz.y1!) - wz(hz.y0!), wx(hz.x1!) - wx(hz.x0!));
+          for (const off of [-0.38, 0.38]) { const r = new THREE.Mesh(new THREE.BoxGeometry(L, 0.07, 0.09), new THREE.MeshStandardMaterial({ color: 0x8a8f98, metalness: 0.6, roughness: 0.4 })); r.position.z = off; rails.add(r); }
+          for (let x = -L / 2 + 0.4; x < L / 2; x += 0.9) { const tie = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.05, 1.1), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9 })); tie.position.x = x; rails.add(tie); }
+          rails.position.set((wx(hz.x0!) + wx(hz.x1!)) / 2, hh + 0.06, (wz(hz.y0!) + wz(hz.y1!)) / 2); rails.rotation.y = -ang;
+          const cart = new THREE.Group(); cart.name = 'cart';
+          const box = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.8, 1.05), new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.8, flatShading: true })); box.position.y = 0.72;
+          const load = new THREE.Mesh(new THREE.IcosahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0xffc860, emissive: 0x8a5a10, flatShading: true })); load.position.y = 1.15;
+          cart.add(box, load); cart.rotation.y = -ang;
+          g.add(rails, cart);
+        }
+        this.scene.add(g); this.hazMeshes.set(hz.id, g); o = g;
+      }
+      if (hz.kind === 'vent') {
+        // o anel acende no último segundo antes do jato
+        const k = hz.t < 1.2 ? 1 - hz.t / 1.2 : 0, ring = o.children[1] as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+        ring.material.opacity = 0.25 + k * 0.75; ring.scale.setScalar(1 + k * 0.25);
+        if (dt > 0 && Math.random() < 0.08 + k * 0.5) this.spellFx.P({ tex: 'flame_03', p: V3(wx(hz.x) + (Math.random() - 0.5) * 0.6, o.position.y + 0.1, wz(hz.y) + (Math.random() - 0.5) * 0.6), v: V3(0, 1.5 + k * 3, 0), c: Math.random() < 0.5 ? 0xff7a1e : 0xffc040, s0: 0.3 + k * 0.3, s1: 0.05, life: 0.5 });
+      } else if (hz.kind === 'thin') {
+        // some enquanto está quebrado e treme quando vai rachar
+        o.visible = !(hz.k! > 0);
+        o.scale.setScalar(hz.t > 0 ? 1 + Math.sin(t * 50) * 0.05 : 1);
+      } else if (hz.kind === 'barrel') {
+        if (hz.t > 0) o.scale.setScalar(1 + Math.sin(t * 40) * 0.08);
+      } else if (hz.kind === 'cart') {
+        const c = o.getObjectByName('cart')!;
+        c.position.set(wx(hz.x), heightAt(hz.floor, hz.x, hz.y) + 0.06, wz(hz.y));
+        if (dt > 0 && hz.t <= 0 && Math.random() < 0.5) this.spellFx.P({ tex: 'spark_05', p: c.position.clone().add(V3((Math.random() - 0.5) * 0.8, 0.15, (Math.random() - 0.5) * 0.8)), v: V3((Math.random() - 0.5) * 2, 1.2, (Math.random() - 0.5) * 2), c: 0xffc060, s0: 0.2, s1: 0, life: 0.3 });
+      }
+    }
+    for (const [id, o] of this.hazMeshes) if (!hazIds.has(id)) { o.removeFromParent(); o.traverse(q => { const k = q as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; k.geometry?.dispose(); k.material?.map?.dispose(); }); this.hazMeshes.delete(id); }
+    for (const d of this.hazDrops) { d.t += dt; const k = Math.min(1, d.t / d.T); d.o.position.y = d.y + (1 - k * k) * 14 + 0.5; d.o.rotation.y += dt * 3; }
+    this.hazDrops = this.hazDrops.filter(d => { if (d.t < d.T) return true; d.o.removeFromParent(); return false; });
 
     // emboscadas: marca fraca no chão enquanto armada; grades de luz em volta do cômodo durante a luta
     const ambIds = new Set<number>();
