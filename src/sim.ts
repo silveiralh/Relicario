@@ -903,7 +903,7 @@ function stepPlayer(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
   p.invT = Math.max(0, p.invT - dt);
   p.hurtT = Math.max(0, p.hurtT - dt);
   p.slowT = Math.max(0, p.slowT - dt);
-  for (const k of ['darkT', 'markT', 'stunT', 'stunCd', 'lagT', 'chillT', 'iceT'] as const) if ((p[k] ?? 0) > 0) p[k] = Math.max(0, p[k]! - dt);
+  for (const k of ['darkT', 'markT', 'stunT', 'stunCd', 'holdT', 'lagT', 'chillT', 'iceT'] as const) if ((p[k] ?? 0) > 0) p[k] = Math.max(0, p[k]! - dt);
   if ((p.pushT ?? 0) > 0) p.pushT = Math.max(0, p.pushT! - dt);
   if ((p.poisonT ?? 0) > 0 || (p.burnT ?? 0) > 0) {
     // veneno e queimadura: dano pequeno a cada meio segundo, nunca mata sozinho
@@ -1076,7 +1076,10 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
   if (s.floorsSpawned === 0) spawnFloor(s, 0, ev);
   if (s.training) stepTraining(s, dt);
   stepAmbush(s, dt, ev);
-  stepHazards(s, dt, ev);
+  stepHazards(s, dt, ev, (floor, x, y) => {
+    const lm = themeOf(s.stage).monsterModels.leaper;
+    spawnWave(s, floor, x, y, 2, 1.5, { mini: -1, pk: 'leaper', hp: 1, maxHp: 1, scale: 0.6, aggro: true, ...(lm ? { model: lm } : {}) }, ['minion']);
+  });
 
   stepPlayer(s, input, dt, ev);
   if (s.ally) {

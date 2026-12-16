@@ -21,9 +21,9 @@
   {"id": "reforco", "nome": "Reforços", "noJogo": true, "texto": "Ao resolver o puzzle do andar, uma onda pequena chega pela entrada.", "dica": "Não resolva o puzzle com pouca vida."}
  ],
  "mapas": [
-  {"id": "cripta", "nome": "Cripta Esquecida", "noJogo": false, "perigo": "Lâminas de pêndulo nos corredores.", "interacao": "Sarcófagos que soltam caveiras quando o herói passa perto."},
-  {"id": "cemiterio", "nome": "Cemitério Assombrado", "noJogo": false, "perigo": "Névoa baixa que esconde inimigos longe da luz.", "interacao": "Um sino que, tocado, chama todos do cômodo de uma vez."},
-  {"id": "bosque", "nome": "Bosque do Luar", "noJogo": false, "perigo": "Raízes no chão que prendem por 1 segundo.", "interacao": "O mato alto esconde inimigos, e a flor da lua cura."},
+  {"id": "cripta", "nome": "Cripta Esquecida", "noJogo": true, "perigo": "Lâminas de pêndulo varrem os cômodos num vai e vem. A faixa vermelha no chão mostra o caminho.", "interacao": "Sarcófagos soltam duas caveiras quando o herói passa perto."},
+  {"id": "cemiterio", "nome": "Cemitério Assombrado", "noJogo": true, "perigo": "Névoa baixa esconde quem está dentro até o herói chegar perto.", "interacao": "Um sino que, tocado com um golpe, chama todos os inimigos em volta de uma vez."},
+  {"id": "bosque", "nome": "Bosque do Luar", "noJogo": true, "perigo": "Raízes no chão prendem por 1 segundo quem pisa nelas, inclusive inimigos.", "interacao": "O mato alto e claro esconde inimigos, e a flor da lua cura quem encosta ferido."},
   {"id": "forja", "nome": "Forja Vulcânica", "noJogo": true, "perigo": "Jatos de lava sobem do chão em ritmo. O anel acende um segundo antes.", "interacao": "Barris vermelhos explodem ao levar um golpe, um tiro ou outra explosão. Ferem inimigos também."},
   {"id": "abismo", "nome": "Abismo Glacial", "noJogo": true, "perigo": "Estalactites caem perto do herói e deixam lento. Há cômodos de gelo polido onde ele desliza.", "interacao": "Gelo fino racha um instante depois de pisado e fere quem ainda estiver em cima, inclusive inimigos."},
   {"id": "cidadela", "nome": "Cidadela Astral", "noJogo": false, "perigo": "Feixe de luz que gira como um farol.", "interacao": "Runas que aceleram ou atrasam quem pisa, e portais entre cômodos."},
