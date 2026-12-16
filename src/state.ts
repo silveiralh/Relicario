@@ -57,6 +57,8 @@ export interface Player {
   /** Efeitos deixados pelos inimigos: veneno e queimadura (dano por tique), empurrão (velocidade). */
   poisonT?: number; burnT?: number; dotTick?: number; pushT?: number; pvx?: number; pvy?: number;
   /** efeitos próprios dos mapas: escuridão, marca, trava (choque/gelo), atraso das recargas, acertos de frio seguidos */
+  /** velocidade guardada: no gelo do Abismo o herói desliza */
+  ivx?: number; ivy?: number;
   darkT?: number; markT?: number; stunT?: number; stunCd?: number; lagT?: number; chillN?: number; chillT?: number; iceT?: number;
 }
 
@@ -135,6 +137,9 @@ export interface Zone { id: number; x: number; y: number; r: number; t: number; 
 export interface Echo { t: number; x: number; y: number; ang: number; floor: number; left: number; own?: 1 }
 export interface Chest { id: number; x: number; y: number; floor: number; open: boolean }
 
+/** Perigo ou interação própria do mapa (ver hazards.ts). t = relógio do tipo; x0..y1 = área do gelo ou trilho do carrinho. */
+export interface Haz { id: number; floor: number; kind: 'vent' | 'barrel' | 'ice' | 'thin' | 'fall' | 'cart'; x: number; y: number; t: number; x0?: number; y0?: number; x1?: number; y1?: number; dir?: number; k?: number; dead?: 1 }
+
 /** Emboscada: cômodo vazio que fecha quando o herói pisa no meio e solta ondas curtas. st: 0 armada, 1 lutando, 2 vencida. */
 export interface Ambush { id: number; floor: number; x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; st: 0 | 1 | 2; wave: number; waves: number; t: number }
 
@@ -173,6 +178,7 @@ export interface GameState {
   echoes: Echo[];
   chests: Chest[];
   ambush?: Ambush[];
+  haz?: Haz[];
   nextId: number;
   floorsSpawned: number;
   openStairs: number; // escadas abertas (escada i abre quando o andar i é concluído)
@@ -237,7 +243,7 @@ export function startStage(s: GameState, stage: number) {
   s.player.x = f.entry.x; s.player.y = f.entry.y; s.player.floor = 0;
   for (const p of [s.player, s.ally]) if (p && p.dead) { p.dead = false; p.hp = p.maxHp; p.reviveT = 0; }
   placeAlly(s);
-  s.monsters = []; s.shots = []; s.teles = []; s.gems = []; s.zones = []; s.echoes = []; s.chests = []; s.ambush = [];
+  s.monsters = []; s.shots = []; s.teles = []; s.gems = []; s.zones = []; s.echoes = []; s.chests = []; s.ambush = []; s.haz = [];
   s.floorsSpawned = 0; s.openStairs = 0; s.puzzles = {}; s.relicDrop = null;
 }
 

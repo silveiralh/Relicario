@@ -1,4 +1,5 @@
 import { Afflict, ENEMY_AREA, MONSTERS, MonsterKind, PLAYER, SCORE } from './config';
+import { HazEvent, onIce, spawnHazards, stepHazards } from './hazards';
 import { canStand, getFloor, heightAt, inRect, isSolid, key, walkable, Floor } from './level';
 import { difficulty, KIND_CAP, KIND_WEIGHT, levelsInStage, RELICS, RelicId, themeOf } from './progression';
 import { equippedRelics, GameState, Monster, Player, RelHit } from './state';
@@ -51,6 +52,7 @@ export type GameEvent = Who & (
   | { type: 'targetBroken'; x: number; y: number; h: number }
   | { type: 'spike'; x: number; y: number }
   | { type: 'afflict'; fx: Afflict | 'gelo'; x: number; y: number; h: number; who: 0 | 1 }
+  | HazEvent
   | { type: 'ambush'; on: boolean }
   | { type: 'reinforce' }
   | { type: 'drain'; x: number; y: number; tx: number; ty: number; h: number }
@@ -356,6 +358,7 @@ export function spawnFloor(s: GameState, i: number, ev: GameEvent[]) {
   }
   // o que sobrou do orçamento: soltos pelos cômodos, longe da chegada
   for (let n = 0, guard = budget; n < guard && budget > 0; n++) put(pick(), rooms.length ? rooms[n % rooms.length] : null);
+  spawnHazards(s, f, i);
   placeChest(s, f, i);
   if (i > 0) ev.push({ type: 'newFloor', floor: i, boss: false });
 }
@@ -785,12 +788,16 @@ export function movePlayer(s: GameState, input: Input, dt: number, ev: GameEvent
     const stun = (p.stunT ?? 0) > 0 && !ghost;
     const speed = PLAYER.speed * p.stats.speedMul * (p.slowT > 0 && !ghost ? 0.5 : 1) * (ghost ? 1.25 : 1) * moveRoot(p);
     p.moving = !input.busy && !stun && (input.moveX !== 0 || input.moveY !== 0);
-    if (p.moving) {
-      const nx = p.x + input.moveX * speed * dt;
-      if (canStand(test, nx, p.y, PLAYER.radius)) p.x = nx;
-      const ny = p.y + input.moveY * speed * dt;
-      if (canStand(test, p.x, ny, PLAYER.radius)) p.y = ny;
-      if (p.castT <= 0 && !p.act) p.face = Math.atan2(input.moveY, input.moveX);
+    // no gelo a velocidade muda devagar: o herói demora a arrancar e a parar
+    const ice = !ghost && onIce(s, p), wx2 = p.moving ? input.moveX * speed : 0, wy2 = p.moving ? input.moveY * speed : 0;
+    const ik = ice ? Math.min(1, dt * 2.4) : 1;
+    p.ivx = (p.ivx ?? 0) + (wx2 - (p.ivx ?? 0)) * ik; p.ivy = (p.ivy ?? 0) + (wy2 - (p.ivy ?? 0)) * ik;
+    if (p.moving || (ice && Math.hypot(p.ivx, p.ivy) > 0.2)) {
+      const nx = p.x + p.ivx * dt;
+      if (canStand(test, nx, p.y, PLAYER.radius)) p.x = nx; else p.ivx = 0;
+      const ny = p.y + p.ivy * dt;
+      if (canStand(test, p.x, ny, PLAYER.radius)) p.y = ny; else p.ivy = 0;
+      if (p.moving && p.castT <= 0 && !p.act) p.face = Math.atan2(input.moveY, input.moveX);
     }
     // empurrão de inimigo (pesado, investida, explosão)
     if ((p.pushT ?? 0) > 0 && !ghost) {
@@ -1069,6 +1076,7 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
   if (s.floorsSpawned === 0) spawnFloor(s, 0, ev);
   if (s.training) stepTraining(s, dt);
   stepAmbush(s, dt, ev);
+  stepHazards(s, dt, ev);
 
   stepPlayer(s, input, dt, ev);
   if (s.ally) {
