@@ -51,6 +51,8 @@ export type GameEvent = Who & (
   | { type: 'targetBroken'; x: number; y: number; h: number }
   | { type: 'spike'; x: number; y: number }
   | { type: 'afflict'; fx: Afflict | 'gelo'; x: number; y: number; h: number; who: 0 | 1 }
+  | { type: 'ambush'; on: boolean }
+  | { type: 'reinforce' }
   | { type: 'drain'; x: number; y: number; tx: number; ty: number; h: number }
   | { type: 'enemyHeal'; x: number; y: number; tx: number; ty: number; h: number }
   | { type: 'bonk'; x: number; y: number; h: number }
@@ -176,6 +178,81 @@ export function radiusOf(m: Monster) {
   return m.kind === 'boss' ? 0.55 * m.scale : MONSTERS[m.kind].radius;
 }
 
+/** Teto de inimigos vivos por andar para o que nasce durante a luta (ninho, emboscada, reforço). O celular usa 12. */
+export let LIVE_CAP = 18;
+export function setLiveCap(n: number) { LIVE_CAP = n; }
+
+function makeMonster(s: GameState, kind: Exclude<MonsterKind, 'boss'>, x: number, y: number, floor: number, extra: Partial<Monster> = {}): Monster {
+  const f = getFloor(floor), p = f.params, theme = themeOf(s.stage), def = MONSTERS[kind];
+  const slot = theme.slots[extra.pk ?? kind] ?? {}, model = extra.model ?? theme.monsterModels[kind] ?? def.model;
+  const hp = Math.round(def.hp * (p?.hpMul ?? 1));
+  const m: Monster = {
+    id: s.nextId++, kind, model, x, y, floor, hp, maxHp: hp, dmgMul: p?.dmgMul ?? 1,
+    atkCd: 0.8 + Math.random(), atkT: 0, hurtT: 0, deadT: 0, spawnT: 0.9 + Math.random() * 0.4, frozenT: 0,
+    face: Math.random() * 6.28, phase: Math.random() * 6, lungeT: 0, lvx: 0, lvy: 0, moving: false, scale: def.scale * (slot.scale ?? theme.monsterScale[model] ?? 1),
+    ...(slot.fx ? { fx: slot.fx } : {}), ...extra,
+  };
+  s.monsters.push(m);
+  return m;
+}
+
+/** Nasce um grupo perto de (x, y) durante a luta, já acordado. Respeita o teto de vivos do andar. */
+function spawnWave(s: GameState, floor: number, x: number, y: number, n: number, spread: number, extra: Partial<Monster>, kinds?: Exclude<MonsterKind, 'boss'>[]) {
+  const f = getFloor(floor), walk = (a: number, b: number) => isSolid(f, a, b), theme = themeOf(s.stage);
+  const pool = kinds ?? ((f.params?.kinds ?? ['minion']).filter(k => ['minion', 'warrior', 'rogue', 'mage', 'leaper', 'charger'].includes(k) && (['minion', 'warrior', 'rogue', 'mage'].includes(k) || theme.monsterModels[k])) as Exclude<MonsterKind, 'boss'>[]);
+  let alive = s.monsters.filter(m => m.floor === floor && m.deadT <= 0).length, made = 0;
+  for (let k = 0; k < n && alive < LIVE_CAP; k++) {
+    const kind = pool[Math.floor(Math.random() * pool.length)] ?? 'minion';
+    for (let tries = 0; tries < 40; tries++) {
+      const px = x + (Math.random() - 0.5) * 2 * spread, py = y + (Math.random() - 0.5) * 2 * spread;
+      if (!canStand(walk, px, py, MONSTERS[kind].radius)) continue;
+      if (heroes(s).some(h => !h.dead && h.floor === floor && dist(h.x, h.y, px, py) < 2.4)) continue;
+      if (s.monsters.some(m => m.deadT <= 0 && dist(m.x, m.y, px, py) < 0.9)) continue;
+      makeMonster(s, kind, px, py, floor, { aggro: true, spawnT: 0.9, ...extra });
+      alive++; made++;
+      break;
+    }
+  }
+  return made;
+}
+
+/** Emboscadas do andar: fecham quando um herói pisa no meio do cômodo, soltam ondas curtas e deixam um baú. */
+function stepAmbush(s: GameState, dt: number, ev: GameEvent[]) {
+  for (const a of s.ambush ?? []) {
+    if (a.st === 2) continue;
+    const here = heroes(s).filter(h => !h.dead && h.floor === a.floor);
+    if (a.st === 0) {
+      if (!here.some(h => dist(h.x, h.y, a.cx, a.cy) < 2.2)) continue;
+      a.st = 1; a.wave = 0; a.t = 0.7;
+      ev.push({ type: 'ambush', on: true });
+      continue;
+    }
+    if (!here.length) continue;
+    a.t -= dt;
+    const left = s.monsters.filter(m => m.amb === a.id && m.deadT <= 0).length;
+    if (a.t > 0 || left > 1) continue;
+    if (a.wave >= a.waves) {
+      if (left > 0) continue;
+      a.st = 2;
+      s.chests.push({ id: s.nextId++, x: a.cx, y: a.cy, floor: a.floor, open: false });
+      ev.push({ type: 'ambush', on: false });
+      continue;
+    }
+    a.wave++; a.t = 1.5;
+    const n = 3 + (difficulty(s.stage, a.floor) >= 2.4 ? 1 : 0);
+    spawnWave(s, a.floor, a.cx, a.cy, n, Math.max(2.5, Math.min(a.x1 - a.x0, a.y1 - a.y0) * 0.42), { amb: a.id });
+  }
+}
+
+/** Emboscada em luta: quem está dentro do cômodo não sai até a última onda. */
+function ambushClamp(s: GameState, p: Player) {
+  for (const a of s.ambush ?? []) {
+    if (a.st !== 1 || a.floor !== p.floor) continue;
+    if (p.x < a.x0 - 0.3 || p.x > a.x1 + 0.3 || p.y < a.y0 - 0.3 || p.y > a.y1 + 0.3) continue;
+    p.x = Math.min(a.x1 - 0.35, Math.max(a.x0 + 0.35, p.x)); p.y = Math.min(a.y1 - 0.35, Math.max(a.y0 + 0.35, p.y));
+  }
+}
+
 export function spawnFloor(s: GameState, i: number, ev: GameEvent[]) {
   const f = getFloor(i);
   s.floorsSpawned = i + 1;
@@ -199,7 +276,8 @@ export function spawnFloor(s: GameState, i: number, ev: GameEvent[]) {
   }
   const p = f.params;
   const walk = (x: number, y: number) => isSolid(f, x, y);
-  const count = i === 0 && s.stage === 0 ? 3 : p.monsters;
+  const first = i === 0 && s.stage === 0;
+  let budget = first ? 3 : Math.min(p.monsters, LIVE_CAP);
   // tipos que este mapa tem (os 4 antigos sempre; os novos só com vaga no etapas.json), sorteados por peso
   const pool = p.kinds.filter(k => k !== 'boss' && (['minion', 'warrior', 'rogue', 'mage'].includes(k) || theme.monsterModels[k])) as Exclude<MonsterKind, 'boss'>[];
   const used: Partial<Record<MonsterKind, number>> = {};
@@ -209,32 +287,75 @@ export function spawnFloor(s: GameState, i: number, ev: GameEvent[]) {
     for (const k of ok) { r -= KIND_WEIGHT[k] ?? 1; if (r <= 0) return k; }
     return ok[0] ?? 'minion';
   };
-  for (let n = 0; n < count; n++) {
-    const kind = pick();
-    used[kind] = (used[kind] ?? 0) + 1;
+  const firstOf = (...ks: Exclude<MonsterKind, 'boss'>[]) => ks.find(k => pool.includes(k)) ?? 'minion';
+  type R = Floor['rooms'][number];
+  /** Põe um monstro no cômodo (perto de (ax, ay) se vier) e devolve-o; null se não achou chão livre. */
+  const put = (kind: Exclude<MonsterKind, 'boss'>, room: R | null, extra: Partial<Monster> = {}, ax?: number, ay?: number, spread = 1.6): Monster | null => {
     const def = MONSTERS[kind];
-    // espalha pelos cômodos (em grupinhos), longe da chegada
-    const rooms = f.rooms.filter(r => r.kind !== 'pad');
-    const room = rooms[n % rooms.length];
     for (let tries = 0; tries < 60; tries++) {
-      const c = tries < 40 && room
-        ? { x: room.x0 + Math.floor(Math.random() * (room.x1 - room.x0)), y: room.y0 + Math.floor(Math.random() * (room.y1 - room.y0)) }
+      const c = ax !== undefined && tries < 30 ? { x: Math.floor(ax + (Math.random() - 0.5) * 2 * spread), y: Math.floor(ay! + (Math.random() - 0.5) * 2 * spread) }
+        : tries < 45 && room ? { x: room.x0 + Math.floor(Math.random() * (room.x1 - room.x0)), y: room.y0 + Math.floor(Math.random() * (room.y1 - room.y0)) }
         : f.cells[Math.floor(Math.random() * f.cells.length)];
       const x = c.x + 0.5, y = c.y + 0.5;
       if (!canStand(walk, x, y, def.radius)) continue;
       if (dist(x, y, f.entry.x, f.entry.y) < 7) continue;
       if (s.monsters.some(m => dist(m.x, m.y, x, y) < 1)) continue;
-      const hp = Math.round(def.hp * p.hpMul);
-      const slot = theme.slots[kind] ?? {}, model = theme.monsterModels[kind] ?? def.model;
-      s.monsters.push({
-        id: s.nextId++, kind, model: theme.monsterModels[kind] ?? def.model, x, y, floor: i, hp, maxHp: hp, dmgMul: p.dmgMul,
-        atkCd: 0.8 + Math.random(), atkT: 0, hurtT: 0, deadT: 0, spawnT: 0.9 + Math.random() * 0.4, frozenT: 0,
-        face: Math.random() * 6.28, phase: Math.random() * 6, lungeT: 0, lvx: 0, lvy: 0, moving: false, scale: def.scale * (slot.scale ?? theme.monsterScale[model] ?? 1),
-        ...(slot.fx ? { fx: slot.fx } : {}),
-      });
-      break;
+      const m = makeMonster(s, kind, x, y, i, extra);
+      used[kind] = (used[kind] ?? 0) + 1; budget--;
+      return m;
+    }
+    return null;
+  };
+  const d = difficulty(s.stage, i);
+  // cômodos do mais perto ao mais longe da chegada; cada formato de horda ocupa um
+  const rooms = f.rooms.filter(r => r.kind !== 'pad').sort((a, b) => dist(a.cx, a.cy, f.entry.x, f.entry.y) - dist(b.cx, b.cy, f.entry.x, f.entry.y));
+  const free = rooms.filter(r => dist(r.cx, r.cy, f.entry.x, f.entry.y) > 9);
+  const take = (r: R | undefined) => { if (r) free.splice(free.indexOf(r), 1); return r; };
+  let grp = 1;
+  s.ambush ??= [];
+  if (!first && rooms.length >= 3) {
+    // elite com escolta, no cômodo mais longe
+    if (i >= 1 && free.length >= 2) {
+      const r = take(free[free.length - 1])!, g = grp++;
+      const e = put(firstOf('warrior', 'charger', 'rogue', 'minion'), r, { grp: g }, r.cx, r.cy, 1);
+      if (e) {
+        e.elite = (['veloz', 'blindado', 'explosivo'] as const)[Math.floor(Math.random() * 3)];
+        e.hp = e.maxHp = Math.round(e.maxHp * 3); e.scale *= 1.45; e.dmgMul *= 1.25; budget -= 2;
+        for (let n = 0; n < 2; n++) put('minion', r, { grp: g }, e.x, e.y, 2.2);
+      }
+    }
+    // emboscada: um cômodo do meio fica vazio e fecha quando o herói pisa no centro
+    if ((i >= 1 || d >= 2) && free.length >= 3) {
+      const r = take(free[Math.floor((free.length - 1) / 2)])!;
+      s.ambush.push({ id: s.nextId++, floor: i, x0: r.x0, y0: r.y0, x1: r.x1, y1: r.y1, cx: r.cx + 0.5, cy: r.cy + 0.5, st: 0, wave: 0, waves: d >= 3 ? 3 : 2, t: 0 });
+    }
+    // ninho: solta pequenos até ser quebrado
+    if (d >= 1.4 && free.length >= 2 && budget >= 5) {
+      const r = take(free[free.length - 1])!;
+      const n = put('minion', r, { nest: { t: 1.5 }, pk: 'leaper', model: theme.monsterModels.leaper ?? theme.monsterModels.minion ?? MONSTERS.minion.model }, r.cx, r.cy, 1);
+      if (n) { n.hp = n.maxHp = Math.round(110 * p.hpMul); n.scale = 1.7; n.spawnT = 0.3; budget -= 2; }
+    }
+    // guarnição: pesado na frente (virado para a chegada), atiradores atrás e suporte no fundo
+    if (d >= 1.2 && free.length >= 1 && budget >= 4) {
+      const r = take([...free].sort((a, b) => (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0))[0])!, g = grp++;
+      const ex = f.entry.x - r.cx, ey = f.entry.y - r.cy, el = Math.hypot(ex, ey) || 1, ux = ex / el, uy = ey / el;
+      put(firstOf('brute', 'warrior', 'minion'), r, { grp: g }, r.cx + ux * 2, r.cy + uy * 2, 0.8);
+      put('mage', r, { grp: g }, r.cx - ux * 1 - uy * 2, r.cy - uy * 1 + ux * 2, 0.8);
+      put('mage', r, { grp: g }, r.cx - ux * 1 + uy * 2, r.cy - uy * 1 - ux * 2, 0.8);
+      if (pool.includes('healer')) put('healer', r, { grp: g }, r.cx - ux * 3, r.cy - uy * 3, 0.8);
+    }
+    // patrulhas: 3 ou 4 andando em roda no cômodo
+    while (free.length && budget >= 3) {
+      const r = take(free[0])!, g = grp++, n = Math.min(budget, 3 + (Math.random() < 0.5 ? 1 : 0));
+      const rad = Math.max(1.6, Math.min(r.x1 - r.x0, r.y1 - r.y0) * 0.28), k = pick();
+      for (let j = 0; j < n; j++) {
+        const a = (j / n) * 0.9;
+        put(j === 0 ? k : pick(), r, { grp: g, patrol: { cx: r.cx + 0.5, cy: r.cy + 0.5, r: rad, a } }, r.cx + Math.cos(a) * rad, r.cy + Math.sin(a) * rad, 0.8);
+      }
     }
   }
+  // o que sobrou do orçamento: soltos pelos cômodos, longe da chegada
+  for (let n = 0, guard = budget; n < guard && budget > 0; n++) put(pick(), rooms.length ? rooms[n % rooms.length] : null);
   placeChest(s, f, i);
   if (i > 0) ev.push({ type: 'newFloor', floor: i, boss: false });
 }
@@ -262,7 +383,7 @@ export function damageMonster(s: GameState, m: Monster, dmg: number, ev: GameEve
   if (m.deadT > 0 || m.spawnT > 0) return false;
   const h = heightAt(m.floor, m.x, m.y) + 1.2 * m.scale;
   if (m.boss && (m.boss.shieldT > 0 || m.boss.intro > 0)) { ev.push({ type: 'block', x: m.x, y: m.y, h }); return true; }
-  m.hp -= dmg;
+  m.hp -= m.elite === 'blindado' ? dmg * 0.5 : dmg;
   m.aggro = true;
   m.hurtT = m.kind === 'boss' ? 0.08 : 0.22;
   ev.push({ type: 'hit', x: m.x, y: m.y, h, enemy: false });
@@ -274,7 +395,8 @@ export function damageMonster(s: GameState, m: Monster, dmg: number, ev: GameEve
   if (m.hp <= 0) {
     m.hp = 0;
     m.deadT = m.kind === 'boss' ? 2.5 : 1.1;
-    if (m.kind === 'bomber') armBlast(s, m, 0.5);
+    if (m.kind === 'bomber' || m.elite === 'explosivo') armBlast(s, m, m.elite ? 0.8 : 0.5);
+    if (m.elite) s.chests.push({ id: s.nextId++, x: m.x, y: m.y, floor: m.floor, open: false });
     m.chg = undefined; m.leap = undefined;
     s.kills++;
     const p = s.player;
@@ -290,6 +412,7 @@ export function damageMonster(s: GameState, m: Monster, dmg: number, ev: GameEve
       s.teles = s.teles.filter(t => playerTeleDamage(t.kind));
     } else {
       const def = MONSTERS[m.kind];
+      if (m.mini || m.nest) { if (m.nest) for (const o of s.monsters) if (o.mini === m.id && o.deadT <= 0) damageMonster(s, o, 999, ev); return true; } // pequenos de ninho não dão ponto nem cristal; ninho quebrado leva os seus
       s.score += Math.round(def.score * (1 + difficulty(s.stage, m.floor) * 0.1));
       const walk = monsterWalk(s, m);
       // voador morto sobre buraco ou lava: os cristais caem no chão livre mais perto
@@ -677,6 +800,7 @@ export function movePlayer(s: GameState, input: Input, dt: number, ev: GameEvent
       if (local) p.pushT = Math.max(0, p.pushT! - dt);
     }
   }
+  ambushClamp(s, p);
 
   // subiu ao próximo andar? (o anterior deixa de ser pisável: só se sobe)
   if (f.stair) {
@@ -944,6 +1068,7 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
   s.t += dt;
   if (s.floorsSpawned === 0) spawnFloor(s, 0, ev);
   if (s.training) stepTraining(s, dt);
+  stepAmbush(s, dt, ev);
 
   stepPlayer(s, input, dt, ev);
   if (s.ally) {
@@ -958,6 +1083,8 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
   // ---------- monstros ----------
   const aliveOn = new Map<number, number>();
   for (const m of s.monsters) if (m.deadT <= 0 && !m.boss) aliveOn.set(m.floor, (aliveOn.get(m.floor) ?? 0) + 1);
+  const hot = new Set<string>(); // grupos de horda que já viram o herói
+  for (const m of s.monsters) if (m.grp && m.aggro && m.deadT <= 0) hot.add(m.floor + ':' + m.grp);
   for (const m of s.monsters) {
     if (m.deadT > 0) { m.deadT -= dt; continue; }
     m.phase += dt;
@@ -972,7 +1099,7 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
       if (m.deadT > 0) continue;
     }
     if (m.slowT) m.slowT = Math.max(0, m.slowT - dt);
-    const slowMul = m.slowT ? (m.slowK ?? 0.5) : 1;
+    const slowMul = (m.slowT ? (m.slowK ?? 0.5) : 1) * (m.elite === 'veloz' ? 1.4 : 1) * (m.mini ? 1.25 : 1);
     if (m.spawnT > 0) { m.spawnT -= dt; continue; }
     if (m.frozenT > 0) { m.frozenT -= dt; m.moving = false; continue; }
     if ((m.stunT ?? 0) > 0) { m.stunT! -= dt; m.moving = false; continue; } // atordoado pelo Raio (sem bloco de gelo)
@@ -1082,8 +1209,32 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
 
     // só persegue depois de ver o jogador (ou quando sobram poucos no andar)
     if (!m.aggro) {
-      if (d < 9 || (aliveOn.get(m.floor) ?? 0) <= 3) m.aggro = true;
+      if (d < 9 || (aliveOn.get(m.floor) ?? 0) <= 3 || (m.grp && hot.has(m.floor + ':' + m.grp))) m.aggro = true;
+      else if (m.patrol) {
+        // patrulha: anda em roda no cômodo até ver o herói
+        const P = m.patrol, a = P.a * Math.PI * 2 + m.phase * 0.55, tx = P.cx + Math.cos(a) * P.r - m.x, ty = P.cy + Math.sin(a) * P.r - m.y, tl = Math.hypot(tx, ty);
+        if (tl > 0.15) {
+          const sp = Math.min(tl, def.speed * 0.55 * dt * slowMul), nx = m.x + (tx / tl) * sp, ny = m.y + (ty / tl) * sp;
+          if (canStand(walk, nx, m.y, def.radius)) m.x = nx;
+          if (canStand(walk, m.x, ny, def.radius)) m.y = ny;
+          m.face = Math.atan2(ty, tx);
+        }
+        m.moving = tl > 0.15; continue;
+      }
       else { m.moving = false; continue; }
+    }
+    if (m.nest) {
+      // ninho: não anda nem ataca; solta 3 pequenos a cada 4 s (no máximo 10 vivos)
+      m.moving = false; m.nest.t -= dt;
+      if (m.nest.t <= 0) {
+        m.nest.t = 4;
+        const mine = s.monsters.filter(o => o.mini === m.id && o.deadT <= 0).length;
+        if (mine < 10) {
+          const lm = themeOf(s.stage).monsterModels.leaper;
+          if (spawnWave(s, m.floor, m.x, m.y, Math.min(3, 10 - mine), 1.8, { mini: m.id, pk: 'leaper', hp: 1, maxHp: 1, scale: 0.6, ...(lm ? { model: lm } : {}) }, ['minion'])) ev.push({ type: 'fuse', x: m.x, y: m.y, h: heightAt(m.floor, m.x, m.y) + 1 });
+        }
+      }
+      continue;
     }
     if (m.kind === 'flyer') {
       // circula o herói no alto e, com a recarga pronta, mergulha em linha (faixa no chão antes)
@@ -1289,7 +1440,11 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
         pz.timer -= dt;
         if (pz.timer <= 0) { pz.active = pz.active.map(() => false); pz.timer = 0; ev.push({ type: 'puzzleFail' }); }
       }
-      if (pz.active.every(Boolean)) { pz.solved = true; pz.timer = 0; s.score += SCORE.puzzle; ev.push({ type: 'puzzleSolved' }); }
+      if (pz.active.every(Boolean)) {
+        pz.solved = true; pz.timer = 0; s.score += SCORE.puzzle; ev.push({ type: 'puzzleSolved' });
+        // reforço final: uma onda pequena chega pela entrada do andar
+        if (difficulty(s.stage, fi) >= 1.2 && spawnWave(s, fi, f.entry.x, f.entry.y, 3, 2.6, {})) ev.push({ type: 'reinforce' });
+      }
     }
     // escada abre quando o andar está limpo e o puzzle resolvido
     if (f.stair && s.openStairs <= fi) {

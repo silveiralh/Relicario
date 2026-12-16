@@ -7,7 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { CELL, MONSTERS, PLAYER, RELIC_TIME } from './config';
 import { getFloor, heightAt, key, setStage } from './level';
-import { cycleOf, isPassiveRelic, levelsInStage, RELIC_KEYS, RELIC_SLOTS, RELICS, RelicId, Theme, THEMES, themeOf } from './progression';
+import { cycleOf, isPassiveRelic, PREVIEW, levelsInStage, RELIC_KEYS, RELIC_SLOTS, RELICS, RelicId, Theme, THEMES, themeOf } from './progression';
 import { BASIC_BY_ID, SchoolId, SCHOOLS, Upgrade, upgradeCost, upgradesFor } from './schools';
 import { orbitAngle, ORBIT_R } from './spells';
 import { fxTex, SpellFx, V3 } from './render/spellfx';
@@ -18,8 +18,8 @@ import { LEVE, nextFrame, perfPanel, prepOverlay } from './perf';
 import { smokeBig, useSchool, vEmbers } from './render/schoolvis';
 import { castFx, chainFx, echoFx, explodeFx, glassPane, hitFx, leafCut, makeShotView, shotGone, shotTrail, zoneStart, zoneTick } from './render/schoolfx';
 import { propClone } from './render/assets';
-import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, step, TRAIN_LEVELS } from './sim';
-import { cloneState, createRun, equippedRelics, GameState, Monster, newPlayer, placeAlly, Player, Shot, startStage, Zone } from './state';
+import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, setLiveCap, step, TRAIN_LEVELS } from './sim';
+import { cloneState, createRun, equippedRelics, GameState, LIVES, livesOf, Monster, newPlayer, placeAlly, Player, Shot, startStage, Zone } from './state';
 import { Coop, Msg, cleanCode } from './net/coop';
 import * as coopui from './coopui';
 import * as contaui from './contaui';
@@ -57,7 +57,7 @@ import { btnForKey, Controle, glyph, PadMenu, PLAY_KEYS, sendKey, setHoverSound,
  *  positivo para antes do alvo, negativo passa do alvo (Atravessar, Passo do vento) ou recua (Recuo). */
 const DEMO_END: Record<string, number> = { dash: 1.7, leap: 1.5, tiger: 0.5, pounce: 1.1, shieldbash: 0.95, through: -1.7, windstep: -1.9, backthrow: -4.8 };
 
-type Mode = 'menu' | 'map' | 'play' | 'rewinding' | 'dying' | 'dead' | 'paused' | 'choice';
+type Mode = 'menu' | 'map' | 'play' | 'rewinding' | 'dying' | 'falling' | 'dead' | 'paused' | 'choice';
 
 const VIEW = 17; // altura visível da câmera (unidades)
 const CAM_OFF = new THREE.Vector3(30, 22, 30);
@@ -121,6 +121,10 @@ export class Game {
   private snapAcc = 0;
   private timeCd = 0;
   private dyingT = 0;
+  /** Começo do andar atual: cair com vida sobrando volta para cá (andar refeito, aprimoramentos mantidos). */
+  private floorCp: GameState | null = null;
+  private cpFloor = -1;
+  private fallT = 0;
   private hurtFx = 0;
 
   private floors = new Map<number, FloorView>();
@@ -153,6 +157,7 @@ export class Game {
   private bossRigs = new Map<number, ClassRig>();
   private chestQueue: { bonus: number; t: number }[] = [];
   private teleMeshes = new Map<number, THREE.Group>();
+  private ambMeshes = new Map<number, { g: THREE.Group; ring: THREE.Mesh; bars: THREE.Group }>();
   private roots!: RootFx;
   private broomFx!: BroomFx; // Voo na vassoura da Bruxa
   private demoFx!: DemoFx; // efeitos dos golpes rodando o código da demo de classes
@@ -362,6 +367,7 @@ export class Game {
   /** Controles de toque: joystick à esquerda, ataque e poderes à direita. */
   private bindTouch() {
     this.isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    setLiveCap(this.isTouch ? 12 : 18); // celular: menos inimigos vivos ao mesmo tempo
     if (!this.isTouch) return;
     document.body.classList.add('touch');
     const zone = document.getElementById('joy-zone')!;
@@ -575,6 +581,7 @@ export class Game {
   private startRun(school: SchoolId) {
     save.setSchool(school);
     save.clearRun();
+    save.progressRunStarted();
     const basic = save.equippedBasic(school);
     const cls = save.getClass();
     this.state = createRun((Math.random() * 1e9) | 0, school, basic, save.basicLv(basic), cls, save.kitSlots(cls));
@@ -772,8 +779,19 @@ export class Game {
   }
 
   /** Modo de teste: o botão "Ir para esta fase" do mapa pula direto para ela. */
+  /**
+   * Atalhos: antes de dar o primeiro passo numa jornada nova, dá para começar em qualquer fase
+   * que já foi alcançada em alguma jornada (progresso salvo). Na prévia (?previa=1) todas ficam abertas para teste.
+   */
+  private canJump(i: number) {
+    const s = this.state;
+    if (PREVIEW) return true;
+    return cycleOf(s.stage) === 0 && s.t === 0 && s.bossesDefeated === 0 && i <= save.getProgress().etapaMax;
+  }
+
   private jumpTo(i: number) {
     const s = this.state;
+    if (!this.canJump(i)) return;
     const target = cycleOf(s.stage) * THEMES.length + i;
     // ganha as relíquias dos chefões anteriores para a fase ficar jogável
     for (let k = 0; k < target; k++) { const r = themeOf(k).boss.relic; if (!s.relics.includes(r)) s.relics.push(r); }
@@ -795,6 +813,7 @@ export class Game {
     setMood('dungeon');
     this.setTheme(themeOf(this.state.stage));
     this.history = [];
+    this.floorCp = null; this.cpFloor = -1;
     await this.prepare(this.state.training ? 'Sala de treinamento' : this.theme.name);
     this.mode = 'play';
     this.epoch++;
@@ -904,6 +923,8 @@ export class Game {
     this.shotMeshes.clear();
     for (const m of this.teleMeshes.values()) m.removeFromParent();
     this.teleMeshes.clear();
+    for (const m of this.ambMeshes.values()) m.g.removeFromParent();
+    this.ambMeshes.clear();
     for (const m of this.gemMeshes.values()) m.removeFromParent();
     this.gemMeshes.clear();
     this.bossRelic?.removeFromParent(); this.bossRelic = null;
@@ -1015,6 +1036,9 @@ export class Game {
       case 'te_rewind': st.timeCdMul *= 0.8; break;
     }
     this.history = []; // não dá para voltar para antes de uma escolha
+    // quem cair depois refaz o andar, mas não perde o aprimoramento que já escolheu
+    const c = p === this.state.player ? this.floorCp?.player : this.floorCp?.ally;
+    if (c && !this.isGuest) { c.up = structuredClone(p.up); c.stats = structuredClone(p.stats); c.maxHp = p.maxHp; c.crystals = p.crystals; }
     this.persist();
   }
 
@@ -1022,6 +1046,7 @@ export class Game {
     const s = this.state;
     if (this.isGuest) {
       // o anfitrião já guardou a relíquia: aqui só a festa e a carta do convidado
+      save.progressBossBeaten(s.stage % THEMES.length); save.progressStageReached(s.stage + 1);
       sfx2.relic();
       this.mode = 'choice';
       this.keys.clear(); this.mouseL = false;
@@ -1031,6 +1056,8 @@ export class Game {
     }
     const had = s.relics.includes(id);
     if (e) e.had = had;
+    s.lives = Math.min(LIVES, livesOf(s) + 1); // vencer o chefão devolve uma vida
+    if (!s.training) { save.progressBossBeaten(s.stage % THEMES.length); save.progressStageReached(s.stage + 1); }
     if (had && s.ally) s.ally.stats.relicCdMul[id] = (s.ally.stats.relicCdMul[id] ?? 1) * 0.75;
     if (id === 'ampulheta' && s.ally) s.ally.stats.timeCdMul *= 0.5;
     if (had) s.player.stats.relicCdMul[id] = (s.player.stats.relicCdMul[id] ?? 1) * 0.75;
@@ -1058,6 +1085,35 @@ export class Game {
     ui.heroUnlocked(list[0], () => this.showNewHeroes(list.slice(1), then));
   }
 
+  /** Caiu de vez (sem voltar no tempo): gasta uma vida e refaz o andar, ou acaba a jornada se era a última. */
+  private fall() {
+    const s = this.state;
+    if (s.training || livesOf(s) <= 1 || !this.floorCp) { this.gameOver(); return; }
+    this.mode = 'falling';
+    this.fallT = 1.8;
+    sfx.death();
+    save.progressLifeLost();
+    ui.fx('dying', 0);
+    const left = livesOf(s) - 1;
+    s.lives = left; // o HUD já mostra a vida a menos
+    ui.centerMsg(`${s.ally ? 'Vocês caíram' : 'Você caiu'}\n${left === 1 ? 'Última vida' : `Restam ${left} vidas`}`, '#ffb0bd');
+  }
+
+  /** Volta ao começo do andar com a vida cheia: monstros do andar de volta, aprimoramentos e relíquias mantidos. */
+  private respawn() {
+    const left = livesOf(this.state);
+    const s = cloneState(this.floorCp!);
+    s.lives = left;
+    for (const p of [s.player, s.ally]) if (p) { p.dead = false; p.hp = p.maxHp; p.reviveT = 0; p.invT = 2; }
+    this.state = s;
+    this.history = [];
+    this.epoch++;
+    this.mode = 'play';
+    ui.fx('rewind', 0); ui.centerMsg('');
+    ui.banner(left === 1 ? 'Última vida' : `${left} vidas`, '', 1600);
+    this.persist();
+  }
+
   private gameOver() {
     this.mode = 'dead';
     sfx.death();
@@ -1065,6 +1121,7 @@ export class Game {
     const s = this.state;
     const rec = submitScore(s.score, s.stage, s.player.floor);
     save.clearRun(); // morreu: volta do zero
+    if (!s.training) save.progressRunLost();
     this.best = Math.max(this.best, s.score);
     if (this.isHost) this.net!.send({ t: 'scene', scene: 'over', score: s.score, stage: s.stage, floor: s.player.floor, kills: s.kills, gems: s.gems_ });
     setTimeout(() => {
@@ -1175,7 +1232,7 @@ export class Game {
 
   private drawMap() {
     const s = this.state;
-    ui.worldMap(s.stage, s.relics, s.score, () => this.enterStage(), equippedRelics(s), r => { this.toggleEquip(r); this.drawMap(); }, i => this.jumpTo(i));
+    ui.worldMap(s.stage, s.relics, s.score, () => this.enterStage(), equippedRelics(s), r => { this.toggleEquip(r); this.drawMap(); }, i => this.jumpTo(i), i => this.canJump(i));
   }
 
   private ghosted = new Map<THREE.Object3D, Map<THREE.Mesh, THREE.Material | THREE.Material[]>>();
@@ -1254,6 +1311,9 @@ export class Game {
         this.history.push(cloneState(this.state));
         if (this.history.length > RELIC_TIME.seconds * RELIC_TIME.snapshotHz) this.history.shift();
       }
+      // guarda o começo de cada andar (é para onde se volta ao perder uma vida)
+      const pf = this.state.player.floor;
+      if (this.mode === 'play' && pf !== this.cpFloor && !this.state.player.dead && !this.state.training) { this.cpFloor = pf; this.floorCp = cloneState(this.state); }
       this.saveAcc += dt;
       if (this.saveAcc > 4) { this.saveAcc = 0; this.persist(); }
     } else if (this.mode === 'rewinding') {
@@ -1263,7 +1323,10 @@ export class Game {
       this.dyingT -= dt;
       if (Math.ceil(this.dyingT) !== before) sfx.heartbeat();
       ui.centerMsg(`${this.rewindHint()} para voltar no tempo  ${Math.max(0, Math.ceil(this.dyingT))}`, '#ffe9a8');
-      if (this.dyingT <= 0) this.gameOver();
+      if (this.dyingT <= 0) this.fall();
+    } else if (this.mode === 'falling') {
+      this.fallT -= dt;
+      if (this.fallT <= 0) this.respawn();
     }
     const q = this.chestQueue[0];
     if (q && this.mode === 'play' && (q.t -= dt) <= 0) {
@@ -1272,7 +1335,7 @@ export class Game {
     }
     if (this.isHost) {
       this.sendAcc += dt;
-      if (this.sendAcc >= 1 / 20 && ['play', 'rewinding', 'dying', 'choice', 'paused'].includes(this.mode)) { this.sendAcc = 0; this.sendSnap(); }
+      if (this.sendAcc >= 1 / 20 && ['play', 'rewinding', 'dying', 'falling', 'choice', 'paused'].includes(this.mode)) { this.sendAcc = 0; this.sendSnap(); }
     }
     this.pressed.clear();
 
@@ -1296,7 +1359,7 @@ export class Game {
     this.hurtFx = Math.max(0, this.hurtFx - dt * 2.5);
     ui.fx('hurt', this.hurtFx);
     if (document.hidden) return; // aba em segundo plano (jogo em dupla): só a simulação
-    if (this.state && (this.mode === 'play' || this.mode === 'rewinding' || this.mode === 'dying') && !(this.isGuest && !this.guestReady)) this.hud();
+    if (this.state && (this.mode === 'play' || this.mode === 'rewinding' || this.mode === 'dying' || this.mode === 'falling') && !(this.isGuest && !this.guestReady)) this.hud();
     this.composer.render();
   }
 
@@ -1593,7 +1656,10 @@ export class Game {
       ui.centerMsg(`${this.rewindHint()} para voltar no tempo  ${Math.max(0, Math.ceil(this.hostDying))}`, '#ffe9a8');
     } else if (this.hostMode === 'rewinding') {
       ui.fx('dying', 0); ui.fx('rewind', 1); ui.centerMsg('Voltando no tempo…', '#bfe6ff');
-    } else if (this.lastHostMode === 'rewinding' || this.lastHostMode === 'dying') {
+    } else if (this.hostMode === 'falling') {
+      const left = livesOf(this.state);
+      ui.fx('dying', 0); ui.centerMsg(`Vocês caíram\n${left === 1 ? 'Última vida' : `Restam ${left} vidas`}`, '#ffb0bd');
+    } else if (this.lastHostMode === 'rewinding' || this.lastHostMode === 'dying' || this.lastHostMode === 'falling') {
       ui.fx('dying', 0); ui.fx('rewind', 0); ui.centerMsg('');
     }
     this.lastHostMode = this.hostMode;
@@ -1684,6 +1750,8 @@ export class Game {
         case 'puzzleStep': sfx2.plate(); break;
         case 'puzzleFail': sfx2.fail(); ui.banner('A sequência se desfaz', '', 1500); break;
         case 'puzzleSolved': sfx2.solved(); ui.banner('As runas respondem', '', 1500); break;
+        case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
+        case 'reinforce': ui.banner('Reforços', '', 1400); break;
         case 'targetBroken': this.particles.burst(this.v(e.x, e.y, e.h), 30, [0x9ff6ff, 0xffffff], 6, 0.6); sfx2.plate(); break;
         case 'move': {
           const p = mine ? s.player : s.ally;
@@ -1818,13 +1886,13 @@ export class Game {
           if (this.isGuest) break; // quem decide o fim é o anfitrião
           if (this.timeCd <= 0 && this.history.length > 4) {
             this.mode = 'dying'; this.dyingT = RELIC_TIME.lastChanceWindow; ui.fx('dying', 1);
-          } else this.gameOver();
+          } else this.fall();
           return;
       }
     }
   }
 
-  /** Nome curto do chefão para os avisos ("Grul, o Orc Corrompido" vira "Grul"). */
+  /** Nome curto do chefão para os avisos ("Demônio da Forja" vira "Demônio"). */
   private get bossShort() { return this.theme.boss.name.split(',')[0]; }
 
   private puzzleHint(kind: string) {
@@ -2160,6 +2228,15 @@ export class Game {
         const an = t * 6 + m.id;
         this.spellFx.P({ tex: 'star_06', p: V3(wx(m.x) + Math.cos(an) * 0.45, mh + 1.9 * m.scale, wz(m.y) + Math.sin(an) * 0.45), c: 0xffe46a, s0: 0.3, s1: 0.05, life: 0.35 });
       }
+      if (dt > 0 && m.deadT <= 0 && m.elite && Math.random() < 0.5) {
+        // elite: anel de faíscas na cor do poder (veloz amarelo, blindado azul-aço, explosivo laranja)
+        const an = t * 3 + Math.random() * 6.28, c = m.elite === 'veloz' ? 0xffe45a : m.elite === 'blindado' ? 0x9fc4ff : 0xff8a3c;
+        this.spellFx.P({ tex: 'star_06', p: V3(wx(m.x) + Math.cos(an) * 0.8 * m.scale, mh + 0.2 + Math.random() * 0.4, wz(m.y) + Math.sin(an) * 0.8 * m.scale), v: V3(0, 1.4, 0), c, s0: 0.3, s1: 0.04, life: 0.6 });
+      }
+      if (dt > 0 && m.deadT <= 0 && m.nest && Math.random() < (m.aggro ? 0.5 : 0.15)) {
+        // ninho: fumaça escura subindo; pulsa mais forte quando acordado
+        this.spellFx.P({ tex: 'smoke_04', norm: true, p: V3(wx(m.x) + (Math.random() - 0.5) * 1.2, mh + 0.2, wz(m.y) + (Math.random() - 0.5) * 1.2), v: V3(0, 1.1, 0), c: 0xc8553d, s0: 0.4, s1: 1, a0: 0.5, a1: 0, life: 0.8 });
+      }
       a.root.scale.setScalar(pop);
       const br = this.bossRigs.get(m.id);
       if (br) {
@@ -2366,6 +2443,30 @@ export class Game {
     }
     for (const [id, g] of this.teleMeshes) if (!teleIds.has(id)) { g.removeFromParent(); this.teleMeshes.delete(id); }
 
+    // emboscadas: marca fraca no chão enquanto armada; grades de luz em volta do cômodo durante a luta
+    const ambIds = new Set<number>();
+    for (const a of s.ambush ?? []) {
+      if (a.st === 2 || Math.abs(a.floor - p.floor) > 0) continue;
+      ambIds.add(a.id);
+      let v = this.ambMeshes.get(a.id);
+      if (!v) {
+        const g = new THREE.Group(), h = heightAt(a.floor, a.cx, a.cy);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.72, 40), mat.clone());
+        ring.rotation.x = -Math.PI / 2; ring.position.set(wx(a.cx), h + 0.06, wz(a.cy));
+        const bars = new THREE.Group(), W = a.x1 - a.x0, D = a.y1 - a.y0, mx = wx((a.x0 + a.x1) / 2), mz = wz((a.y0 + a.y1) / 2);
+        const sx = Math.abs(wx(a.x1) - wx(a.x0)) || W, sz = Math.abs(wz(a.y1) - wz(a.y0)) || D;
+        for (const [px, pz, w, d] of [[mx, wz(a.y0), sx, 0.08], [mx, wz(a.y1), sx, 0.08], [wx(a.x0), mz, 0.08, sz], [wx(a.x1), mz, 0.08, sz]] as const)
+          for (const y of [0.35, 0.9, 1.45]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), mat); b.position.set(px, h + y, pz); bars.add(b); }
+        g.add(ring, bars); this.scene.add(g);
+        v = { g, ring, bars }; this.ambMeshes.set(a.id, v);
+      }
+      v.bars.visible = a.st === 1;
+      (v.ring.material as THREE.MeshBasicMaterial).opacity = a.st === 1 ? 0.7 : 0.16 + Math.sin(t * 2) * 0.06;
+      v.ring.rotation.z = t * 0.4;
+    }
+    for (const [id, v] of this.ambMeshes) if (!ambIds.has(id)) { v.g.removeFromParent(); v.g.traverse(o => (o as THREE.Mesh).geometry?.dispose()); this.ambMeshes.delete(id); }
+
     // cristais
     const gemIds = new Set<number>();
     for (const gm of s.gems) {
@@ -2421,7 +2522,7 @@ export class Game {
 
   private makeMonsterActor(m: Monster): Actor {
     const th = themeOf(this.state.stage);
-    const sl = m.boss ? undefined : th.slots[m.kind];
+    const sl = m.boss ? undefined : th.slots[m.pk ?? m.kind];
     // pintura do ateliê: cores da textura trocadas uma a uma (sem tinta multiplicada por cima)
     const paint = m.boss ? th.boss.paint : sl?.paint;
     const tint = paint ? undefined : m.boss ? th.boss.tint : sl?.tint ?? th.monsterTints[m.model] ?? th.monsterTint ?? (th.monsterGlow != null ? 0xffffff : undefined);
@@ -2429,7 +2530,7 @@ export class Game {
       tint, emissive: paint ? undefined : m.boss ? new THREE.Color(tint).multiplyScalar(0.25).getHex() : th.monsterGlow ?? undefined,
       scale: m.scale, weapons: WEAPONS[m.model],
     });
-    if (!m.boss) a.addHpBar(1.3, HPBAR[m.kind] ?? 0x7dff6a, 2.9 * m.scale);
+    if (!m.boss && !m.mini) a.addHpBar(m.elite || m.nest ? 2 : 1.3, m.elite ? 0xffd36b : HPBAR[m.kind] ?? 0x7dff6a, (m.nest ? 2.1 : 2.9) * m.scale);
     if (paint) {
       const temOlhos = paintModel(a.rig.root, paint);
       if (paint.olhos && !temOlhos) glowEyes(a.rig.root, new THREE.Color(paint.olhos.cor).getHex());
@@ -2636,7 +2737,7 @@ export class Game {
       this.downMsg = p.dead;
     } else coopui.partnerHud(null);
     ui.updateHud({
-      hp: p.hp, maxHp: p.maxHp,
+      hp: p.hp, maxHp: p.maxHp, lives: s.training ? undefined : livesOf(s),
       where: s.training ? 'Sala de treinamento' : `${this.theme.name} · ${f.isBoss ? 'Chefão' : `Andar ${p.floor + 1} de ${levelsInStage(s.stage)}`}`,
       objective, score: s.score, best: this.best, crystals: p.crystals,
       canBuy: upgradesFor(p.school).some(u => upgradeCost(p.up[u.id] ?? 0) <= p.crystals),

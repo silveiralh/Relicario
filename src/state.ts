@@ -86,6 +86,20 @@ export interface Monster {
   /** Puxado pela Âncora: tempo e velocidade do arrasto. */
   pull?: { t: number; vx: number; vy: number };
   aggro?: boolean; // já viu o jogador (persegue pelos corredores)
+  /** Grupo da horda: quando um do grupo vê o herói, todos acordam. */
+  grp?: number;
+  /** Patrulha: anda em roda no cômodo enquanto não vê o herói. */
+  patrol?: { cx: number; cy: number; r: number; a: number };
+  /** Ninho: parado, solta pequenos a cada poucos segundos até ser quebrado. */
+  nest?: { t: number };
+  /** Pequeno saído de um ninho (id do ninho): morre com um golpe e não deixa cristais. */
+  mini?: number;
+  /** Elite: maior, com um poder (veloz, blindado, explosivo); solta baú ao morrer. */
+  elite?: 'veloz' | 'blindado' | 'explosivo';
+  /** Onda de emboscada a que pertence (id da emboscada). */
+  amb?: number;
+  /** Vaga cuja pintura e efeito este monstro usa, quando não é a do próprio tipo. */
+  pk?: MonsterKind;
   slowT?: number; slowK?: number; orbCd?: number;
   /** Queimando (golpe de classe de Fogo): tempo, dano por segundo e relógio do próximo tique. */
   burnT?: number; burnDps?: number; burnTick?: number; burnLeaf?: boolean;
@@ -121,6 +135,9 @@ export interface Zone { id: number; x: number; y: number; r: number; t: number; 
 export interface Echo { t: number; x: number; y: number; ang: number; floor: number; left: number; own?: 1 }
 export interface Chest { id: number; x: number; y: number; floor: number; open: boolean }
 
+/** Emboscada: cômodo vazio que fecha quando o herói pisa no meio e solta ondas curtas. st: 0 armada, 1 lutando, 2 vencida. */
+export interface Ambush { id: number; floor: number; x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; st: 0 | 1 | 2; wave: number; waves: number; t: number }
+
 export interface Tele {
   id: number; x: number; y: number; r: number; t: number; total: number; dmg: number; floor: number;
   kind: 'meteor' | 'slam' | 'frost' | 'playerMeteor' | 'ember' | 'storm' | 'roots' | 'playerRoots' | 'playerRune' | 'lane' | 'leap' | 'blast';
@@ -155,6 +172,7 @@ export interface GameState {
   zones: Zone[];
   echoes: Echo[];
   chests: Chest[];
+  ambush?: Ambush[];
   nextId: number;
   floorsSpawned: number;
   openStairs: number; // escadas abertas (escada i abre quando o andar i é concluído)
@@ -165,7 +183,13 @@ export interface GameState {
   kills: number;
   gems_: number;
   bossesDefeated: number;
+  /** Vidas da jornada (incluindo a atual). Cair com mais de uma refaz o andar; sem nenhuma, a jornada acaba. */
+  lives?: number;
 }
+
+/** Vidas no começo da jornada (e o máximo que dá para ter). */
+export const LIVES = 3;
+export const livesOf = (s: GameState) => s.lives ?? LIVES;
 
 export function freshStats(): Stats {
   return { dmgMul: 1, rateMul: 1, multi: 1, pierce: 0, novaMul: 1, speedMul: 1, leech: 0, magnetMul: 1, gemScoreMul: 1, timeCdMul: 1, relicCdMul: {} };
@@ -177,7 +201,7 @@ export function createRun(seed: number, school: SchoolId = 'arcano', basic = '',
     player: newPlayer(school, basic, basicLv, cls, kitSlots),
     ally: null,
     monsters: [], shots: [], teles: [], gems: [], zones: [], echoes: [], chests: [], nextId: 1, floorsSpawned: 0, openStairs: 0,
-    puzzles: {}, relicDrop: null, relics: ['tempo'], score: 0, kills: 0, gems_: 0, bossesDefeated: 0,
+    puzzles: {}, relicDrop: null, relics: ['tempo'], score: 0, kills: 0, gems_: 0, bossesDefeated: 0, lives: LIVES,
   };
   startStage(s, 0);
   return s;
@@ -213,7 +237,7 @@ export function startStage(s: GameState, stage: number) {
   s.player.x = f.entry.x; s.player.y = f.entry.y; s.player.floor = 0;
   for (const p of [s.player, s.ally]) if (p && p.dead) { p.dead = false; p.hp = p.maxHp; p.reviveT = 0; }
   placeAlly(s);
-  s.monsters = []; s.shots = []; s.teles = []; s.gems = []; s.zones = []; s.echoes = []; s.chests = [];
+  s.monsters = []; s.shots = []; s.teles = []; s.gems = []; s.zones = []; s.echoes = []; s.chests = []; s.ambush = [];
   s.floorsSpawned = 0; s.openStairs = 0; s.puzzles = {}; s.relicDrop = null;
 }
 

@@ -3,6 +3,7 @@ import { isPassiveRelic, levelsInStage, RELIC_KEYS, RELICS, RelicId, THEMES, the
 import { BASIC_BY_ID, BASICS, basicsOf, SCHOOL_LIST, SCHOOLS, SchoolId, Upgrade, upgradesFor } from './schools';
 import { loadBest, setVolumePref } from './save';
 import { ClassId, CLASSES, CLASS_LIST, schoolFor } from './classes';
+import { LIVES } from './state';
 import { unlockStage, unlockText } from './herois';
 import { icon, medal } from './icons';
 import { IntroRelics } from './render/intro';
@@ -479,7 +480,7 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
 const roman = (n: number) => ROMAN[n - 1] ?? String(n);
 const UI_IMG = import.meta.env.BASE_URL + 'ui/';
 // ponto da prévia do mapa que fica no centro do card (% horizontal), por chefão
-const PREVIEW_X: Record<string, number> = { qm004_Orc: 45, ke021_Skeleton_Golem: 55, ky172_PlantWarrior: 50, qm003_Demon: 30, ke020_Necromancer: 50, ky139_Lorekeeper: 55, ky183_Hoarder: 35, ky136_Clanker: 50, kz002_Mannequin_Large: 40 };
+const PREVIEW_X: Record<string, number> = { ky096_BlackKnight: 45, ky129_FrostGolem: 50, qm004_Orc: 45, ke021_Skeleton_Golem: 55, ky172_PlantWarrior: 50, qm003_Demon: 30, ke020_Necromancer: 50, ky139_Lorekeeper: 55, ky183_Hoarder: 35, ky136_Clanker: 50, kz002_Mannequin_Large: 40 };
 const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 3 5.8 3 10.5c0 2.6 1.2 4.4 3 5.6V20h3v-2h2v2h2v-2h2v2h3v-3.9c1.8-1.2 3-3 3-5.6C21 5.8 17.5 2 12 2zm-3.5 12a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zm7 0a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z"/></svg>';
 let wmKey: ((e: KeyboardEvent) => void) | null = null;
 
@@ -487,17 +488,17 @@ let wmKey: ((e: KeyboardEvent) => void) | null = null;
  * Tela de fases: as etapas do ciclo em painéis altos (acordeão). O painel aberto mostra a prévia do mapa,
  * o chefão em 3D, a relíquia que ele guarda e o tamanho da fase. Sem rótulos: ícone, cor e posição dizem o que é.
  */
-export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void) {
+export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void, canJump: (i: number) => boolean = () => true) {
   const cycle = cycleOf(stage), first = cycle * THEMES.length, cur = stage - first;
   let open = cur;
   let drawn = false;
   const draw = () => {
     const cards = THEMES.map((t, i) => {
-      const st = first + i, s = st < stage ? 'done' : st === stage ? 'cur' : 'lock';
+      const st = first + i, s = st < stage ? 'done' : st === stage ? 'cur' : onJump && canJump(i) ? 'alc' : 'lock'; // alc: já alcançada noutra jornada (atalho)
       const m = t.boss.model, r = t.boss.relic, c = RELICS[r].color;
       const floors = levelsInStage(st);
       const act = i === cur ? `<button class="wm-go" id="go">Entrar${isTouch() ? '' : ' <kbd>Enter</kbd>'}</button>`
-        : onJump ? `<button class="wm-jump" data-jump="${i}" title="Modo de teste: ir direto para esta fase">Ir para esta fase</button>` : '';
+        : onJump && canJump(i) ? `<button class="wm-jump" data-jump="${i}">Começar aqui</button>` : '';
       return `<div class="wm-cd ${s}${i === open ? ' big' : ''}" data-i="${i}" style="--c:${c};--px:${PREVIEW_X[m] ?? 50}%" role="button" tabindex="0">
         <div class="wm-art" style="background-image:url(${UI_IMG}fases/${m}.webp)"></div>
         <div class="wm-boss"><img src="${UI_IMG}chefes/${m}.webp" alt=""></div>
@@ -693,7 +694,7 @@ export function fx(id: 'rewind' | 'hurt' | 'dying', opacity: number) {
 export function showHud(on: boolean) { $('hud').classList.toggle('hidden', !on); if (!on) $('train').classList.add('hidden'); }
 
 export interface HudData {
-  hp: number; maxHp: number; where: string; objective: string; score: number; best: number; crystals: number; canBuy: boolean;
+  hp: number; maxHp: number; lives?: number; where: string; objective: string; score: number; best: number; crystals: number; canBuy: boolean;
   boss: { name: string; frac: number } | null;
   slots: { icon: string; key: string; code: string; color: string; frac: number }[];
   relics: RelicId[]; equip?: RelicId[]; canEquip?: boolean;
@@ -746,6 +747,15 @@ export function updateHud(d: HudData) {
         res.dataset.k = k; res.dataset.l = d.res.label;
       }
     }
+  }
+  const lv = he('lives');
+  const lk = d.lives === undefined ? '' : String(d.lives);
+  if (lv && lv.dataset.k !== lk) {
+    const lost = lv.dataset.k && lk && +lk < +lv.dataset.k;
+    lv.dataset.k = lk;
+    lv.classList.toggle('hidden', !lk);
+    lv.innerHTML = lk ? Array.from({ length: LIVES }, (_, i) => `<i class="${i < d.lives! ? 'on' : ''}${lost && i === d.lives ? ' gone' : ''}"></i>`).join('') : '';
+    lv.title = lk ? `${lk} ${lk === '1' ? 'vida' : 'vidas'}` : '';
   }
   txt('where', d.where);
   htm('objective', d.objective);
