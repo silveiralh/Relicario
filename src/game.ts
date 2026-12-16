@@ -470,6 +470,15 @@ export class Game {
   }
   private autoJoined = false;
 
+  /** Só o cenário do menu (herói 3D), sem os botões: fundo da tela de entrada. */
+  menuBackdrop() {
+    this.mode = 'menu';
+    this.focus = 'home';
+    ui.showHud(false);
+    this.clearWorld();
+    this.openShowcase(save.getProfile().school);
+  }
+
   /** Começa uma jornada nova: primeiro escolhe a escola (com o mago trocando de roupa). */
   newRun() {
     if (this.isGuest) { coopui.waitHost('Esperando o outro mago recomeçar'); return; }

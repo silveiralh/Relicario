@@ -1160,15 +1160,68 @@ body.touch .hotbar .g-relic::after { content: ''; position: absolute; inset: -4p
 .stat b { color: var(--text); }
 .pause-t .saved { display: inline-flex; vertical-align: middle; color: var(--text-3); margin-left: 6px; }
 /* ---------- conta e save ---------- */
-.conta { max-width: 520px; }
-.conta textarea, .conta input:not([type]) { pointer-events: auto; width: 100%; box-sizing: border-box; padding: 10px 12px; font: 500 14px var(--font-ui); color: var(--text); background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; }
-.conta textarea { font: 500 12px ui-monospace, monospace; resize: vertical; word-break: break-all; }
-.conta .ct-row { align-self: stretch; }
-.conta .ct-who { margin: 0; }
-.ct-st { margin: 0; min-height: 1em; font-size: 13px; color: var(--parch-3); }
-.ct-st.error { color: #ff9a8a; }
-.ct-st.ok { color: #9fe3a8; }
-.ct-priv { text-align: left; font-size: 14px; line-height: 1.5; max-width: 480px; }
+.panel.conta { max-width: 540px; padding: 22px 26px 20px; align-items: stretch; text-align: left; gap: 14px; }
+.conta > .eyebrow { text-align: center; font-size: 13px; }
+.ct-sec { display: flex; flex-direction: column; gap: 8px; }
+.ct-h { font: 600 11px var(--font-display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold); padding-bottom: 5px; border-bottom: 1px solid rgba(214,180,106,.18); }
+.ct-acc { display: flex; align-items: center; gap: 14px; }
+.ct-acc-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ct-acc-tx b { font: 700 17px var(--font-display); color: var(--parch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ct-p { font-size: 13px; line-height: 1.4; color: var(--parch-2); }
+.ct-st { font-size: 12px; color: var(--parch-3); min-height: 0; }
+.ct-st.error { color: #ff9a8a; } .ct-st.ok { color: #9fe3a8; }
+.conta .ct-in { pointer-events: auto; width: 100%; box-sizing: border-box; height: 42px; padding: 0 12px; font: 500 15px var(--font-ui); color: var(--parch); background: rgba(0,0,0,.4); border: 1px solid #4a3820; border-radius: 2px; outline: none; }
+.conta .ct-in:focus { border-color: #b48a45; box-shadow: 0 0 0 1px rgba(214,180,106,.35); }
+.conta .ct-in::placeholder { color: var(--parch-3); opacity: .7; }
+.conta #ct-code { font: 500 12px ui-monospace, monospace; }
+.ct-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ct-imp { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.sheet .btn.ct-sm { min-height: 42px; padding: 0 14px; font-size: 12px; letter-spacing: .1em; }
+.sheet .btn.ct-google { flex: none; min-height: 44px; padding: 0 16px; gap: 10px; font: 600 14px var(--font-ui); letter-spacing: 0; text-transform: none; color: #1f1f1f; background: #fff; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,.4); }
+.sheet .btn.ct-google:hover { background: #f1f1f1; color: #000; text-shadow: none; }
+.sheet .btn.ct-google[disabled] { opacity: .6; cursor: default; }
+.ct-foot-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 20px; }
+.ct-link { pointer-events: auto; padding: 0; border: 0; background: none; cursor: pointer; font: 500 13px var(--font-ui); color: var(--parch-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(214,180,106,.4); }
+.ct-link:hover { color: var(--gold-hi); }
+.ct-link.danger { color: #e08a7c; }
+.ct-foot { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 16px; margin-top: 4px; padding-top: 12px; border-top: 1px solid rgba(214,180,106,.12); }
+.ct-foot .btn { min-height: 44px; }
+.ct-priv { text-align: left; font-size: 14px; line-height: 1.5; color: var(--parch-2); }
 .ct-priv p { margin: 0 0 10px; }
-#nick-modal { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); pointer-events: auto; }
-#nick-modal .nick-box { width: min(420px, 92vw); }
+.panel.conta { max-height: 100%; overflow-y: auto; }
+@media (max-width: 560px) {
+  .panel.conta { padding: 16px 16px 14px; gap: 10px; }
+  .ct-acc { flex-direction: column; align-items: stretch; }
+}
+/* celular deitado: duas colunas para caber sem rolar */
+@media (max-height: 520px) and (orientation: landscape) {
+  .panel.conta:not(.ct-entry) { max-width: 780px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 22px; row-gap: 8px; padding: 12px 18px 10px; }
+  .panel.conta > .eyebrow, .panel.conta > .ct-foot, .panel.conta > .ct-priv { grid-column: 1 / -1; }
+  .panel.conta > .ct-sec:nth-of-type(3) { grid-column: 2; grid-row: 2 / span 2; }
+  .conta .ct-acc { flex-direction: column; align-items: stretch; gap: 8px; }
+  .conta .ct-p { font-size: 12px; }
+  .conta .ct-in, .sheet .btn.ct-sm { height: 38px; min-height: 38px; }
+  .sheet .btn.ct-google { min-height: 40px; }
+  .ct-foot { margin-top: 0; padding-top: 8px; }
+  .ct-foot .btn { min-height: 40px; }
+}
+.panel.conta.ct-entry { max-width: 460px; gap: 12px; }
+.ct-center { text-align: center; }
+.conta .ct-st:empty { display: none; }
+.conta.ct-entry .ct-p { margin: 0; }
+.ct-opt { pointer-events: auto; display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; text-align: left; cursor: pointer; color: var(--parch); background: linear-gradient(180deg, #221b1f, #120e12); border: 1px solid #5a4630; border-radius: 3px; box-shadow: inset 0 0 0 1px #0a080b; transition: border-color .15s, background .15s; }
+.ct-opt:hover { border-color: #b48a45; background: linear-gradient(180deg, #2c2328, #161115); }
+.ct-opt[disabled] { opacity: .6; cursor: default; }
+.ct-opt-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: #fff; }
+.ct-opt-ic .g-ic { width: 22px; height: 22px; }
+.ct-opt-play { background: linear-gradient(180deg, #3b2d1a, #1c140c); color: var(--gold-hi); font-size: 15px; box-shadow: inset 0 0 0 1px #b48a45; }
+.ct-opt-tx { display: flex; flex-direction: column; gap: 3px; }
+.ct-opt-tx b { font: 700 16px var(--font-display); letter-spacing: .04em; color: var(--parch); }
+.ct-opt-tx small { font-size: 12.5px; line-height: 1.35; color: var(--parch-3); }
+.conta .ct-in.ct-big { height: 50px; font-size: 20px; text-align: center; }
+.sheet .btn.ct-wide { width: 100%; min-height: 48px; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .panel.conta.ct-entry { max-width: 520px; padding: 14px 18px; gap: 8px; }
+  .ct-opt { padding: 10px 14px; }
+  .ct-opt-tx small { font-size: 12px; }
+}

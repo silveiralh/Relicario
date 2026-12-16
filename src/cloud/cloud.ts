@@ -61,7 +61,7 @@ const docOf = (s: Sdk, uid: string) => s.fs.doc(s.db, 'saves', uid);
 
 async function signedIn(u: { uid: string; displayName: string | null }) {
   flag(SIGNED, true);
-  if (!save.getNick() && u.displayName) save.setNick(u.displayName.split(' ')[0]);
+  if (!save.getNick() && u.displayName) save.setNick(u.displayName.split(' ')[0]); // sugestão para a tela do apelido
   set({ status: 'busy', name: save.getNick() || u.displayName || 'Jogador', msg: 'Buscando o save da conta…' });
   save.onSaveChange(markDirty);
   try {
@@ -121,11 +121,16 @@ export function initCloud(refresh: () => void) {
   if (flag(SIGNED) || flag(REDIR)) { set({ status: 'busy', msg: 'Entrando na conta…' }); void ensureSdk(); }
 }
 
+/** Baixa o SDK antes do clique em "Entrar": a janela de login precisa abrir no próprio
+ * toque, senão o navegador a bloqueia. */
+export function preloadCloud() { if (cloudAvailable()) void ensureSdk().catch(() => {}); }
+
 export async function signIn() {
   if (!cloudAvailable()) return;
+  const loaded = sdk; // com o SDK já baixado, a janela abre dentro do toque
   set({ status: 'busy', msg: 'Abrindo o login do Google…' });
   try {
-    const s = await ensureSdk();
+    const s = loaded ?? await ensureSdk();
     const provider = new s.auth.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
     try { await s.auth.signInWithPopup(s.au, provider); }

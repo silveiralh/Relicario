@@ -24,6 +24,7 @@ paintSound();
 
 import { initPwa } from './pwa';
 import { initCloud } from './cloud/cloud';
+import * as contaui from './contaui';
 import { loadModels } from './render/assets';
 import { SHOWCASE_MODELS } from './render/mage';
 import { THEMES } from './progression';
@@ -40,7 +41,8 @@ async function boot() {
   (window as unknown as { game: Game }).game = game; // depuração
   // conta: se o save da nuvem trouxer novidade com o menu aberto, redesenha o menu
   initCloud(() => { if (document.querySelector('.hub-home')) game.showMenu(); });
-  ui.loadingReady(() => game.showMenu());
+  // primeira vez: Google ou partida sem conta, e o apelido; depois vai direto ao menu
+  ui.loadingReady(() => { game.menuBackdrop(); contaui.entry(() => game.showMenu()); });
 }
 
 initPwa();
