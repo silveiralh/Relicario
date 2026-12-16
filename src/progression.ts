@@ -124,7 +124,7 @@ const ALL_THEMES: Theme[] = (data.etapas as unknown as RawStage[]).map(e => ({
 }));
 
 /**
- * Prévia: mostra o que ainda está guardado de propósito (classes com `secret`, hoje só a Bruxa).
+ * Prévia: mostra o que ainda está guardado de propósito (classes com `secret`; hoje nenhuma, a Bruxa foi lançada).
  * As fases, classes e escolas marcadas como ocultas foram lançadas no link principal.
  * Liga com ?previa=1 no endereço (fica salvo no navegador) e desliga com ?previa=0.
  */

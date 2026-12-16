@@ -161,7 +161,7 @@ export const CLASSES: Record<ClassId, HeroClass> = {
   },
   bruxa: {
     id: 'bruxa', name: 'Bruxa', desc: 'Varinha, poções e maldições no chão.', icon: 'witch-flight',
-    model: 'ka006_Mage', weapons: [['cw_wand', 'r']], school: 'sombra', schools: ['arcano', 'fogo', 'gelo', 'raio', 'sombra', 'tempo', 'agua', 'natureza', 'almas'], range: 'far', slots: [0, 1, 2], hidden: true, secret: true, packs: ['anim_h_broom', 'ky106_Broom'], // vassoura e pose do Voo na vassoura
+    model: 'ka006_Mage', weapons: [['cw_wand', 'r']], school: 'sombra', schools: ['arcano', 'fogo', 'gelo', 'raio', 'sombra', 'tempo', 'agua', 'natureza', 'almas'], range: 'far', slots: [0, 1, 2], hidden: true, packs: ['anim_h_broom', 'ky106_Broom'], // vassoura e pose do Voo na vassoura
     moves: [
       M('Projétil de feitiço', 'Ranged_Magic_Shoot', 'proj', 'potion-ball'),
       M('Maldição no chão', 'Ranged_Magic_Summon', 'summon', 'pentacle'),

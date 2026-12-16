@@ -56,6 +56,8 @@ export interface Player {
   act?: { i: number; t: number; dur: number; hit: number; done: boolean; ax: number; ay: number }; // golpe em andamento
   /** Efeitos deixados pelos inimigos: veneno e queimadura (dano por tique), empurrão (velocidade). */
   poisonT?: number; burnT?: number; dotTick?: number; pushT?: number; pvx?: number; pvy?: number;
+  /** efeitos próprios dos mapas: escuridão, marca, trava (choque/gelo), atraso das recargas, acertos de frio seguidos */
+  darkT?: number; markT?: number; stunT?: number; stunCd?: number; lagT?: number; chillN?: number; chillT?: number; iceT?: number;
 }
 
 /** Golpe de relíquia que acontece daqui a t segundos: num inimigo (id) ou numa área (x, y, r). */

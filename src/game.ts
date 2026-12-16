@@ -66,7 +66,12 @@ const ATTACK_ANIM: Record<string, string> = {
   charger: '1H_Melee_Attack_Chop', leaper: '1H_Melee_Attack_Chop', flyer: '1H_Melee_Attack_Chop', bomber: 'Taunt', brute: '2H_Melee_Attack_Chop', healer: 'Spellcast_Summon',
 };
 /** Cor de cada efeito que os inimigos deixam no herói (cura é sempre verde; lento sempre azul; veneno amarelo-ácido). */
-const AFFLICT_COLOR: Record<string, number> = { lento: 0x7ab8ff, veneno: 0xd4e030, queimar: 0xff7a1e, empurrao: 0xd8c8a8 };
+const AFFLICT_COLOR: Record<string, number> = {
+  lento: 0x7ab8ff, veneno: 0xd4e030, queimar: 0xff7a1e, empurrao: 0xd8c8a8,
+  escuro: 0x7a4ad8, dreno: 0xc8f2ff, marca: 0xff5ad0, encharcado: 0x4aa8ff, choque: 0xffe45a, atraso: 0xffb84a, gelo: 0xcfeeff,
+};
+/** Nome curto de cada efeito na barra de vida. */
+const AFFLICT_NAME: Record<string, string> = { lento: 'Lento', veneno: 'Veneno', queimar: 'Queimando', escuro: 'Escuridão', marca: 'Marcado', choque: 'Choque', atraso: 'Atraso', gelo: 'Congelado' };
 /** Cor da barra de vida por tipo de inimigo. */
 const HPBAR: Record<string, number> = { mage: 0xff6ad5, warrior: 0xffa040, rogue: 0xffe060, charger: 0xff5a3a, leaper: 0xffb060, bomber: 0xfff04a, brute: 0xd07a40, healer: 0x6aff9a, flyer: 0x9ad0ff };
 const WEAPONS: Record<string, [string, 'r' | 'l'][]> = {
@@ -521,7 +526,9 @@ export class Game {
       relics: save.loadRun()?.state.relics ?? ['tempo'],
       cls: p?.cls ?? save.getClass(),
       kit: c => (p ? (p.kitSlots ?? save.kitSlots(c)) : save.kitSlots(c)),
-      onClass: c => { save.setClass(c); this.showcaseClass(c); },
+      onClass: c => { save.setClass(c); save.seeHero(c); this.showcaseClass(c); },
+      heroOpen: save.isHeroOpen, heroNew: save.isHeroNew,
+      onPeek: c => this.showcaseClass(c ?? save.getClass()),
       onKit: (c, slots) => { save.setKitSlots(c, slots); if (p && (p.cls ?? 'mago') === c) { p.kitSlots = slots; p.act = undefined; } },
       onConfirm: id => { if (!coop) this.startRun(id); else { save.setSchool(id); if ('code' in coop) this.connectRoom(coop.code); else this.openRoom(); } },
       onBack: () => { if (inRun) this.togglePauseBack(); else this.showMenu(); },
@@ -1023,7 +1030,8 @@ export class Game {
       sfx2.relic();
       this.mode = 'choice';
       this.keys.clear(); this.mouseL = false;
-      ui.relicGained(id, !!e?.had, () => this.offerUpgrade('Etapa concluída!', () => { this.mode = 'map'; coopui.waitHost('Esperando o outro mago'); }));
+      const heroes = s.training ? [] : save.beatBoss(s.stage);
+      ui.relicGained(id, !!e?.had, () => this.showNewHeroes(heroes, () => this.offerUpgrade('Etapa concluída!', () => { this.mode = 'map'; coopui.waitHost('Esperando o outro mago'); })));
       return;
     }
     const had = s.relics.includes(id);
@@ -1038,7 +1046,8 @@ export class Game {
     sfx2.relic();
     this.mode = 'choice';
     this.keys.clear(); this.mouseL = false;
-    ui.relicGained(id, had, () => {
+    const heroes = s.training ? [] : save.beatBoss(s.stage);
+    ui.relicGained(id, had, () => this.showNewHeroes(heroes, () => {
       this.offerUpgrade('Etapa concluída!', () => {
         s.player.hp = s.player.maxHp;
         if (s.ally) { s.ally.hp = s.ally.maxHp; s.ally.dead = false; }
@@ -1046,7 +1055,14 @@ export class Game {
         this.clearWorld();
         this.showMap();
       });
-    });
+    }));
+  }
+
+  /** Um aviso por herói liberado, em sequência. */
+  private showNewHeroes(list: ClassId[], then: () => void) {
+    if (!list.length) { then(); return; }
+    sfx2.relic();
+    ui.heroUnlocked(list[0], () => this.showNewHeroes(list.slice(1), then));
   }
 
   /** Caiu de vez (sem voltar no tempo): gasta uma vida e refaz o andar, ou acaba a jornada se era a última. */
@@ -1642,7 +1658,15 @@ export class Game {
         case 'afflict': {
           const c = AFFLICT_COLOR[e.fx] ?? 0xffffff;
           this.particles.burst(this.v(e.x, e.y, e.h), 16, [c, 0xffffff], 4, 0.5);
-          if (e.fx === 'empurrao' && e.who === 0) this.shake(0.18);
+          if ((e.fx === 'empurrao' || e.fx === 'encharcado') && e.who === 0) this.shake(0.18);
+          if ((e.fx === 'choque' || e.fx === 'gelo') && e.who === 0) this.shake(0.12);
+          break;
+        }
+        case 'drain': {
+          // dreno: fio pálido do herói até o inimigo que recuperou vida
+          const a0 = this.v(e.x, e.y, e.h), b0 = this.v(e.tx, e.ty, e.h);
+          this.spellFx.bolt(a0, b0, AFFLICT_COLOR.dreno, 0.05, 0.3, 0.5);
+          for (let i = 0; i < 8; i++) this.spellFx.P({ tex: 'circle_05', p: b0.clone().add(V3((Math.random() - 0.5) * 0.7, Math.random() - 0.5, (Math.random() - 0.5) * 0.7)), v: V3(0, 1.2, 0), c: AFFLICT_COLOR.dreno, s0: 0.18, s1: 0, a0: 0.9, a1: 0, life: 0.6 });
           break;
         }
         case 'enemyHeal': {
@@ -2056,6 +2080,11 @@ export class Game {
       // veneno (bolhas amarelo-ácido subindo) e queimadura (labaredas no corpo)
       if ((h.poisonT ?? 0) > 0 && Math.random() < 0.35) this.spellFx.P({ tex: 'circle_05', p: V3(wx(h.x) + (Math.random() - 0.5) * 0.6, hh + 0.3 + Math.random() * 1.2, wz(h.y) + (Math.random() - 0.5) * 0.6), v: V3(0, 0.9, 0), c: AFFLICT_COLOR.veneno, s0: 0.16, s1: 0.05, life: 0.6 });
       if ((h.burnT ?? 0) > 0 && Math.random() < 0.45) this.spellFx.P({ tex: 'flame_03', p: V3(wx(h.x) + (Math.random() - 0.5) * 0.5, hh + 0.2 + Math.random() * 1.3, wz(h.y) + (Math.random() - 0.5) * 0.5), v: V3(0, 1.6, 0), c: Math.random() < 0.5 ? 0xff7a1e : 0xffc040, s0: 0.35, s1: 0.08, life: 0.45 });
+      const px = () => V3(wx(h.x) + (Math.random() - 0.5) * 0.7, hh + 0.3 + Math.random() * 1.5, wz(h.y) + (Math.random() - 0.5) * 0.7);
+      if ((h.darkT ?? 0) > 0 && Math.random() < 0.4) this.spellFx.P({ tex: 'smoke_04', norm: true, p: px(), v: V3(0, 0.5, 0), c: AFFLICT_COLOR.escuro, s0: 0.3, s1: 0.7, a0: 0.55, a1: 0, life: 0.6 });
+      if ((h.markT ?? 0) > 0 && Math.random() < 0.3) this.spellFx.P({ tex: 'star_06', p: V3(wx(h.x) + Math.cos(t * 5) * 0.5, hh + 2.6, wz(h.y) + Math.sin(t * 5) * 0.5), c: AFFLICT_COLOR.marca, s0: 0.28, s1: 0.05, life: 0.4 });
+      if ((h.lagT ?? 0) > 0 && Math.random() < 0.3) this.spellFx.P({ tex: 'circle_05', p: px(), v: V3(0, -0.5, 0), c: AFFLICT_COLOR.atraso, s0: 0.14, s1: 0.04, life: 0.7 });
+      if ((h.stunT ?? 0) > 0 && Math.random() < 0.7) this.spellFx.P({ tex: (h.iceT ?? 0) > 0 ? 'star_06' : 'spark_05', p: px(), v: V3((Math.random() - 0.5) * 2, 0.6, (Math.random() - 0.5) * 2), c: (h.iceT ?? 0) > 0 ? AFFLICT_COLOR.gelo : AFFLICT_COLOR.choque, s0: 0.3, s1: 0.04, life: 0.3 });
       if ((h.pushT ?? 0) > 0 && Math.random() < 0.8) this.spellFx.P({ tex: 'smoke_04', norm: true, p: V3(wx(h.x), hh + 0.15, wz(h.y)), v: V3((Math.random() - 0.5), 0.4, (Math.random() - 0.5)), c: AFFLICT_COLOR.empurrao, s0: 0.35, s1: 0.9, a0: 0.5, a1: 0, life: 0.5 });
     }
     this.syncAlly(dt);
@@ -2620,6 +2649,11 @@ export class Game {
       canBuy: upgradesFor(p.school).some(u => upgradeCost(p.up[u.id] ?? 0) <= p.crystals),
       boss: boss ? { name: `${boss.boss!.name}${boss.boss!.shieldT > 0 ? ' (protegido)' : ''}`, frac: boss.hp / boss.maxHp } : null,
       slots, relics: s.relics, equip: eq, canEquip: !!s.training,
+      status: ([['slowT', 'lento'], ['poisonT', 'veneno'], ['burnT', 'queimar'], ['darkT', 'escuro'], ['markT', 'marca'], ['lagT', 'atraso']] as const)
+        .filter(([k]) => (p[k] ?? 0) > 0).map(([, fx]) => fx as string)
+        .concat((p.stunT ?? 0) > 0 ? [(p.iceT ?? 0) > 0 ? 'gelo' : 'choque'] : [])
+        .map(fx => ({ name: AFFLICT_NAME[fx], color: '#' + AFFLICT_COLOR[fx].toString(16).padStart(6, '0') })),
+      dark: p.dead ? 0 : Math.min(1, (p.darkT ?? 0) / 0.4),
       res: p.cls === 'monge' ? { label: 'Chi', v: p.chi ?? 0, max: 5, dots: true } : p.cls === 'licantropo' ? { label: p.wolf ? 'Fúria · lobo' : 'Fúria', v: p.fury ?? 0, max: 100 } : undefined,
     });
   }
