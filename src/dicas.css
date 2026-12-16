@@ -91,6 +91,7 @@ kbd.dx-pad { color: var(--gold-hi); min-width: 22px; text-align: center; }
   .dx-mini .dx-tx > span { font-size: var(--fs-xs); }
   .panel.dx-codex { height: calc(100vh - 20px); width: min(860px, calc(100vw - 2 * max(16px, env(safe-area-inset-left)))); padding: 10px 14px; gap: 8px; }
   .dx-head .title { font-size: var(--fs-xl); }
+  body.nav-on .dx-codex .dx-head { padding-left: 96px; } /* não fica embaixo do botão de voltar */
   .dx-cats { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .dx-cat { padding: 8px 10px; font-size: var(--fs-xs); }
   .dx-item { padding: 8px; gap: 10px; }

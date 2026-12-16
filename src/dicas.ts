@@ -65,14 +65,15 @@ const keys = (k: string[], pad = false) => `<span class="dx-keys">${k.map(x => `
 
 /** Troca {acao} pela tecla, pelo botão do controle ou pelo botão de toque que o jogador está usando agora. */
 export function tipText(t: string, how: Input = inputNow()): string {
-  return t.replace(/\{(\w+)\}/g, (_, a: string) => {
+  // "o botão grande lança..." no começo da frase vira "O botão grande lança..."
+  return t.replace(/(^|[.:!?]\s+)\{(\w+)\}/g, (_, pre: string, a: string) => pre + `{${a}}\u0001`).replace(/\{(\w+)\}/g, (_, a: string) => {
     const x = ACOES[a];
     if (!x) return a;
     if (how === 'pad' && x.pad) return keys(x.pad.map(b => glyph(b, padKind())), true);
     if (how === 'pad' && x.padTx) return `<b>${x.padTx}</b>`;
     if (how === 'touch') return `<b>${x.touch}</b>`;
     return keys(x.kb);
-  });
+  }).replace(/(<b>)([a-zà-ú])([^<]*<\/b>)\u0001/g, (_, b: string, c: string, r: string) => b + c.toUpperCase() + r).replace(/\u0001/g, '');
 }
 
 const medalOf = (d: Dica, size: number) => `<span class="dx-med" style="--c:${d.cor ?? 'var(--gold)'}">${medal(d.icone, size)}</span>`;
@@ -196,6 +197,7 @@ let lastCat = CATS[0].id;
 /** Tela com todas as dicas por assunto. Abre por cima do que estiver no #screen e volta com onBack. */
 export function codex(onBack: () => void, to = 'Menu') {
   const scr = document.getElementById('screen')!;
+  clearHints();
   const list = visible();
   const isNew = (d: Dica) => !save.seenTip(d.id);
   const newIn = (c: string) => list.filter(d => d.cat === c && isNew(d)).length;
