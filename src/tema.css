@@ -1,0 +1,258 @@
+/* ==========================================================================
+   Sistema visual único do Relicário
+   Regras:
+   1. Tudo que tem texto (painel, botão, carta, campo, tecla, etiqueta) usa
+      moldura reta gravada: canto reto, linha de bronze e filete de ouro.
+   2. Tudo que é só ícone (habilidade, aprimoramento, relíquia, som, pausa)
+      fica num medalhão redondo com aro.
+   3. Tudo que é só cor (escola, poder, progresso, recurso) é um losango.
+   4. Seleção é sempre em ouro; a cor da escola fica no losango e no medalhão.
+   5. Duas fontes, uma escala de tamanhos, um estilo de rótulo.
+   6. Sem vidro (blur), sem cantos arredondados, sem roxo de aplicativo.
+   ========================================================================== */
+:root {
+  /* pedra (fundos) */
+  --stone-0: #0c0a0e;
+  --stone-1: #16121a;
+  --stone-2: #1e181c;
+  --well: rgba(0, 0, 0, .3);
+  --panel-bg: linear-gradient(180deg, rgba(30, 24, 28, .95), rgba(13, 10, 14, .96));
+
+  /* pergaminho (texto) */
+  --ink-hi: #fff3d0;
+  --ink: #eadfc6;
+  --ink-2: #b9a98a;
+  --ink-3: #857862;
+
+  /* metal */
+  --bronze: #4a3820;
+  --gold-lo: #7a5a26;
+  --gold: #d6b46a;
+  --gold-hi: #f3dc9c;
+
+  /* estados */
+  --danger: #e0605a;
+  --ok: #8fd18a;
+  --gem: #8fe4ff;
+  --hp: #c8323c;
+
+  /* linhas */
+  --hair: rgba(214, 180, 106, .16);
+  --hair-2: rgba(214, 180, 106, .4);
+
+  /* moldura gravada e sombra (uma de cada) */
+  --frame: inset 0 0 0 1px rgba(0, 0, 0, .85), inset 0 0 0 2px rgba(214, 180, 106, .22);
+  --drop: 0 18px 40px rgba(0, 0, 0, .65);
+  --glow: 0 0 10px var(--c, var(--gold));
+
+  /* tipografia: 7 tamanhos */
+  --fs-xs: 11px; --fs-sm: 13px; --fs-md: 15px; --fs-lg: 18px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: 44px;
+
+  /* nomes antigos apontando para o sistema novo (código de outras partes continua valendo) */
+  --bg: var(--stone-0);
+  --surface: var(--panel-bg);
+  --surface-strong: var(--panel-bg);
+  --surface-hi: rgba(214, 180, 106, .08);
+  --line: var(--hair);
+  --line-strong: var(--hair-2);
+  --text: var(--ink);
+  --text-1: var(--ink);
+  --text-2: var(--ink-2);
+  --text-3: var(--ink-3);
+  --parch: var(--ink); --parch-2: var(--ink-2); --parch-3: var(--ink-3);
+  --accent: var(--gold);
+  --accent-2: var(--gold-hi);
+  --accent-soft: rgba(214, 180, 106, .14);
+  --r-chip: 0; --r-btn: 0; --r-card: 0; --r-sheet: 0;
+  --glass-blur: none;
+  --shadow: var(--frame), var(--drop);
+}
+
+/* ---------- fundo das telas: escurece, sem desfocar ---------- */
+.screen { -webkit-backdrop-filter: none; backdrop-filter: none;
+  background: radial-gradient(ellipse at 50% 40%, rgba(12, 10, 14, .62), rgba(6, 5, 8, .9)); }
+.screen.hub-on, .screen.wm-on { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* ---------- regra 1: moldura reta gravada ---------- */
+.glass, .hud-tl, .hud-tc .where-box, .hud-tr, .hotbar, .banner, .sheet, .bossbar, .train, .install, .chat-box,
+.card, .school, .rpg, .hub-card, .sc-detail, .hero .hero-panel, .hero .hero-classes, .cl-list:not(.cl-in), .pv-bar {
+  border-radius: 0; border: 1px solid var(--bronze); background: var(--panel-bg);
+  box-shadow: var(--frame), var(--drop); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.partner.glass { border: 0; background: none; box-shadow: none; }
+.hotbar { box-shadow: var(--frame), 0 8px 20px rgba(0, 0, 0, .5); }
+
+/* superfícies internas (linhas de lista, campos, estatísticas, etiquetas) */
+.help .row, .g-item, .stat, .atk, .hc-basic, .mvr, .hero .sc-item, .hero .slot, .chip, .ups .chip, .pv-rel,
+.coop .room-code, .coop .room-input, .nick-input, .conta textarea, .conta input:not([type]), .cx-row input, .cx-q,
+.record, .purse, .grim-btn, .lv, .train .tr-b, .train .tr-s, .wm-jump, #minimap {
+  border-radius: 0 !important; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.help .row, .g-item, .stat, .atk, .mvr, .pv-rel, .chip, .ups .chip { background: var(--well); border: 1px solid var(--hair); }
+.g-item:hover, .pv-rel:hover, .atk:not(.locked):hover { background: rgba(214, 180, 106, .07); border-color: var(--hair-2); transform: none; }
+
+/* campos de texto */
+.coop .room-input, .nick-input, .conta textarea, .conta input:not([type]), .cx-row input {
+  background: rgba(0, 0, 0, .45); border: 1px solid var(--bronze); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6); color: var(--ink); }
+.coop .room-input:focus, .nick-input:focus, .conta textarea:focus, .conta input:not([type]):focus, .cx-row input:focus {
+  outline: none; border-color: var(--gold); box-shadow: inset 0 1px 3px rgba(0, 0, 0, .6), 0 0 0 1px rgba(214, 180, 106, .35); }
+.coop .room-input { font: 700 40px var(--font-display); letter-spacing: .2em; }
+.coop .room-input::placeholder { color: var(--ink-3); opacity: .5; }
+.coop .room-code { font-family: var(--font-display); background: rgba(0, 0, 0, .45); border: 1px solid var(--bronze); box-shadow: none; color: var(--gold-hi); }
+.conta textarea { font: 500 12px ui-monospace, monospace; }
+
+/* teclas: um estilo só */
+kbd, .kbd, .slot .k, .wm-sock kbd, .wm-go kbd, .hero .sc-item kbd, .mvr .k {
+  border-radius: 0 !important; font-family: var(--font-ui); font-weight: 700; }
+kbd { font-size: var(--fs-xs); color: var(--ink); background: var(--stone-1); border: 1px solid var(--bronze); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .6); padding: 2px 6px; }
+.btn .kbd, .wm-go kbd { font-size: 10px; letter-spacing: .04em; text-transform: none; padding: 1px 5px; border: 1px solid currentColor; background: none; box-shadow: none; opacity: .7; }
+.hero .slot kbd, .hero .mv kbd, .hero .sc-item kbd { background: none; border: 0; box-shadow: none; padding: 0; }
+
+/* etiquetas pequenas (nível, novo, recorde) */
+.lv { font: 600 10px var(--font-display); letter-spacing: .06em; color: var(--gold-hi); background: rgba(214, 180, 106, .14); padding: 1px 6px; }
+.lv.new { color: var(--ok); background: rgba(143, 209, 138, .12); }
+.record { background: none; padding: 0; font-family: var(--font-display); letter-spacing: .06em; color: var(--gold); }
+
+/* ---------- botões: 3 tipos ---------- */
+.btn, .hub .btn, .pause-actions .btn, .sheet .btn {
+  border: 0; border-radius: 0; min-height: 46px; padding: 0 var(--s5);
+  font: 700 var(--fs-md) var(--font-display); letter-spacing: .12em; text-transform: uppercase;
+  color: var(--gold-hi); background: linear-gradient(180deg, #3b2d1a, #1c140c);
+  box-shadow: inset 0 0 0 1px #b48a45, inset 0 0 0 2px #120c06, 0 6px 18px rgba(0, 0, 0, .5); }
+.btn:hover, .hub .btn:hover, .pause-actions .btn:hover, .sheet .btn:hover { transform: none; background: linear-gradient(180deg, #4d3a20, #241a0f); color: var(--ink-hi); text-shadow: 0 0 10px rgba(255, 200, 110, .6); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible, .card:focus-visible { outline: 1px solid var(--gold-hi); outline-offset: 3px; }
+.btn.ghost, .hub .btn.ghost, .sheet .btn.ghost, .pause-actions .btn.ghost {
+  color: var(--ink-2); background: linear-gradient(180deg, #1d181d, #100d11); box-shadow: inset 0 0 0 1px #5a4630, inset 0 0 0 2px #0a080b, 0 6px 18px rgba(0, 0, 0, .4); }
+.btn.danger, .sheet .btn.danger, .pause-actions .btn.danger { color: var(--danger); }
+.btn.sm { min-height: 32px; padding: 0 12px; font-size: var(--fs-xs); }
+/* principal (só no passo que começa algo): ouro maciço */
+#sc-ok, .ld-start { color: #1a1206; background: linear-gradient(180deg, #ffe7a8, #d6a347 55%, #a8742a); box-shadow: inset 0 0 0 1px #fff2c8, inset 0 0 0 2px #7a5420, 0 8px 26px rgba(214, 160, 70, .35); }
+#sc-ok:hover, .ld-start:hover { color: #000; text-shadow: none; background: linear-gradient(180deg, #fff1c4, #e8b65a 55%, #b8842e); }
+/* botões só com texto: sem ícone dentro */
+.btn > svg, .btn > .i { display: none; }
+.actions { gap: var(--s3); }
+.btn { white-space: nowrap; }
+.sheet .pause-actions .btn { flex: none; }
+.conta .actions:has(> :nth-child(2)) { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+.conta .actions .btn { padding: 0 var(--s3); font-size: var(--fs-sm); }
+
+/* ---------- regra 2: medalhão redondo para o que é só ícone ---------- */
+.sound-btn, #btn-pause, #btn-fs, .chat-btn {
+  border-radius: 50%; border: 0; color: var(--gold-hi); background: linear-gradient(180deg, #2a2118, #120d09);
+  box-shadow: inset 0 0 0 1px #b48a45, inset 0 0 0 2px #120c06, 0 4px 12px rgba(0, 0, 0, .5); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sound-btn.mini { background: none; box-shadow: inset 0 0 0 1px rgba(180, 138, 69, .6); }
+.relics-owned .r, .slot, .wm-sock, .partner .p-ic { border-radius: 50%; }
+.inst-ic, .rot-ic { border-radius: 50%; color: var(--gold-hi); background: radial-gradient(circle at 50% 32%, #3a2c18, #0d0b0e 72%); box-shadow: inset 0 0 0 2px #b48a45, inset 0 0 0 4px #0d0b0e; }
+.inst-x { border-radius: 50%; background: none; box-shadow: inset 0 0 0 1px var(--hair-2); }
+/* ícones sem escola (ajuda, aprimoramentos gerais): aro de ouro, não roxo */
+.card:not(.own) .ic, .g-item:not(.own) .ic, .help .ic { --mc: var(--gold); }
+#btn-fire { --fc: var(--gold); }
+
+/* ---------- regra 3: losango para o que é só cor ---------- */
+.hero .sc-item .dot, .hero .hp-school i, .hc-clean .hc-name i, .wm-dots i, .res-dots i, .lv-m i {
+  flex: none; width: 9px; height: 9px; border-radius: 0; transform: rotate(45deg); box-shadow: none; }
+.hero .sc-item .dot, .hero .hp-school i, .hc-clean .hc-name i { background: var(--c); opacity: .85; }
+/* aceso = escolhido */
+.hero .sc-item.on .dot, .hero .hp-school i, .hc-clean .hc-name i { opacity: 1; box-shadow: var(--glow); }
+.res-dots { gap: 6px; }
+.res-dots i { border: 1px solid var(--gold); background: none; opacity: .5; }
+.res-dots i.on { background: var(--gold-hi); border-color: var(--gold-hi); opacity: 1; box-shadow: 0 0 6px var(--gold); }
+
+/* ---------- regra 4: seleção sempre em ouro ---------- */
+.hero .sc-item { background: var(--well); border: 1px solid var(--hair); }
+.hero .sc-item:hover { border-color: var(--hair-2); }
+.hero .sc-item.on { border-color: var(--gold-hi); background: linear-gradient(180deg, rgba(214, 180, 106, .16), rgba(0, 0, 0, .3)); box-shadow: none; }
+.hero .slot.sel, .atk.on, .card:hover, .g-item.own:hover { border-color: var(--gold-hi); }
+.hero .slot.sel { background: linear-gradient(180deg, rgba(214, 180, 106, .16), rgba(0, 0, 0, .3)); box-shadow: none; }
+.atk.on { background: linear-gradient(180deg, rgba(214, 180, 106, .12), rgba(0, 0, 0, .3)); animation: none; }
+.hero .slot.fixed kbd { color: var(--gold-hi); }
+.mvr .k.on, .chip.rl.on b { color: #1a1206; background: var(--gold-hi); border-color: var(--gold-hi); }
+.chip.rl.on, .chip.rl.pas { color: var(--ink); border-color: var(--gold); }
+.card.own { border-color: var(--bronze); }
+.train .tr-b.on { color: #1a1206; background: var(--gold); border-color: var(--gold); }
+
+/* ---------- regra 5: tipografia ---------- */
+/* rótulos: Cinzel, pequeno, espaçado, ouro (um só estilo) */
+.eyebrow, .sc-detail .sec, .hero .sec, .hero .hc-label, .opt-sec, .hero .hp-head .eyebrow, .hub-card .eyebrow, .sheet .eyebrow, .pv-bar .pv-tx small {
+  font: 600 var(--fs-xs) var(--font-display); letter-spacing: .2em; text-transform: uppercase; color: var(--gold) !important; }
+.sheet .eyebrow[style*="--c"] { color: var(--gold) !important; }
+/* títulos */
+.title { font: 600 var(--fs-3xl)/1.1 var(--font-display); letter-spacing: .02em; color: var(--ink-hi); }
+.sheet .title { color: var(--ink-hi); }
+.b-title { font-size: var(--fs-2xl); color: var(--ink-hi); }
+.boss-name, .rot-t, .prep-t { font-family: var(--font-display); color: var(--ink-hi); }
+.prep-t { text-shadow: 0 0 18px rgba(214, 160, 70, .45); }
+.subtitle, .where-ended { font-size: var(--fs-md); color: var(--ink-2); }
+.small, .opt-hint, .ct-st, .inv-hint { font-size: var(--fs-sm); color: var(--ink-3); }
+/* texto de listas */
+.card .nm, .g-item .nm, .help .a, .atk .tx b, .hero .mv b { font-size: var(--fs-md); font-weight: 600; color: var(--ink); }
+.card .ds, .g-item .ds, .help .b, .atk .tx small, .hero .mv small, .hero .sc-item small { font-size: var(--fs-sm); color: var(--ink-2); }
+.hero .sc-item small, .hero .mv small { font-size: var(--fs-xs); color: var(--ink-3); }
+
+/* ---------- telas, uma a uma ---------- */
+/* aprimoramento: cartas retas com aro de ouro */
+.card { padding: var(--s5); }
+.card:hover { transform: translateY(-2px); background: var(--panel-bg); box-shadow: var(--frame), var(--drop), 0 0 24px rgba(214, 180, 106, .12); }
+.card .key { top: var(--s4); right: var(--s4); }
+
+/* grimório */
+.purse { padding: 6px 12px; font: 700 var(--fs-lg) var(--font-ui); color: var(--gem); background: rgba(0, 0, 0, .45); border: 1px solid var(--bronze); }
+.g-item .cost { color: var(--gem); }
+
+/* fim da jornada */
+.stat { padding: var(--s3) var(--s4); }
+.stat b { font: 700 var(--fs-xl) var(--font-ui); color: var(--ink-hi); }
+.stat span { font: 600 10px var(--font-display); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-3); }
+
+/* relíquia ganha */
+.relic-big { --mc: var(--c); }
+
+/* barras (vida, chefão, maestria, carga): retas, com aro de bronze */
+.hp::before, .boss-hp, .m-bar, .bar, .prep-bar, .res-bar, .partner .p-hp, .st i { border-radius: 0; background: #0c0a0e; box-shadow: inset 0 0 0 1px rgba(214, 180, 106, .3); }
+.hp-fill, .boss-hp div, .m-bar div, .bar div, .prep-bar i, .res-bar b, .partner .p-hp div, .st em { border-radius: 0; }
+.hp-fill { background: linear-gradient(180deg, #e0505a, #8e1c26); }
+.boss-hp div { background: linear-gradient(180deg, #e0505a, #8e1c26); }
+.bar div, .prep-bar i { background: linear-gradient(180deg, #ffe7a8, #c8902e); box-shadow: 0 0 8px rgba(255, 190, 90, .5); }
+.hp::before, .hp-fill, .boss-hp { height: 8px; }
+
+/* HUD */
+.hud-tl, .hud-tr, .bossbar { padding: var(--s2) var(--s3); }
+.hud-tc .where-box { padding: 6px var(--s4); }
+.where { font: 600 var(--fs-xs) var(--font-display); letter-spacing: .16em; color: var(--gold); }
+.objective { font-size: var(--fs-sm); color: var(--ink); }
+.score { font: 700 var(--fs-xl) var(--font-ui); color: var(--ink-hi); }
+.best { font-size: var(--fs-xs); color: var(--ink-3); }
+.hp span { font-size: var(--fs-sm); color: var(--ink); }
+#minimap { box-shadow: inset 0 0 0 1px var(--bronze) !important; }
+.grim-btn { height: 28px; padding: 0 10px; font: 700 var(--fs-sm) var(--font-ui); color: var(--ink); background: rgba(0, 0, 0, .4); border: 1px solid var(--bronze); }
+.grim-btn .gem-ic { color: var(--gem); }
+.grim-btn.glow { border-color: var(--gem); box-shadow: 0 0 12px rgba(143, 228, 255, .35); }
+.res { color: var(--ink-2); }
+.slot .k { border-radius: 0; background: var(--stone-0); color: var(--ink-2); border: 1px solid var(--bronze); }
+.banner { padding: var(--s3) var(--s6); }
+.b-sub { font-size: var(--fs-sm); color: var(--ink-2); }
+.center-msg { font-family: var(--font-display); font-weight: 600; letter-spacing: .02em; color: var(--ink-hi); }
+
+/* toque: analógico em ouro, sem vidro */
+#joy-base { -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* mapa de fases: só as peças pequenas entram no padrão (a moldura dos cards já é gravada) */
+.wm-jump { border-color: var(--bronze); background: rgba(0, 0, 0, .5); color: var(--ink-2); font: 600 var(--fs-xs) var(--font-display); letter-spacing: .12em; text-transform: uppercase; }
+.wm-gems .i { color: var(--gem); }
+.wm-cyc span { color: var(--gold); }
+
+/* menu: ícones fora dos botões de sala também */
+.hub-nav .nav-btn > svg, .hub-nav .nav-btn > .i { display: none; }
+
+/* ---------- celular deitado: mesma escala, um passo abaixo ---------- */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --fs-md: 14px; --fs-lg: 16px; --fs-xl: 20px; --fs-2xl: 24px; --fs-3xl: 28px; }
+  .btn, .hub .btn, .pause-actions .btn, .sheet .btn { min-height: 38px; font-size: var(--fs-sm); padding: 0 var(--s4); }
+  .card { padding: var(--s3); }
+  .coop .room-input { font-size: 28px; }
+  /* o botão de som não pode cobrir o painel do herói */
+  body:has(.hero) .sound-btn:not(.mini) { top: auto; bottom: max(10px, env(safe-area-inset-bottom)); right: auto; left: calc(max(10px, env(safe-area-inset-left)) + 160px); width: 34px; height: 34px; }
+}
+
+/* o menu inicial continua sendo lista de texto sobre a sombra, sem placa */
+.hub-nav.glass, .hub-nav { border: 0; background: none; box-shadow: none; }
+@media (max-height: 520px) and (orientation: landscape) { .hub-nav.glass { background: linear-gradient(90deg, rgba(6,5,9,.75), transparent); } }

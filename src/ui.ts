@@ -7,6 +7,7 @@ import { IntroRelics } from './render/intro';
 import type { SkillRef } from './render/skillpreview';
 import { GAME_LOGO, GAME_NAME, GAME_TAGLINE } from './config';
 import { getVolumes, setVolumes, uiSfx, spellSfx } from './sfx';
+import { fill, morph, pulse } from './movimento';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = () => $('screen');
@@ -14,7 +15,9 @@ const screen = () => $('screen');
 const RELIC_ICON: Record<RelicId, string> = { tempo: 'rotate-ccw-clock', escudo: 'energy-shield', passo: 'star-swirl', brasa: 'flame', gelo: 'snowflake', ampulheta: 'hourglass', raizes: 'sprout', fantasma: 'spectre', ancora: 'anchor', engrenagem: 'cog' };
 export { RELIC_ICON, icon, medal };
 
-const fmt = (n: number) => n.toLocaleString('pt-BR');
+// um formatador só: toLocaleString cria um novo a cada chamada e pesa no celular
+const NUM = new Intl.NumberFormat('pt-BR');
+const fmt = (n: number) => NUM.format(n);
 const isTouch = () => document.body.classList.contains('touch');
 
 // ícones fixos dos botões de toque
@@ -23,9 +26,12 @@ document.getElementById('btn-pause')!.innerHTML = icon('pause', 20, 2);
 document.getElementById('grim-ic')!.innerHTML = icon('book-open', 18, 2);
 document.querySelector('#btn-grim .gem-ic')!.innerHTML = icon('gem', 14);
 
-function show(html: string, sheet = false) {
+function show(html: string, sheet = false, again = false) {
   const s = screen();
-  s.innerHTML = `<div class="panel${sheet ? ' sheet' : ''}">${html}</div>`;
+  const cls = `panel${sheet ? ' sheet' : ''}`;
+  const old = s.firstElementChild;
+  if (again && old?.classList.contains('panel')) { old.className = cls; morph(old, html); }
+  else s.innerHTML = `<div class="${cls}">${html}</div>`;
   s.classList.remove('hub-on', 'wm-on');
   s.classList.add('on');
 }
@@ -50,7 +56,7 @@ export function loading(done: number, total: number) {
       <div class="ld-foot"><div class="bar"><div id="load-bar"></div></div><div class="small" id="load-text">Preparando o mundo…</div></div></div>`);
     try { intro = new IntroRelics($('ld-3d') as HTMLCanvasElement); } catch { intro = null; /* sem WebGL: fica só o nome */ }
   }
-  ($('load-bar') as HTMLElement).style.width = `${(done / total) * 100}%`;
+  fill($('load-bar'), done / total);
   $('load-text').textContent = `Preparando o mundo… ${Math.round((done / total) * 100)}%`;
 }
 /** Tudo carregado: troca a barra pelo botão Começar. O menu só abre depois do clique. */
@@ -66,9 +72,11 @@ export function loadingReady(onStart: () => void) {
 }
 
 // ---------- menu principal (mago 3D no centro) ----------
-function showHub(html: string, cls = '') {
+function showHub(html: string, cls = '', again = false) {
   const s = screen();
-  s.innerHTML = `<div class="hub ${cls}">${html}</div>`;
+  const old = s.firstElementChild;
+  if (again && old?.classList.contains('hub')) { old.className = `hub ${cls}`; morph(old, html); }
+  else s.innerHTML = `<div class="hub ${cls}">${html}</div>`;
   s.classList.remove('wm-on');
   s.classList.add('on', 'hub-on');
 }
@@ -82,8 +90,8 @@ function masteryBar(school: SchoolId, m: number) {
   const next = basicsOf(school).find(b => b.unlock > m);
   const prev = [...basicsOf(school)].reverse().find(b => b.unlock <= m)?.unlock ?? 0;
   const frac = next ? (m - prev) / (next.unlock - prev) : 1;
-  return `<div class="mastery"><div class="m-row"><span>${icon('laurels', 14)} Maestria <b class="num">${fmt(m)}</b></span><span class="m-next">${next ? `${next.name} em ${fmt(next.unlock - m)}` : 'Todos os ataques liberados'}</span></div>
-    <div class="m-bar"><div style="width:${Math.min(100, frac * 100)}%"></div></div></div>`;
+  return `<div class="mastery"><div class="m-row"><span class="m-next">${icon('laurels', 14)} ${next ? next.name : 'Todos os ataques'}</span></div>
+    <div class="m-bar"><div style="transform:scaleX(${Math.min(1, frac).toFixed(3)})"></div></div></div>`;
 }
 
 export function hub(info: HubInfo, on: { cont: () => void; play: () => void; school: () => void; help: () => void; train: () => void }) {
@@ -93,19 +101,17 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
     <div class="hub-logo"><span class="lg-tx"><span class="lg-small">${GAME_LOGO.small}</span><span class="lg-name">${GAME_LOGO.big}</span><span class="lg-orn"><i></i><b></b><i></i></span><span class="lg-tag">${GAME_TAGLINE}</span></span></div>
     <nav class="hub-nav glass">
       ${info.saved ? `<button class="nav-btn primary" id="h-cont"><span><b>Continuar</b><small>${info.saved.where} · ${info.saved.when}</small></span></button>` : ''}
-      <button class="nav-btn${info.saved ? '' : ' primary'}" id="h-play"><span><b>Nova jornada</b>${info.saved ? '<small>Apaga a jornada salva</small>' : '<small>Começa da primeira fase</small>'}</span></button>
-      <button class="nav-btn" id="h-school"><span><b>Herói</b><small>Classe, escola e golpes</small></span></button>
-      <button class="nav-btn" id="h-train"><span><b>Treinamento</b><small>Teste classes e poderes contra bots</small></span></button>
+      <button class="nav-btn${info.saved ? '' : ' primary'}" id="h-play"><span><b>Nova jornada</b></span></button>
+      <button class="nav-btn" id="h-school"><span><b>Herói</b></span></button>
+      <button class="nav-btn" id="h-train"><span><b>Arena de treino</b></span></button>
       <button class="nav-btn" id="h-opts"><span><b>Opções</b></span></button>
       <button class="nav-btn" id="h-help"><span><b>Como jogar</b></span></button>
-      ${best ? `<div class="record">Recorde <b class="num">${fmt(best.score)}</b></div>` : ''}
+      ${best ? `<div class="record" title="Recorde">${icon('trophy', 16)} <b class="num">${fmt(best.score)}</b></div>` : ''}
     </nav>
     <button class="hub-card hc-clean" id="h-card" style="--c:${sc.css}">
-      <span class="eyebrow">Seu herói</span>
       <b class="hc-name"><i></i>${sc.name}</b>
-      <span class="hc-line">${b.name} <span class="lv">Nv ${info.basicLv + 1}</span></span>
+      <span class="hc-line">${b.name}</span>
       ${masteryBar(info.school, info.mastery)}
-      <span class="hc-go">Trocar classe, escola e golpes</span>
     </button>`, 'hub-home');
   if (info.saved) $('h-cont').onclick = on.cont;
   let armed = !info.saved;
@@ -113,7 +119,8 @@ export function hub(info: HubInfo, on: { cont: () => void; play: () => void; sch
     if (armed) return on.play();
     armed = true; // pede um segundo toque para não apagar a jornada sem querer
     $('h-play').classList.add('confirm');
-    $('h-play').querySelector('small')!.textContent = 'Toque de novo para confirmar';
+    const sp = $('h-play').querySelector('span')!;
+    if (!sp.querySelector('small')) sp.insertAdjacentHTML('beforeend', '<small>Toque de novo para apagar a jornada salva</small>');
   };
   $('h-school').onclick = on.school;
   $('h-card').onclick = on.school;
@@ -211,7 +218,8 @@ export function schoolScreen(o: SchoolScreenOpts) {
   const pvOn = (k: string) => (pvKey === k ? ' pv-cur' : '');
   const schoolsOf = (c: ClassId) => SCHOOL_LIST.filter(x => CLASSES[c].schools.includes(x.id));
   if (o.mode !== 'run' && !CLASSES[cl].schools.includes(cur)) { cur = schoolFor(cl, cur); o.onPreview(cur); }
-  const render = (full = false) => {
+  let drawn = false;
+  const render = () => {
     const sc = SCHOOLS[cur], m = o.mastery(cur), eq = o.equipped(cur);
     const C = CLASSES[cl], slots = o.kit?.(cl) ?? [...C.slots];
     const tabs: [HeroTab, string][] = [];
@@ -269,7 +277,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
         <div class="sec">Teste</div>
         <label class="test"><input type="checkbox" id="sc-test"${o.testUnlock ? ' checked' : ''}> Liberar todos os ataques básicos</label>`;
     }
-    const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${icon(o.okLabel ? 'portal' : 'play', 18)} ${o.okLabel ?? 'Começar'}</button>` : '';
+    const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${o.okLabel ?? 'Começar'}</button>` : '';
     const html = `${classCol}
       <section class="hero-panel" style="--c:${sc.css}">
         <header class="hp-head">
@@ -280,26 +288,11 @@ export function schoolScreen(o: SchoolScreenOpts) {
         <div class="hp-body" data-tab="${tab}">${body}</div>
         <footer class="hp-foot">${confirm}<button class="btn ghost" id="sc-back">Voltar</button></footer>
       </section>`;
-    const keep = screen().querySelector('.hc-scroll')?.scrollTop ?? 0;
-    const panel = screen().querySelector<HTMLElement>('.hero-panel'), oldBody = panel?.querySelector<HTMLElement>('.hp-body');
-    if (!full && panel && oldBody) {
-      // já está na tela: troca só o conteúdo, sem animação de entrada e sem mexer na rolagem
-      const same = oldBody.dataset.tab === tab, top = oldBody.scrollTop;
-      const tmp = document.createElement('div'); tmp.innerHTML = html;
-      const np = tmp.querySelector<HTMLElement>('.hero-panel')!;
-      panel.style.cssText = np.style.cssText;
-      panel.querySelector('.hp-head')!.replaceWith(np.querySelector('.hp-head')!);
-      panel.querySelector('.hp-tabs')!.replaceWith(np.querySelector('.hp-tabs')!);
-      const nb = np.querySelector<HTMLElement>('.hp-body')!;
-      if (same) nb.classList.add('still');
-      oldBody.replaceWith(nb);
-      if (same) nb.scrollTop = top;
-      panel.querySelector('.hp-foot')!.replaceWith(np.querySelector('.hp-foot')!);
-      const ncol = tmp.querySelector('.hero-classes'), ocol = screen().querySelector('.hero-classes');
-      if (ncol && ocol) ocol.querySelectorAll('.cl-item').forEach(el => el.classList.toggle('on', (el as HTMLElement).dataset.cl === cl));
-    } else if (o.mode === 'run') show(`<div class="hub inrun hero">${html}</div>`, false);
-    else showHub(html, 'hub-school hero');
-    const hs = screen().querySelector('.hc-scroll'); if (hs) hs.scrollTop = keep;
+    // depois do primeiro desenho, só o que mudou é trocado: nada pisca e a rolagem fica onde estava
+    if (o.mode === 'run') show(`<div class="hub inrun hero">${html}</div>`, false, drawn);
+    else showHub(html, 'hub-school hero', drawn);
+    // o corpo da aba leva data-tab: ao trocar de aba ele é um elemento novo (começa no topo e entra com fade curto)
+    drawn = true;
     screen().querySelectorAll<HTMLElement>('[data-tab]').forEach(el => { if (el.tagName === 'BUTTON') el.onclick = () => { tab = lastTab = el.dataset.tab as HeroTab; uiSfx.swap(); render(); }; });
     screen().querySelectorAll<HTMLElement>('.sc-item').forEach(el => el.onclick = () => pick(el.dataset.id as SchoolId));
     screen().querySelectorAll<HTMLElement>('.cl-item').forEach(el => el.onclick = () => {
@@ -385,7 +378,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
   const done = (f: () => void) => { window.removeEventListener('keydown', onKey); window.removeEventListener('resize', placeBar); closeSkill(false); f(); };
   window.addEventListener('keydown', onKey);
   window.addEventListener('resize', placeBar);
-  render(true);
+  render();
 }
 
 /** Telinha de instruções: tudo o que antes ficava espalhado na tela. */
@@ -431,7 +424,8 @@ export function setSchool(school: SchoolId) {
   fire.style.setProperty('--fc', sc.css);
 }
 
-const lvTag = (n: number) => n ? `<span class="lv">Nv ${n} → ${n + 1}</span>` : '<span class="lv new">Novo</span>';
+/** Nível em marcas: losangos cheios = nível atual, o aceso = o que esta escolha dá. */
+const lvTag = (n: number) => `<span class="lv-m" title="Nível ${n + 1}">${'<i></i>'.repeat(n)}<i class="nx"></i></span>`;
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const roman = (n: number) => ROMAN[n - 1] ?? String(n);
@@ -448,6 +442,7 @@ let wmKey: ((e: KeyboardEvent) => void) | null = null;
 export function worldMap(stage: number, relics: RelicId[], score: number, onGo: () => void, equip: RelicId[] = [], onEquip?: (r: RelicId) => void, onJump?: (i: number) => void) {
   const cycle = cycleOf(stage), first = cycle * THEMES.length, cur = stage - first;
   let open = cur;
+  let drawn = false;
   const draw = () => {
     const cards = THEMES.map((t, i) => {
       const st = first + i, s = st < stage ? 'done' : st === stage ? 'cur' : 'lock';
@@ -468,10 +463,15 @@ export function worldMap(stage: number, relics: RelicId[], score: number, onGo: 
       return `<button class="wm-sock${k >= 0 || passive ? ' on' : ''}" data-r="${r}" title="${RELICS[r].name}" style="--c:${RELICS[r].color}"${passive || !onEquip ? ' disabled' : ''}><img src="${UI_IMG}reliquias/${r}.webp" alt="${RELICS[r].name}">${passive ? '' : `<kbd>${k >= 0 ? RELIC_KEYS[k] : '+'}</kbd>`}</button>`;
     }).join('');
     const s = screen();
-    s.innerHTML = `<div class="wm" style="--bg:url(${UI_IMG}fases/${THEMES[open].boss.model}.webp)">
-      <div class="wm-top"><div class="wm-cyc"><span>Ciclo ${roman(cycle + 1)}</span><div class="wm-dots">${THEMES.map((t, i) => `<i class="${i < cur ? 'd' : i === cur ? 'c' : ''}" style="--c:${RELICS[t.boss.relic].color}"></i>`).join('')}</div></div>
+    const inner = `<div class="wm-top"><div class="wm-cyc"><span>Ciclo ${roman(cycle + 1)}</span><div class="wm-dots">${THEMES.map((t, i) => `<i class="${i < cur ? 'd' : i === cur ? 'c' : ''}" style="--c:${RELICS[t.boss.relic].color}"></i>`).join('')}</div></div>
         <div class="wm-eq">${eq}<div class="wm-gems">${icon('gem', 16)}<span class="num">${fmt(score)}</span></div></div></div>
-      <div class="wm-acc">${cards}</div></div>`;
+      <div class="wm-acc">${cards}</div>`;
+    const bg = `--bg:url(${UI_IMG}fases/${THEMES[open].boss.model}.webp)`;
+    const old = s.querySelector(':scope > .wm');
+    // ao trocar de fase o card abre deslizando (os mesmos elementos continuam na tela)
+    if (drawn && old) { old.setAttribute('style', bg); morph(old, inner); }
+    else s.innerHTML = `<div class="wm" style="${bg}">${inner}</div>`;
+    drawn = true;
     s.classList.remove('hub-on'); s.classList.add('on', 'wm-on');
     const go = document.getElementById('go'); if (go) go.onclick = e => { e.stopPropagation(); onGo(); };
     s.querySelectorAll<HTMLElement>('.wm-cd').forEach(el => el.onclick = e => {
@@ -507,13 +507,13 @@ export function upgradeChoice(options: Upgrade[], title: string, levels: Record<
 export function grimoire(list: Upgrade[], levels: Record<string, number>, crystals: number, school: SchoolId, cost: (lv: number) => number, onBuy: (u: Upgrade) => void, onClose: () => void) {
   const sc = SCHOOLS[school];
   show(`
-    <div class="grim-head"><div><div class="eyebrow" style="color:${sc.css}">Grimório · ${sc.name}</div><div class="title">Aprimorar</div></div>
+    <div class="grim-head"><div><div class="title">Grimório</div></div>
       <div class="purse">${icon('gem', 18)} <b class="num">${fmt(crystals)}</b></div></div>
     <div class="grim" id="grim">${list.map((u, i) => {
       const lv = levels[u.id] ?? 0, c = cost(lv), ok = crystals >= c;
-      return `<button class="g-item${u.school ? ' own' : ''}${ok ? '' : ' off'}" data-i="${i}" style="--c:${sc.css}"><span class="ic">${medal(u.icon, 22)}</span><span class="tx"><span class="nm">${u.name} ${lv ? `<span class="lv">Nv ${lv}</span>` : ''}</span><span class="ds">${u.desc}</span></span><span class="cost">${icon('gem', 13)} ${c}</span></button>`;
+      return `<button class="g-item${u.school ? ' own' : ''}${ok ? '' : ' off'}" data-i="${i}" style="--c:${sc.css}"><span class="ic">${medal(u.icon, 22)}</span><span class="tx"><span class="nm">${u.name} ${lv ? `<span class="lv-m" title="Nível ${lv}">${'<i></i>'.repeat(lv)}</span>` : ''}</span><span class="ds">${u.desc}</span></span><span class="cost">${icon('gem', 13)} ${c}</span></button>`;
     }).join('')}</div>
-    <div class="actions"><button class="btn ghost" id="close">${icon('x', 18)} Voltar ao jogo${isTouch() ? '' : ' <span class="kbd">Tab</span>'}</button></div>`, true);
+    <div class="actions"><button class="btn ghost" id="close">Fechar${isTouch() ? '' : ' <span class="kbd">Tab</span>'}</button></div>`, true);
   screen().querySelector('.panel')!.classList.add('wide');
   screen().querySelectorAll('.g-item').forEach(c => (c as HTMLElement).onclick = () => onBuy(list[Number((c as HTMLElement).dataset.i)]));
   $('close').onclick = onClose;
@@ -522,7 +522,7 @@ export function grimoire(list: Upgrade[], levels: Record<string, number>, crysta
 export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
   const r = RELICS[id];
   show(`
-    <div class="eyebrow">${upgraded ? 'Relíquia fortalecida' : 'Nova relíquia'}</div>
+    <div class="eyebrow">${upgraded ? 'Relíquia fortalecida' : 'Relíquia conquistada'}</div>
     <div class="relic-big" style="--c:${r.color}">${medal(RELIC_ICON[id], 60)}</div>
     <div class="title">${r.name}</div>
     <div class="subtitle">${upgraded ? 'Recarga 25% mais rápida.' : r.desc}</div>
@@ -534,23 +534,22 @@ export function relicGained(id: RelicId, upgraded: boolean, onOk: () => void) {
 export function gameOver(score: number, stage: number, floor: number, kills: number, gems: number, record: boolean, onRetry: () => void, onMenu: () => void) {
   const best = loadBest();
   show(`
-    <div class="eyebrow" style="color:var(--danger)">Você caiu</div>
     <div class="title">Fim da jornada</div>
-    <div class="where-ended">${themeOf(stage).name} · etapa ${stage + 1}, andar ${floor + 1}</div>
+    <div class="where-ended">${themeOf(stage).name} · ${roman(floor + 1)}</div>
     <div class="stats">
-      <div class="stat"><b>${fmt(score)}</b><span>pontos</span></div>
-      <div class="stat"><b>${fmt(kills)}</b><span>monstros</span></div>
-      <div class="stat"><b>${fmt(gems)}</b><span>cristais</span></div>
+      <div class="stat" title="Pontos">${icon('crown', 18)}<b>${fmt(score)}</b></div>
+      <div class="stat" title="Monstros">${icon('skull', 18)}<b>${fmt(kills)}</b></div>
+      <div class="stat" title="Cristais">${icon('gem', 18)}<b>${fmt(gems)}</b></div>
     </div>
     ${record ? `<div class="record big">${icon('trophy', 18)} Novo recorde!</div>` : best ? `<div class="record">${icon('trophy', 16)} Recorde <b class="num">${fmt(best.score)}</b></div>` : ''}
-    <div class="actions"><button class="btn" id="retry">${icon('rotate-ccw', 18, 2.25)} Recomeçar${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">${icon('house', 18)} Menu</button></div>`, true);
+    <div class="actions"><button class="btn" id="retry">Tentar de novo${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">Menu</button></div>`, true);
   $('retry').onclick = onRetry;
   $('menu').onclick = onMenu;
 }
 
 export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void) {
-  show(`<div class="eyebrow">Jogo pausado · progresso salvo</div><div class="title">Pausa</div>
-    <div class="actions pause-actions"><button class="btn" id="resume">${icon('play', 18, 2.25)} Continuar</button><button class="btn ghost" id="school">${icon('wizard-staff', 18)} Escola e ataques</button><button class="btn ghost" id="help">${icon('info', 18)} Como jogar</button><button class="btn ghost" id="menu">${icon('house', 18)} Salvar e sair</button><button class="btn ghost danger" id="quit">${icon('log-out', 18)} Desistir</button></div>
+  show(`<div class="title pause-t">Pausa <span class="saved" title="Progresso salvo">${icon('save', 16)}</span></div>
+    <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="help">Como jogar</button><button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button></div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
   volumeSliders();
   $('resume').onclick = onResume;
@@ -591,7 +590,7 @@ export function trainPanel(levels: string[] | null, cur = 0, onPick?: (i: number
   const el = $('train');
   el.classList.toggle('hidden', !levels);
   if (!levels) { el.innerHTML = ''; return; }
-  el.innerHTML = `<span class="tr-t">Bots <small>tecla B</small></span>` + levels.map((n, i) => `<button class="tr-b${i === cur ? ' on' : ''}" data-i="${i}">${n}</button>`).join('')
+  el.innerHTML = `<span class="tr-t">Bonecos de treino${isTouch() ? '' : ' <small>B</small>'}</span>` + levels.map((n, i) => `<button class="tr-b${i === cur ? ' on' : ''}" data-i="${i}">${n}</button>`).join('')
     + (stages ? `<span class="tr-t tr-f">Fase</span><select class="tr-s">${stages.names.map((n, i) => `<option value="${i}"${i === stages.cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` : '');
   const sel = el.querySelector<HTMLSelectElement>('.tr-s');
   if (sel && stages) { sel.onpointerdown = e => e.stopPropagation(); sel.onchange = () => { sel.blur(); stages.onPick(+sel.value); }; }
@@ -632,31 +631,42 @@ export interface HudData {
 
 let lastSlotsKey = '';
 let lastRelics = '';
+// O HUD é chamado a cada quadro: cada valor só é escrito na página quando muda,
+// para o navegador não refazer estilo e layout à toa durante a luta.
+const hudEl: Record<string, HTMLElement> = {};
+const hudLast: Record<string, string> = {};
+const he = (id: string) => hudEl[id] ??= $(id);
+function txt(id: string, v: string) { if (hudLast[id] !== v) { hudLast[id] = v; he(id).textContent = v; } }
+function htm(id: string, v: string) { if (hudLast[id] !== v) { hudLast[id] = v; he(id).innerHTML = v; } }
+function tog(id: string, cls: string, on: boolean) { const k = id + '.' + cls, v = on ? '1' : ''; if (hudLast[k] !== v) { hudLast[k] = v; he(id).classList.toggle(cls, on); } }
 export function updateHud(d: HudData) {
-  ($('hp-fill') as HTMLElement).style.width = `${Math.max(0, d.hp / d.maxHp) * 100}%`;
-  $('hp-text').textContent = `${Math.ceil(d.hp)} / ${d.maxHp}`;
+  fill(he('hp-fill'), d.hp / d.maxHp);
+  txt('hp-text', `${Math.ceil(d.hp)} / ${d.maxHp}`);
   let res = document.getElementById('res');
   if (d.res && !res) { res = document.createElement('div'); res.id = 'res'; res.className = 'res'; $('hp-text').closest('.hp')!.after(res); }
   if (res) {
-    res.classList.toggle('hidden', !d.res);
+    if (res.classList.contains('hidden') === !!d.res) res.classList.toggle('hidden', !d.res);
     if (d.res) {
       const k = `${d.res.label}|${d.res.v}`;
       if (res.dataset.k !== k) {
-        res.dataset.k = k;
-        res.innerHTML = `<span class="res-l">${d.res.label}</span>` + (d.res.dots
+        const bar = !d.res.dots && res.querySelector('.res-bar b');
+        if (bar && res.dataset.l === d.res.label) { fill(bar, d.res.v / d.res.max); res.querySelector('.res-n')!.textContent = String(Math.round(d.res.v)); }
+        else res.innerHTML = `<span class="res-l">${d.res.label}</span>` + (d.res.dots
           ? `<span class="res-dots">${Array.from({ length: d.res.max }, (_, i) => `<i class="${i < d.res!.v ? 'on' : ''}"></i>`).join('')}</span>`
-          : `<span class="res-bar"><b style="width:${(d.res.v / d.res.max) * 100}%"></b></span><span class="res-n num">${Math.round(d.res.v)}</span>`);
+          : `<span class="res-bar"><b style="transform:scaleX(${(d.res.v / d.res.max).toFixed(3)})"></b></span><span class="res-n num">${Math.round(d.res.v)}</span>`);
+        res.dataset.k = k; res.dataset.l = d.res.label;
       }
     }
   }
-  $('where').textContent = d.where;
-  $('objective').innerHTML = d.objective;
-  $('score').textContent = d.score.toLocaleString('pt-BR');
-  $('crys').textContent = String(d.crystals);
-  $('btn-grim').classList.toggle('glow', d.canBuy);
-  $('best').textContent = `Recorde: ${Math.max(d.best, d.score).toLocaleString('pt-BR')}`;
-  $('bossbar').classList.toggle('hidden', !d.boss);
-  if (d.boss) { $('boss-name').textContent = d.boss.name; ($('boss-fill') as HTMLElement).style.width = `${d.boss.frac * 100}%`; }
+  txt('where', d.where);
+  htm('objective', d.objective);
+  if (hudLast.scoreN !== String(d.score)) { hudLast.scoreN = String(d.score); txt('score', fmt(d.score)); }
+  txt('crys', String(d.crystals));
+  tog('btn-grim', 'glow', d.canBuy);
+  const best = Math.max(d.best, d.score);
+  if (hudLast.bestN !== String(best)) { hudLast.bestN = String(best); txt('best', `Recorde: ${fmt(best)}`); }
+  tog('bossbar', 'hidden', !d.boss);
+  if (d.boss) { txt('boss-name', d.boss.name); fill(he('boss-fill'), d.boss.frac); }
   const key = d.slots.map(s => s.key + s.icon).join('|');
   const bar = $('hotbar');
   if (key !== lastSlotsKey) {
@@ -668,11 +678,16 @@ export function updateHud(d: HudData) {
   d.slots.forEach((s, i) => {
     const el = bar.children[i] as HTMLElement;
     if (!el) return;
-    (el.querySelector('.cd') as HTMLElement).style.setProperty('--p', `${(1 - s.frac) * 100}%`);
+    // recarga em passos de 1%: o círculo só é redesenhado quando muda de verdade
+    const p = `${Math.round((1 - s.frac) * 100)}%`;
+    if (el.dataset.p !== p) { el.dataset.p = p; (el.querySelector('.cd') as HTMLElement).style.setProperty('--p', p); }
     const ready = s.frac >= 1;
-    if (ready && !el.classList.contains('ready') && el.dataset.seen) { el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+    const seen = !!el.dataset.seen;
     el.dataset.seen = '1';
+    if (ready === el.classList.contains('ready')) return;
     el.classList.toggle('ready', ready);
+    // ficou pronta: pulso curto pela API de animação, sem forçar layout (antes: offsetWidth)
+    if (ready && seen) pulse(el);
   });
   const eq = d.equip ?? d.relics;
   const rk = d.relics.join(',') + '|' + eq.join(',') + (d.canEquip ? '!' : '');
