@@ -22,7 +22,7 @@
   --ink-hi: #fff3d0;
   --ink: #eadfc6;
   --ink-2: #b9a98a;
-  --ink-3: #857862;
+  --ink-3: #9a8b72; /* contraste 5:1 sobre os painéis (WCAG AA) */
 
   /* metal */
   --bronze: #4a3820;
