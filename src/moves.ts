@@ -132,7 +132,8 @@ function stepWhirl(s: GameState, p: Player, dt: number, ev: GameEvent[]) {
 export function stepMoves(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
   const p = s.player;
   p.mcd ??= [0, 0, 0, 0];
-  for (let i = 0; i < 4; i++) p.mcd[i] = Math.max(0, (p.mcd[i] ?? 0) - dt);
+  const cdt = dt * ((p.lagT ?? 0) > 0 ? 0.5 : 1);
+  for (let i = 0; i < 4; i++) p.mcd[i] = Math.max(0, (p.mcd[i] ?? 0) - cdt);
   if (p.dead) { p.act = undefined; p.whirl = undefined; return; }
   stepWeapon(s, p, dt, ev);
   if (p.whirl) stepWhirl(s, p, dt, ev);
