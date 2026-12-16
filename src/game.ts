@@ -22,6 +22,8 @@ import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, step, TRAIN_LE
 import { cloneState, createRun, equippedRelics, GameState, Monster, newPlayer, placeAlly, Player, Shot, startStage, Zone } from './state';
 import { Coop, Msg, cleanCode } from './net/coop';
 import * as coopui from './coopui';
+import * as chat from './chat';
+import { cleanNick, getNick } from './nick';
 import * as contaui from './contaui';
 import * as save from './save';
 import { loadBest, submitScore } from './save';
@@ -294,6 +296,8 @@ export class Game {
   private bindInput() {
     window.addEventListener('keydown', e => {
       const k = e.code;
+      if (chat.opened() || (e.target as HTMLElement | null)?.closest?.('input, textarea')) return; // digitando: nada vira comando do jogo
+      if (k === 'Enter' && chat.enabled() && this.mode !== 'dead' && !e.repeat) { e.preventDefault(); chat.open(); return; }
       if (!this.keys.has(k)) { this.pressed.add(k); if (k === 'Space' && !e.repeat) this.novaReq = true; }
       this.keys.add(k);
       if (k === 'KeyB' && this.mode === 'play' && this.state?.training) this.setTrainLevel((this.state.training.level + 1) % TRAIN_LEVELS.length);
@@ -1175,6 +1179,9 @@ export class Game {
     ui.fx('hurt', this.hurtFx);
     if (document.hidden) return; // aba em segundo plano (jogo em dupla): só a simulação
     if (this.state && (this.mode === 'play' || this.mode === 'rewinding' || this.mode === 'dying') && !(this.isGuest && !this.guestReady)) this.hud();
+    // nick do parceiro: depois da câmera (com tremida) já posicionada, para não escorregar
+    const al = this.state?.ally;
+    if (al && this.allyActor) this.placeAllyTag(this.allyActor, al.floor === this.state.player.floor); else chat.allyTag(null);
     this.composer.render();
   }
 
@@ -1204,6 +1211,20 @@ export class Game {
     }
   }
 
+  /** Liga o chat da sala: o que eu escrevo vai pelo canal direto e aparece na minha tela também. */
+  private startChat(net: Coop) {
+    chat.enable(text => {
+      if (this.net !== net || !net.open) return;
+      net.send({ t: 'chat', x: text });
+      chat.add(getNick() || 'Você', text, true);
+    }, open => { if (open) { this.keys.clear(); this.pressed.clear(); this.mouseL = false; this.touchFire = false; } });
+  }
+
+  /** Nick antes de abrir/entrar numa sala (pedido só uma vez; fica guardado no navegador). */
+  private withNick(then: () => void) {
+    if (getNick()) then(); else coopui.askNick('', then, () => this.showMenu());
+  }
+
   private hookNet(net: Coop) {
     this.net = net;
     net.onMsg = m => { if (this.net === net) this.onNet(m); };
@@ -1213,6 +1234,7 @@ export class Game {
 
   /** Anfitrião: escolhe o herói (classe e escola), abre a sala e espera o segundo mago. */
   private createRoom() {
+    if (!getNick()) { this.withNick(() => this.createRoom()); return; }
     this.focus = 'school';
     this.openSchool('start', { host: true });
   }
@@ -1235,6 +1257,7 @@ export class Game {
    * num navegador novo entrava sempre como Mago de Arcano.
    */
   private joinRoom(prefill: string) {
+    if (!getNick()) { this.withNick(() => this.joinRoom(prefill)); return; }
     const pick = (code: string) => { this.focus = 'school'; this.openSchool('start', { code }); };
     if (cleanCode(prefill).length >= 4) { pick(prefill); return; }
     coopui.joinPrompt(prefill, pick, () => this.showMenu());
@@ -1246,7 +1269,7 @@ export class Game {
     this.focus = 'home';
     coopui.connecting(cleanCode(code), () => this.cancelRoom());
     const net = Coop.join(code, why => { if (this.net === net) { this.leaveCoop(); coopui.failed(why, () => this.showMenu()); } });
-    net.onOpen = () => { coopui.status('Conectado! Esperando o outro mago…'); const cls = save.getClass(); net.send({ t: 'hello', school, basic, lv: save.basicLv(basic), cls, kit: save.kitSlots(cls), nick: save.getNick(), v: 1 }); };
+    net.onOpen = () => { this.startChat(net); coopui.status('Conectado! Esperando o outro mago…'); const cls = save.getClass(); net.send({ t: 'hello', nick: getNick(), school, basic, lv: save.basicLv(basic), cls, kit: save.kitSlots(cls), v: 1 }); };
     this.hookNet(net);
   }
 
@@ -1261,6 +1284,7 @@ export class Game {
     this.guestReady = false;
     this.pendingScene = null;
     coopui.partnerHud(null);
+    chat.enable(null);
   }
 
   private netLost(why: string) {
@@ -1281,6 +1305,7 @@ export class Game {
   }
 
   private onNet(m: Msg) {
+    if (m.t === 'chat') { if (this.net) chat.add(this.partnerNick || 'Parceiro', m.x, false); return; }
     if (m.t === 'bye') { this.netLost(this.isGuest ? 'O anfitrião saiu da sala.' : 'O outro mago saiu da sala.'); return; }
     if (this.net?.role === 'host') {
       const s = this.state;
@@ -1290,8 +1315,9 @@ export class Game {
           this.guestBasic = { id: (m.basic as string) ?? '', lv: (m.lv as number) ?? 0 };
           this.guestCls = isClass(m.cls) ? m.cls : 'mago';
           this.guestKit = Array.isArray(m.kit) ? (m.kit as number[]) : undefined;
-          this.partnerNick = save.cleanNick(m.nick);
-          this.net.send({ t: 'welcome', school: this.hostSchool, nick: save.getNick() });
+          this.partnerNick = cleanNick(m.nick) || 'Parceiro';
+          this.net.send({ t: 'welcome', school: this.hostSchool, nick: getNick() });
+          this.startChat(this.net);
           if (this.mode === 'menu') this.startRun(this.hostSchool);
           break;
         case 'in': {
@@ -1323,7 +1349,7 @@ export class Game {
       case 'full': this.leaveCoop(); coopui.failed('Essa sala já está cheia (2 magos).', () => this.showMenu()); break;
       case 'welcome':
         this.hostSchool = m.school as SchoolId;
-        this.partnerNick = save.cleanNick(m.nick);
+        this.partnerNick = cleanNick(m.nick) || 'Parceiro';
         this.mode = 'choice';
         ui.setSchool(this.guestSchool);
         this.showHelp(() => { this.mode = 'menu'; coopui.waitHost('O outro mago está se preparando'); });
@@ -2398,9 +2424,20 @@ export class Game {
     return c === 'ladino' ? ['r', 'l'] : c === 'patrulheiro' ? ['l'] : ['r'];
   }
 
+  /** Nick (e balão do chat) em cima da cabeça do parceiro. */
+  private tagV = new THREE.Vector3();
+  private placeAllyTag(aa: Actor, sameFloor: boolean) {
+    if (!this.net || !sameFloor || this.mode === 'map' || this.mode === 'menu') { chat.allyTag(null); return; }
+    const v = this.tagV.copy(aa.root.position); v.y += 3.75;
+    v.project(this.camera);
+    if (v.z > 1 || Math.abs(v.x) > 1.05 || Math.abs(v.y) > 1.05) { chat.allyTag(null); return; }
+    const r = this.renderer.domElement.getBoundingClientRect();
+    chat.allyTag({ nick: this.partnerNick || 'Parceiro', x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height });
+  }
+
   private syncAlly(dt: number) {
     const a = this.state.ally;
-    if (!a) { if (this.allyActor) { this.allyHero?.dispose(); this.allyActor.dispose(); this.allyActor = null; this.allyHero = null; this.allyHand = null; } return; }
+    if (!a) { chat.allyTag(null); if (this.allyActor) { this.allyHero?.dispose(); this.allyActor.dispose(); this.allyActor = null; this.allyHero = null; this.allyHand = null; } return; }
     if (!this.allyActor) {
       // parceiro com a própria classe, escola (cores e aura) e golpes
       const cls = a.cls ?? 'mago';
@@ -2474,7 +2511,7 @@ export class Game {
     }
     if (s.ally) {
       const a = s.ally;
-      coopui.partnerHud({ name: `${this.partnerNick ? `${this.partnerNick} · ` : ''}${CLASSES[a.cls ?? 'mago'].name} · ${SCHOOLS[a.school].name}`, school: a.school, hp: a.hp, maxHp: a.maxHp, dead: a.dead, revive: (a.reviveT ?? 0) / REVIVE_TIME, floorDiff: a.floor - p.floor, code: this.net?.code ?? '' });
+      coopui.partnerHud({ name: `${this.partnerNick || 'Parceiro'} · ${CLASSES[a.cls ?? 'mago'].name}`, school: a.school, hp: a.hp, maxHp: a.maxHp, dead: a.dead, revive: (a.reviveT ?? 0) / REVIVE_TIME, floorDiff: a.floor - p.floor, code: this.net?.code ?? '' });
       if (p.dead && this.mode === 'play' && (this.isGuest ? this.hostMode === 'play' : true)) ui.centerMsg(`Você caiu\n${p.reviveT ? `Reerguendo ${Math.round((p.reviveT / REVIVE_TIME) * 100)}%` : 'Espere o parceiro chegar perto'}`, '#ffb0bd');
       else if (this.mode === 'play' && this.downMsg && (!this.isGuest || this.hostMode === 'play')) ui.centerMsg('');
       this.downMsg = p.dead;

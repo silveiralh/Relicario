@@ -1152,6 +1152,55 @@ body.touch .hotbar .g-relic::after { content: ''; position: absolute; inset: -4p
 }
 @media (prefers-reduced-motion: reduce) { .wm-rel img { animation: none; } .wm-cd { transition: none; } }
 
+/* ---------- chat da sala (jogo em dupla) ---------- */
+.nick-input, .coop .room-input.nick-input { pointer-events: auto; width: 300px; max-width: 80vw; font: 600 22px var(--font-ui); letter-spacing: 0; text-transform: none; text-align: center; color: var(--text); background: rgba(255,255,255,.06); border: none; border-radius: var(--r-card); padding: var(--s3) var(--s4); box-shadow: inset 0 0 0 1px var(--line); outline: none; }
+.nick-input:focus { box-shadow: inset 0 0 0 2px var(--accent); }
+.chat-btn { display: none; position: absolute; left: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); width: 44px; height: 44px; border-radius: var(--r-btn); place-items: center; color: var(--text); pointer-events: auto; cursor: pointer;
+  background: var(--surface); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 1px solid var(--line); box-shadow: var(--shadow); }
+body.chat-on .chat-btn { display: grid; }
+.chat-btn .cb-n { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 0; font-size: 11px; line-height: 18px; text-align: center; color: #1a1206; background: var(--gold-hi, #f3dc9c); display: none; }
+.chat-btn.has-new .cb-n { display: block; }
+.chat-btn.has-new { box-shadow: 0 0 0 2px rgba(243, 220, 156, .6), 0 0 12px rgba(214, 180, 106, .5); }
+/* mensagens: aparecem por poucos segundos e somem; não pegam toque nem clique */
+.chat-feed { position: fixed; z-index: 9; left: calc(var(--edge) + 56px); bottom: max(20px, env(safe-area-inset-bottom)); width: min(340px, 28vw); display: flex; flex-direction: column; gap: 3px; pointer-events: none; }
+.cf-line { font-size: 13px; line-height: 1.3; color: var(--ink, #fff); padding: 3px 9px; border-radius: 0; background: rgba(12, 10, 14, .72); border-left: 2px solid var(--gold-lo, #7a5a26); text-shadow: 0 1px 2px #000; overflow-wrap: anywhere; animation: cf-out .9s ease forwards; animation-play-state: running; align-self: flex-start; max-width: 100%; }
+.cf-line b { font-weight: 700; margin-right: 6px; color: var(--gold-hi, #f3dc9c); }
+.cf-line.mine b { color: var(--ink-2, #b9a98a); }
+.chat-feed.open .cf-line { animation: none; }
+@keyframes cf-out { from { opacity: 1; } to { opacity: 0; } }
+.chat-box { position: fixed; z-index: 35; left: var(--edge); bottom: max(20px, env(safe-area-inset-bottom)); width: min(460px, calc(100vw - 32px)); padding: var(--s2); border-radius: 16px; display: none; flex-direction: column; gap: var(--s2); }
+body.chat-open .chat-box { display: flex; }
+body.chat-open .chat-feed { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 104px); left: var(--edge); }
+.cx-row { display: flex; gap: 6px; }
+.cx-row input { flex: 1; min-width: 0; font: 500 16px var(--font-ui); color: var(--text); background: rgba(255,255,255,.07); border: none; border-radius: 10px; padding: 8px 12px; box-shadow: inset 0 0 0 1px var(--line); outline: none; }
+.cx-row input:focus { box-shadow: inset 0 0 0 2px var(--accent); }
+.cx-row .btn { padding: 8px 14px; min-height: 0; font-size: 14px; }
+.cx-row .cx-x { padding: 8px 10px; }
+.cx-quick { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.cx-q { flex: none; font: 600 13px var(--font-ui); color: var(--text); background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.cx-q:hover { background: rgba(255,255,255,.16); }
+/* nick e balão em cima do parceiro */
+.ally-tag { position: fixed; left: 0; top: 0; z-index: 8; display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; will-change: transform; }
+.ally-tag.on { display: flex; }
+.at-nick { font: 700 12px var(--font-ui); color: var(--gold-hi, #f3dc9c); text-shadow: 0 1px 3px #000, 0 0 6px #000; white-space: nowrap; }
+.at-bubble { display: none; max-width: 220px; font: 500 13px/1.3 var(--font-ui); color: var(--ink-hi, #fff3d0); background: var(--panel-bg, #16121a); padding: 5px 10px; border-radius: 0; box-shadow: var(--frame), 0 4px 14px rgba(0,0,0,.55); overflow-wrap: anywhere; text-align: center; position: relative; }
+.at-bubble::after { content: ''; position: absolute; left: 50%; bottom: -5px; margin-left: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: #0d0a0e; }
+.ally-tag.talk .at-bubble { display: block; animation: fade-in .2s var(--ease-out); }
+#screen.on ~ .ally-tag, body:has(#hud.hidden) .ally-tag { display: none; }
+
+/* celular deitado: o canto de baixo à esquerda é do analógico, então o chat fica em cima.
+   Em dupla o quadro do parceiro deixa o painel mais alto: pausa, tela cheia e chat descem para uma fila logo abaixo dele. */
+body.touch.chat-on #btn-pause, body.touch.chat-on #btn-fs, body.touch.chat-on .chat-btn { top: calc(max(16px, env(safe-area-inset-top)) + 150px); bottom: auto; width: 36px; height: 36px; left: max(10px, env(safe-area-inset-left)); }
+body.touch.chat-on .chat-btn { left: calc(max(10px, env(safe-area-inset-left)) + 44px); }
+body.touch.chat-on #btn-fs { left: calc(max(10px, env(safe-area-inset-left)) + 88px); }
+@media (max-height: 520px) and (orientation: landscape) {
+  body.touch.chat-on #btn-pause, body.touch.chat-on #btn-fs, body.touch.chat-on .chat-btn { top: calc(max(10px, env(safe-area-inset-top)) + 128px); }
+}
+body.touch .chat-feed { left: 50%; transform: translateX(-50%); bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 58px); width: min(360px, 44vw); align-items: center; }
+body.touch .cf-line { align-self: center; font-size: 12px; padding: 2px 8px; }
+body.touch .chat-box { left: 50%; transform: translateX(-50%); bottom: auto; top: max(8px, env(safe-area-inset-top)); width: min(560px, calc(100vw - 24px)); }
+body.touch.chat-open .chat-feed { top: calc(max(8px, env(safe-area-inset-top)) + 100px); bottom: auto; left: 50%; }
+
 /* marcas de nível (losangos) e números do fim com ícone */
 .lv-m { display: inline-flex; gap: 3px; vertical-align: 2px; margin-left: 6px; }
 .lv-m i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--text-3); }

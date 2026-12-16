@@ -3,6 +3,7 @@ import { GAME_NAME } from './config';
 import { medal } from './icons';
 import { fill } from './movimento';
 import { SCHOOLS, SchoolId } from './schools';
+import { cleanNick, getNick, NICK_MAX, NICK_MIN, setNick } from './nick';
 
 const $ = (id: string) => document.getElementById(id)!;
 const screen = () => $('screen');
@@ -63,6 +64,33 @@ function copy(text: string, btn: string, ok: string) {
   const b = $(btn);
   const old = b.innerHTML;
   navigator.clipboard?.writeText(text).then(() => { b.innerHTML = ok; setTimeout(() => { if (b.isConnected) b.innerHTML = old; }, 1600); }).catch(() => {});
+}
+
+/** Pede o nick (só na primeira vez que a pessoa joga em dupla). */
+export function askNick(prefill: string, onOk: () => void, onCancel: () => void) {
+  show(`
+    <div class="eyebrow">Jogo em dupla</div>
+    <div class="title">Seu apelido</div>
+    <div class="subtitle">Esse nome aparece para o outro mago, em cima do seu herói e no chat.</div>
+    <input class="room-input nick-input" id="nick-input" maxlength="${NICK_MAX}" autocomplete="nickname" autocapitalize="words" spellcheck="false" placeholder="Seu apelido" />
+    <div class="coop-err" id="coop-err"></div>
+    <div class="actions">
+      <button class="btn" id="nick-ok">Continuar</button>
+      <button class="btn ghost" id="cancel">Voltar</button>
+    </div>
+    <div class="small">De ${NICK_MIN} a ${NICK_MAX} letras ou números. Dá para trocar depois em Conta e save.</div>`);
+  const inp = $('nick-input') as HTMLInputElement;
+  inp.value = prefill || getNick();
+  const go = () => {
+    const n = cleanNick(inp.value);
+    if (!n) { status(`Use de ${NICK_MIN} a ${NICK_MAX} letras ou números.`, true); inp.focus(); return; }
+    setNick(n); onOk();
+  };
+  inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+  inp.addEventListener('keyup', e => e.stopPropagation());
+  $('nick-ok').onclick = go;
+  $('cancel').onclick = onCancel;
+  if (!document.body.classList.contains('touch')) setTimeout(() => inp.focus(), 50);
 }
 
 /** Pede o código da sala. */
