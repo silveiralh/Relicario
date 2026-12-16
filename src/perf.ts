@@ -1,3 +1,4 @@
+import { fill } from './movimento';
 // Modo leve (teste de desempenho): menos pixels, sombra mais simples, bloom menor e
 // shaders compilados antes da luta. O painel de teste só aparece abrindo o jogo com #teste no
 // endereço (ou VITE_TESTE=1 no build); o botão dele liga/desliga e fica salvo no navegador.
@@ -40,7 +41,7 @@ export function prepOverlay(title: string): { set: (k: number, msg?: string) => 
   document.body.appendChild(el);
   const bar = el.querySelector('.prep-bar i') as HTMLElement, sub = el.querySelector('.prep-s') as HTMLElement;
   return {
-    set: (k, msg) => { bar.style.width = `${Math.round(k * 100)}%`; if (msg) sub.textContent = msg; },
+    set: (k, msg) => { fill(bar, k); if (msg) sub.textContent = msg; },
     done: () => { el.classList.add('out'); setTimeout(() => el.remove(), 380); },
   };
 }
