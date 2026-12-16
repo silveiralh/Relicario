@@ -417,7 +417,7 @@ export function upgradeChoice(options: Upgrade[], title: string, levels: Record<
 export function grimoire(list: Upgrade[], levels: Record<string, number>, crystals: number, school: SchoolId, cost: (lv: number) => number, onBuy: (u: Upgrade) => void, onClose: () => void) {
   const sc = SCHOOLS[school];
   show(`
-    <div class="grim-head"><div><div class="title" style="color:${sc.css}">Grimório</div></div>
+    <div class="grim-head"><div><div class="title">Grimório</div></div>
       <div class="purse">${icon('gem', 18)} <b class="num">${fmt(crystals)}</b></div></div>
     <div class="grim" id="grim">${list.map((u, i) => {
       const lv = levels[u.id] ?? 0, c = cost(lv), ok = crystals >= c;
