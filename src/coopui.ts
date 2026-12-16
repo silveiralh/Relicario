@@ -1,6 +1,7 @@
 // Telas do jogo em dupla (sala com código, entrar pelo código, status do parceiro no HUD).
 import { GAME_NAME } from './config';
 import { medal } from './icons';
+import { fill } from './movimento';
 import { SCHOOLS, SchoolId } from './schools';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -137,6 +138,6 @@ export function partnerHud(d: { name: string; school: SchoolId; hp: number; maxH
   if (ic.dataset.s !== d.school) { ic.dataset.s = d.school; ic.innerHTML = medal(sc.icon, 18); }
   const where = d.dead ? (d.revive > 0 ? ` · reerguendo ${Math.round(d.revive * 100)}%` : ' · caído, fique ao lado') : d.floorDiff > 0 ? ' · andar acima' : d.floorDiff < 0 ? ' · andar abaixo' : '';
   (el.querySelector('.p-nm') as HTMLElement).textContent = `${d.name}${where}`;
-  (el.querySelector('.p-hp div') as HTMLElement).style.width = `${d.dead ? 0 : Math.max(0, d.hp / d.maxHp) * 100}%`;
+  fill(el.querySelector('.p-hp div'), d.dead ? 0 : d.hp / d.maxHp);
   el.classList.toggle('down', d.dead);
 }

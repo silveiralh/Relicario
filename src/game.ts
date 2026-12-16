@@ -276,8 +276,11 @@ export class Game {
   }
 
   // ---------------- configuração ----------------
+  // tamanho da tela guardado: ler clientWidth a cada quadro obriga o navegador a refazer o layout na hora
+  private hostW = 1;
+  private hostH = 1;
   private resize() {
-    const w = this.host.clientWidth, h = this.host.clientHeight, a = w / h;
+    const w = this.hostW = this.host.clientWidth || 1, h = this.hostH = this.host.clientHeight || 1, a = w / h;
     const v = a < 1 ? Math.max(VIEW, 14 / a) : Math.max(VIEW, 24 / a);
     Object.assign(this.camera, { left: -v * a / 2, right: v * a / 2, top: v / 2, bottom: -v / 2 });
     this.camera.updateProjectionMatrix();
@@ -648,7 +651,7 @@ export class Game {
 
   /** Câmera da vitrine (em perspectiva): o mago grande no centro, com aproximação ao abrir. */
   private showcaseCam() {
-    const w = this.host.clientWidth, h = this.host.clientHeight, a = w / h;
+    const w = this.hostW, h = this.hostH, a = w / h;
     const portrait = a < 0.9, short = !portrait && h < 520, home = this.focus === 'home';
     // altura visível na distância do mago e onde o centro dele fica na tela (fração a partir do topo)
     let vis: number, at: number;
