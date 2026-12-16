@@ -230,10 +230,10 @@ body.touch .slot { width: 52px; height: 52px; }
   .hp span { font-size: 11px; min-width: 0; }
   .relics-owned:not(:empty) { margin-top: var(--s2); }
   .relics-owned .r { width: 22px; height: 22px; }
-  .hud-tc { top: calc(max(10px, env(safe-area-inset-top)) + 96px); left: 10px; transform: none; width: auto; max-width: calc(100vw - 150px); align-items: flex-start; text-align: left; }
+  .hud-tc { top: calc(max(10px, env(safe-area-inset-top)) + 96px); left: 10px; transform: none; width: auto; max-width: calc(100vw - 190px); align-items: flex-start; text-align: left; }
   .hud-tc .where-box { border-radius: 14px; }
   .where, .objective { white-space: normal; }
-  #minimap { width: 96px !important; height: 96px !important; margin-top: 6px !important; border-radius: 10px !important; }
+  #minimap { width: 136px !important; height: 136px !important; margin-top: 6px !important; border-radius: 10px !important; }
   .hud-tc .where-box { padding: 6px var(--s3); }
   .where { font-size: 10px; }
   .objective { font-size: 12px; }
@@ -406,7 +406,7 @@ body.touch .slot { width: 52px; height: 52px; }
   .bossbar { width: 300px; padding: var(--s2) var(--s3); }
   .hud-tr { top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); padding: 6px var(--s3); border-radius: 16px; }
   .score { font-size: 18px; } .best { font-size: 10px; }
-  #minimap { width: 88px !important; height: 88px !important; margin-top: 4px !important; border-radius: 10px !important; }
+  #minimap { width: 128px !important; height: 128px !important; margin-top: 4px !important; border-radius: 10px !important; }
   body.touch #btn-pause, body.touch #btn-fs { top: auto; right: auto; width: 40px; height: 40px; left: max(10px, env(safe-area-inset-left)); top: 96px; }
   body.touch #btn-fs { left: calc(max(10px, env(safe-area-inset-left)) + 48px); }
   body.touch #btn-fire { width: 72px; height: 72px; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); }
@@ -1260,3 +1260,7 @@ button.pv-rel:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent
   .pv-bar .pv-tx { display: none; }
   .pv-bar .btn.sm { padding: 6px 9px; font-size: 12px; }
 }
+
+/* mapa do andar aberto: o mesmo minimapa, no meio da tela */
+#minimap.mm-big { position: fixed !important; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; margin: 0 !important;
+  width: min(78vh, 78vw, 620px) !important; height: min(78vh, 78vw, 620px) !important; background: rgba(10, 8, 12, .9) !important; }

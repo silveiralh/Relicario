@@ -190,7 +190,7 @@ export type PuzzleKind = 'plates' | 'targets' | 'sequence' | 'timed';
 
 export function levelParams(stage: number, level: number, rand: () => number): LevelParams {
   const d = difficulty(stage, level);
-  const size = Math.min(42, 26 + 4 * Math.floor(d / 1.3)); // sempre par, para os andares se alinharem
+  const size = Math.min(48, 32 + 4 * Math.floor(d / 1.3)); // sempre par, para os andares se alinharem
   const kinds: MonsterKind[] = ['minion'];
   if (d >= 1.2) kinds.push('mage');
   if (d >= 1.4) kinds.push('flyer');

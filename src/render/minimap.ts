@@ -11,19 +11,36 @@ export class Minimap {
   private base = document.createElement('canvas');
   private baseKey = '';
   private last = 0;
-  private readonly size = 150;
+  private readonly size = 220;
+  private big = false;
 
   constructor() {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.width = this.canvas.height = this.size * dpr;
     this.canvas.id = 'minimap';
     this.canvas.style.cssText = `width:${this.size}px;height:${this.size}px;margin-top:8px;border-radius:14px;
-      background:rgba(10,8,24,.55);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(6px);display:block;margin-left:auto`;
+      background:rgba(10,8,24,.55);border:1px solid rgba(255,255,255,.12);display:block;margin-left:auto;pointer-events:auto;cursor:pointer`;
+    this.canvas.title = 'Mapa do andar (Tab)';
+    this.canvas.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); this.toggle(); });
+    addEventListener('keydown', e => {
+      if (e.repeat || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
+      if (e.code === 'Tab' && this.canvas.style.display !== 'none' && this.canvas.offsetParent) { e.preventDefault(); this.toggle(); }
+      else if (e.code === 'Escape' && this.big) this.toggle(false);
+    });
     const host = document.querySelector('#hud .hud-tr') ?? document.getElementById('hud');
     host?.appendChild(this.canvas);
   }
 
-  show(on: boolean) { this.canvas.style.display = on ? 'block' : 'none'; }
+  show(on: boolean) { this.canvas.style.display = on ? 'block' : 'none'; if (!on && this.big) this.toggle(false); }
+
+  /** Abre o mapa do andar inteiro no meio da tela (toque no minimapa ou tecla Tab) e fecha do mesmo jeito. */
+  toggle(on = !this.big) {
+    this.big = on;
+    this.canvas.classList.toggle('mm-big', on);
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.canvas.width = this.canvas.height = (on ? 420 : this.size) * dpr;
+    this.baseKey = ''; this.last = 0;
+  }
 
   private transform(g: CanvasRenderingContext2D, f: Floor, w: number) {
     const cells = f.size * Math.SQRT2;
