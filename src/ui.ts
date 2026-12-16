@@ -245,7 +245,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
         <div class="sec">Teste</div>
         <label class="test"><input type="checkbox" id="sc-test"${o.testUnlock ? ' checked' : ''}> Liberar todos os ataques básicos</label>`;
     }
-    const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${icon(o.okLabel ? 'portal' : 'play', 18)} ${o.okLabel ?? 'Começar'}</button>` : '';
+    const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${o.okLabel ?? 'Começar'}</button>` : '';
     const html = `${classCol}
       <section class="hero-panel" style="--c:${sc.css}">
         <header class="hp-head">
@@ -423,7 +423,7 @@ export function grimoire(list: Upgrade[], levels: Record<string, number>, crysta
       const lv = levels[u.id] ?? 0, c = cost(lv), ok = crystals >= c;
       return `<button class="g-item${u.school ? ' own' : ''}${ok ? '' : ' off'}" data-i="${i}" style="--c:${sc.css}"><span class="ic">${medal(u.icon, 22)}</span><span class="tx"><span class="nm">${u.name} ${lv ? `<span class="lv">Nv ${lv}</span>` : ''}</span><span class="ds">${u.desc}</span></span><span class="cost">${icon('gem', 13)} ${c}</span></button>`;
     }).join('')}</div>
-    <div class="actions"><button class="btn ghost" id="close">${icon('x', 18)} Voltar ao jogo${isTouch() ? '' : ' <span class="kbd">Tab</span>'}</button></div>`, true);
+    <div class="actions"><button class="btn ghost" id="close">Voltar ao jogo${isTouch() ? '' : ' <span class="kbd">Tab</span>'}</button></div>`, true);
   screen().querySelector('.panel')!.classList.add('wide');
   screen().querySelectorAll('.g-item').forEach(c => (c as HTMLElement).onclick = () => onBuy(list[Number((c as HTMLElement).dataset.i)]));
   $('close').onclick = onClose;
@@ -453,14 +453,14 @@ export function gameOver(score: number, stage: number, floor: number, kills: num
       <div class="stat"><b>${fmt(gems)}</b><span>cristais</span></div>
     </div>
     ${record ? `<div class="record big">${icon('trophy', 18)} Novo recorde!</div>` : best ? `<div class="record">${icon('trophy', 16)} Recorde <b class="num">${fmt(best.score)}</b></div>` : ''}
-    <div class="actions"><button class="btn" id="retry">${icon('rotate-ccw', 18, 2.25)} Recomeçar${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">${icon('house', 18)} Menu</button></div>`, true);
+    <div class="actions"><button class="btn" id="retry">Recomeçar${isTouch() ? '' : ' <span class="kbd">Enter</span>'}</button><button class="btn ghost" id="menu">Menu</button></div>`, true);
   $('retry').onclick = onRetry;
   $('menu').onclick = onMenu;
 }
 
 export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void) {
   show(`<div class="eyebrow">Jogo pausado · progresso salvo</div><div class="title">Pausa</div>
-    <div class="actions pause-actions"><button class="btn" id="resume">${icon('play', 18, 2.25)} Continuar</button><button class="btn ghost" id="school">${icon('wizard-staff', 18)} Escola e ataques</button><button class="btn ghost" id="help">${icon('info', 18)} Como jogar</button><button class="btn ghost" id="menu">${icon('house', 18)} Salvar e sair</button><button class="btn ghost danger" id="quit">${icon('log-out', 18)} Desistir</button></div>
+    <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="help">Como jogar</button><button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button></div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
   volumeSliders();
   $('resume').onclick = onResume;
