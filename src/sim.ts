@@ -786,7 +786,7 @@ export function movePlayer(s: GameState, input: Input, dt: number, ev: GameEvent
     }
   } else {
     const stun = (p.stunT ?? 0) > 0 && !ghost;
-    const speed = PLAYER.speed * p.stats.speedMul * (p.slowT > 0 && !ghost ? 0.5 : 1) * (ghost ? 1.25 : 1) * moveRoot(p);
+    const speed = PLAYER.speed * p.stats.speedMul * (p.slowT > 0 && !ghost ? 0.5 : 1) * ((p.hasteT ?? 0) > 0 ? 1.4 : 1) * (ghost ? 1.25 : 1) * moveRoot(p);
     p.moving = !input.busy && !stun && (input.moveX !== 0 || input.moveY !== 0);
     // no gelo a velocidade muda devagar: o herói demora a arrancar e a parar
     const ice = !ghost && onIce(s, p), wx2 = p.moving ? input.moveX * speed : 0, wy2 = p.moving ? input.moveY * speed : 0;
@@ -903,7 +903,7 @@ function stepPlayer(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
   p.invT = Math.max(0, p.invT - dt);
   p.hurtT = Math.max(0, p.hurtT - dt);
   p.slowT = Math.max(0, p.slowT - dt);
-  for (const k of ['darkT', 'markT', 'stunT', 'stunCd', 'holdT', 'lagT', 'chillT', 'iceT'] as const) if ((p[k] ?? 0) > 0) p[k] = Math.max(0, p[k]! - dt);
+  for (const k of ['darkT', 'markT', 'stunT', 'stunCd', 'holdT', 'hasteT', 'lagT', 'chillT', 'iceT'] as const) if ((p[k] ?? 0) > 0) p[k] = Math.max(0, p[k]! - dt);
   if ((p.pushT ?? 0) > 0) p.pushT = Math.max(0, p.pushT! - dt);
   if ((p.poisonT ?? 0) > 0 || (p.burnT ?? 0) > 0) {
     // veneno e queimadura: dano pequeno a cada meio segundo, nunca mata sozinho

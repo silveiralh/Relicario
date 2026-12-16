@@ -1834,11 +1834,11 @@ export class Game {
         case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); dicas.trigger('horda:emboscada'); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
         case 'reinforce': ui.banner('Reforços', '', 1400); dicas.trigger('horda:reforco'); break;
         case 'hazard': {
-          if (e.kind === 'rock' || e.kind === 'ice') {
+          if (e.kind === 'rock' || e.kind === 'ice' || e.kind === 'ball') {
             // pedra ou estalactite caindo do alto até o aviso no chão
             const ice = e.kind === 'ice';
-            const o = new THREE.Mesh(ice ? new THREE.ConeGeometry(0.45, 1.8, 6) : new THREE.IcosahedronGeometry(0.7, 0),
-              new THREE.MeshStandardMaterial({ color: ice ? 0xbfe8ff : 0x6b5a4c, emissive: ice ? 0x3a6a9a : 0x000000, roughness: ice ? 0.2 : 0.9, flatShading: true }));
+            const o = new THREE.Mesh(ice ? new THREE.ConeGeometry(0.45, 1.8, 6) : e.kind === 'ball' ? new THREE.SphereGeometry(0.5, 10, 8) : new THREE.IcosahedronGeometry(0.7, 0),
+              new THREE.MeshStandardMaterial({ color: ice ? 0xbfe8ff : e.kind === 'ball' ? 0x1a1c22 : 0x6b5a4c, emissive: ice ? 0x3a6a9a : 0x000000, roughness: ice ? 0.2 : 0.9, flatShading: true }));
             if (ice) o.rotation.x = Math.PI;
             o.position.copy(this.v(e.x, e.y, e.h + 14));
             this.scene.add(o); this.hazDrops.push({ o, t: 0, T: e.t, y: e.h });
@@ -1847,6 +1847,10 @@ export class Game {
           else if (e.kind === 'sarc') { this.particles.burst(this.v(e.x, e.y, e.h + 0.8), 22, [0x8a8f98, 0xcfc4a8], 4, 0.6); this.shake(0.12); }
           else if (e.kind === 'bell') { this.particles.burst(this.v(e.x, e.y, e.h + 1.8), 30, [0xffd27a, 0xbfe8ff], 8, 0.7); this.shake(0.25); sfx2.solved(); ui.banner('O sino chama os mortos', '', 1600); }
           else if (e.kind === 'root') this.particles.burst(this.v(e.x, e.y, e.h + 0.3), 18, [0x3fbf6a, 0x5a3a1c], 4, 0.5);
+          else if (e.kind === 'beam') { this.particles.burst(this.v(e.x, e.y, e.h + 0.9), 14, [0xff5ad0, 0xffffff], 5, 0.4); this.shake(0.1); }
+          else if (e.kind === 'rune') this.particles.burst(this.v(e.x, e.y, e.h + 0.4), 20, e.t > 0 ? [0xffd27a, 0xffffff] : [0x9a5cff, 0x4a2a9a], 5, 0.6);
+          else if (e.kind === 'portal') { this.particles.burst(this.v(e.x, e.y, e.h + 0.9), 26, [0x7de8ff, 0xffffff], 6, 0.6); if (e.t === 1) { this.epoch++; sfx2.plate(); } }
+          else if (e.kind === 'flicker') ui.banner('As luzes piscam', '', 1200);
           else if (e.kind === 'bloom') this.particles.burst(this.v(e.x, e.y, e.h + 0.8), 26, [0x7dffa0, 0xdff6ff], 4, 0.8);
           break;
         }
@@ -2550,7 +2554,7 @@ export class Game {
     // perigos próprios do mapa (jatos de lava, barris, gelo, carrinho)
     const hazIds = new Set<number>();
     for (const hz of s.haz ?? []) {
-      if (hz.floor !== p.floor || hz.kind === 'fall') continue;
+      if (hz.floor !== p.floor || hz.kind === 'fall' || hz.kind === 'dark') continue;
       hazIds.add(hz.id);
       let o = this.hazMeshes.get(hz.id);
       if (!o) {
@@ -2631,6 +2635,39 @@ export class Game {
           const bud = new THREE.Mesh(new THREE.IcosahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: 0xdff6ff, emissive: 0x7dc8ff, emissiveIntensity: 1.6, flatShading: true })); bud.position.y = 1.05; bud.name = 'bud';
           const halo = flat(new THREE.RingGeometry(0.5, 0.95, 20), 0x9fdcff, 0.5); halo.position.y = 0.08; halo.name = 'halo';
           g.add(stem, bud, halo); g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'beam') {
+          const L = hz.x0! * 2;
+          const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.5, 8), new THREE.MeshStandardMaterial({ color: 0xc9c2d8, metalness: 0.5, roughness: 0.4, flatShading: true })); base.position.y = 0.25;
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.5, 0), new THREE.MeshStandardMaterial({ color: 0xffd6f4, emissive: 0xff5ad0, emissiveIntensity: 2, flatShading: true })); gem.position.y = 1.3; gem.name = 'gem';
+          const beam = new THREE.Group(); beam.name = 'beam';
+          for (const [w, op] of [[0.9, 0.22], [0.35, 0.6]] as const) { const b = new THREE.Mesh(new THREE.BoxGeometry(L, w * 0.5, w), new THREE.MeshBasicMaterial({ color: 0xff7ae0, transparent: true, opacity: op, depthWrite: false, blending: THREE.AdditiveBlending })); b.position.set(L / 2, 1.0, 0); beam.add(b); }
+          const trail = flat(new THREE.PlaneGeometry(L, 0.9), 0xff5ad0, 0.3); trail.position.set(L / 2, 0.08, 0); beam.add(trail);
+          g.add(base, gem, beam); g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'rune') {
+          const c = hz.dir! > 0 ? 0xffd27a : 0x9a5cff;
+          g.add(flat(new THREE.CircleGeometry(0.95, 6), c, 0.3), flat(new THREE.RingGeometry(0.8, 0.98, 6), c, 0.9), flat(new THREE.RingGeometry(0.3, 0.42, hz.dir! > 0 ? 3 : 4), c, 0.9));
+          g.position.set(wx(hz.x), hh + 0.06, wz(hz.y));
+        } else if (hz.kind === 'portal') {
+          if (this.theme.name.startsWith('Solar')) {
+            // porta solta no meio do cômodo, com o vão aceso
+            const wood = new THREE.MeshStandardMaterial({ color: 0x3a2a3c, roughness: 0.8, flatShading: true });
+            for (const x of [-0.75, 0.75]) { const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.7, 0.3), wood); post.position.set(x, 1.35, 0); g.add(post); }
+            const top = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.25, 0.34), wood); top.position.y = 2.7;
+            const veil = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 2.5), new THREE.MeshBasicMaterial({ color: 0xffb84a, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })); veil.position.y = 1.3; veil.name = 'veil';
+            g.add(top, veil); g.rotation.y = Math.PI / 4;
+          } else {
+            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.09, 6, 20), new THREE.MeshBasicMaterial({ color: 0x7de8ff })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.25; ring.name = 'veil';
+            g.add(ring, flat(new THREE.CircleGeometry(0.8, 20), 0x7de8ff, 0.4));
+          }
+          g.position.set(wx(hz.x), hh + 0.05, wz(hz.y));
+        } else if (hz.kind === 'tide') {
+          const m = flat(new THREE.PlaneGeometry(Math.abs(wx(hz.x1!) - wx(hz.x0!)), Math.abs(wz(hz.y1!) - wz(hz.y0!))), 0x2a9ad8, 0.1, false); m.name = 'water';
+          m.position.set((wx(hz.x0!) + wx(hz.x1!)) / 2, hh + 0.07, (wz(hz.y0!) + wz(hz.y1!)) / 2); g.add(m);
+        } else if (hz.kind === 'cannon') {
+          const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 1.1), new THREE.MeshStandardMaterial({ color: 0x4a3524, roughness: 0.9, flatShading: true })); base.position.y = 0.25;
+          const gun = new THREE.Group(); gun.name = 'gun'; gun.position.y = 0.8;
+          const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 1.7, 10), new THREE.MeshStandardMaterial({ color: 0x23262c, metalness: 0.7, roughness: 0.4 })); barrel.rotation.z = -Math.PI / 2 + 0.35; barrel.position.set(0.5, 0.2, 0);
+          gun.add(barrel); g.add(base, gun); g.position.set(wx(hz.x), hh, wz(hz.y));
         } else if (hz.kind === 'cart') {
           // trilhos fixos no chão e o carrinho, que anda dentro do grupo
           const rails = new THREE.Group(), L = Math.hypot(wx(hz.x1!) - wx(hz.x0!), wz(hz.y1!) - wz(hz.y0!)) + 1.6, ang = Math.atan2(wz(hz.y1!) - wz(hz.y0!), wx(hz.x1!) - wx(hz.x0!));
@@ -2677,6 +2714,23 @@ export class Game {
         const on = !(hz.k! > 0), bud = o.getObjectByName('bud')!;
         bud.scale.setScalar(on ? 1 + Math.sin(t * 3) * 0.08 : 0.45); o.getObjectByName('halo')!.visible = on;
         if (dt > 0 && on && Math.random() < 0.12) this.spellFx.P({ tex: 'spark_05', p: V3(wx(hz.x) + (Math.random() - 0.5) * 0.8, o.position.y + 0.9, wz(hz.y) + (Math.random() - 0.5) * 0.8), v: V3(0, 0.8, 0), c: 0xbfe8ff, s0: 0.18, s1: 0, life: 0.7 });
+      } else if (hz.kind === 'beam') {
+        o.getObjectByName('beam')!.rotation.y = -hz.t; o.getObjectByName('gem')!.rotation.y = t * 2;
+      } else if (hz.kind === 'rune') {
+        const on = !(hz.k! > 0);
+        o.children.forEach((c, n) => { ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (n ? 0.9 : 0.3) * (on ? 0.75 + Math.sin(t * 4) * 0.25 : 0.2); });
+        o.children[2].rotation.z = t;
+      } else if (hz.kind === 'portal') {
+        const v = o.getObjectByName('veil') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>, on = !(hz.k! > 0);
+        v.material.opacity = on ? 0.45 + Math.sin(t * 3) * 0.15 : 0.12; v.material.transparent = true;
+        if (dt > 0 && on && Math.random() < 0.2) this.spellFx.P({ tex: 'spark_05', p: V3(wx(hz.x) + (Math.random() - 0.5) * 1.2, o.position.y + 0.2, wz(hz.y) + (Math.random() - 0.5) * 1.2), v: V3(0, 1.4, 0), c: this.theme.name.startsWith('Solar') ? 0xffb84a : 0x7de8ff, s0: 0.2, s1: 0, life: 0.7 });
+      } else if (hz.kind === 'tide') {
+        // seco: quase some; subindo: pisca; cheio: azul forte
+        const w = o.getObjectByName('water') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+        w.material.opacity = hz.t < 5 ? 0.08 : hz.t < 6.5 ? 0.15 + ((hz.t - 5) / 1.5) * 0.25 + Math.sin(t * 12) * 0.08 : 0.6 + Math.sin(t * 2) * 0.05;
+      } else if (hz.kind === 'cannon') {
+        const gun = o.getObjectByName('gun')!;
+        gun.rotation.y = lerpAngle(gun.rotation.y, -hz.dir!, Math.min(1, dt * 8));
       } else if (hz.kind === 'cart') {
         const c = o.getObjectByName('cart')!;
         c.position.set(wx(hz.x), heightAt(hz.floor, hz.x, hz.y) + 0.06, wz(hz.y));

@@ -59,7 +59,7 @@ export interface Player {
   /** efeitos próprios dos mapas: escuridão, marca, trava (choque/gelo), atraso das recargas, acertos de frio seguidos */
   /** velocidade guardada: no gelo do Abismo o herói desliza */
   ivx?: number; ivy?: number;
-  darkT?: number; markT?: number; stunT?: number; stunCd?: number; holdT?: number; lagT?: number; chillN?: number; chillT?: number; iceT?: number;
+  darkT?: number; markT?: number; stunT?: number; stunCd?: number; holdT?: number; hasteT?: number; lagT?: number; chillN?: number; chillT?: number; iceT?: number;
 }
 
 /** Golpe de relíquia que acontece daqui a t segundos: num inimigo (id) ou numa área (x, y, r). */
@@ -138,7 +138,7 @@ export interface Echo { t: number; x: number; y: number; ang: number; floor: num
 export interface Chest { id: number; x: number; y: number; floor: number; open: boolean }
 
 /** Perigo ou interação própria do mapa (ver hazards.ts). t = relógio do tipo; x0..y1 = área do gelo ou trilho do carrinho. */
-export interface Haz { id: number; floor: number; kind: 'vent' | 'barrel' | 'ice' | 'thin' | 'fall' | 'cart' | 'pend' | 'sarc' | 'fog' | 'grass' | 'bell' | 'root' | 'flower'; x: number; y: number; t: number; x0?: number; y0?: number; x1?: number; y1?: number; dir?: number; k?: number; dead?: 1 }
+export interface Haz { id: number; floor: number; kind: 'vent' | 'barrel' | 'ice' | 'thin' | 'fall' | 'cart' | 'pend' | 'sarc' | 'fog' | 'grass' | 'bell' | 'root' | 'flower' | 'beam' | 'rune' | 'portal' | 'tide' | 'cannon' | 'dark'; x: number; y: number; t: number; x0?: number; y0?: number; x1?: number; y1?: number; dir?: number; k?: number; dead?: 1 }
 
 /** Emboscada: cômodo vazio que fecha quando o herói pisa no meio e solta ondas curtas. st: 0 armada, 1 lutando, 2 vencida. */
 export interface Ambush { id: number; floor: number; x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; st: 0 | 1 | 2; wave: number; waves: number; t: number }

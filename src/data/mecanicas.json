@@ -26,10 +26,10 @@
   {"id": "bosque", "nome": "Bosque do Luar", "noJogo": true, "perigo": "Raízes no chão prendem por 1 segundo quem pisa nelas, inclusive inimigos.", "interacao": "O mato alto e claro esconde inimigos, e a flor da lua cura quem encosta ferido."},
   {"id": "forja", "nome": "Forja Vulcânica", "noJogo": true, "perigo": "Jatos de lava sobem do chão em ritmo. O anel acende um segundo antes.", "interacao": "Barris vermelhos explodem ao levar um golpe, um tiro ou outra explosão. Ferem inimigos também."},
   {"id": "abismo", "nome": "Abismo Glacial", "noJogo": true, "perigo": "Estalactites caem perto do herói e deixam lento. Há cômodos de gelo polido onde ele desliza.", "interacao": "Gelo fino racha um instante depois de pisado e fere quem ainda estiver em cima, inclusive inimigos."},
-  {"id": "cidadela", "nome": "Cidadela Astral", "noJogo": false, "perigo": "Feixe de luz que gira como um farol.", "interacao": "Runas que aceleram ou atrasam quem pisa, e portais entre cômodos."},
-  {"id": "porto", "nome": "Porto Naufragado", "noJogo": false, "perigo": "Maré que sobe e cobre uma faixa do chão.", "interacao": "Canhões que marcam o alvo no chão antes de atirar."},
+  {"id": "cidadela", "nome": "Cidadela Astral", "noJogo": true, "perigo": "Um feixe de luz gira como um farol e marca quem ele encosta.", "interacao": "Runas douradas aceleram e runas violeta atrasam quem pisa. Portais levam de um cômodo a outro."},
+  {"id": "porto", "nome": "Porto Naufragado", "noJogo": true, "perigo": "A maré sobe e cobre uma faixa do chão. Quem está dentro fica lento, inclusive inimigos.", "interacao": "Canhões marcam o alvo no chão antes de atirar. A bala também acerta inimigos."},
   {"id": "mina", "nome": "Mina Esquecida", "noJogo": true, "perigo": "Desmoronamento: três pedras caem em sequência, com aviso no chão antes de cada uma.", "interacao": "Um carrinho vai e volta nos trilhos e atropela quem estiver na frente, inclusive inimigos."},
-  {"id": "solar", "nome": "Solar dos Ecos", "noJogo": false, "perigo": "As luzes apagam por 2 segundos e os inimigos andam no escuro.", "interacao": "Portas que trocam de lugar."}
+  {"id": "solar", "nome": "Solar dos Ecos", "noJogo": true, "perigo": "As luzes apagam por 2 segundos e os inimigos continuam andando no escuro.", "interacao": "Portas soltas pelos cômodos levam cada vez a uma porta diferente."}
  ],
  "puzzles": [
   {"id": "plates", "nome": "Placas", "noJogo": true, "texto": "Pise em todas as placas do andar para abrir a escada."},

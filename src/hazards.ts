@@ -12,10 +12,13 @@ import { GameState, Haz, Player } from './state';
  * - Cripta: lâminas de pêndulo que varrem o cômodo; sarcófagos que soltam caveiras quando o herói passa perto.
  * - Cemitério: névoa baixa que esconde quem está dentro; sino que, tocado, chama todos os inimigos em volta.
  * - Bosque: raízes que prendem por 1 segundo; mato alto que esconde inimigos; flor da lua que cura.
+ * - Cidadela: feixe de luz que gira como um farol; runas que aceleram ou atrasam; portais entre cômodos.
+ * - Porto: maré que cobre uma faixa do chão e deixa lento; canhões que marcam o alvo antes de atirar.
+ * - Solar: as luzes apagam por 2 segundos; portas que levam cada vez a um lugar diferente.
  * - Mina: desmoronamento (três pedras); carrinho que vai e volta nos trilhos e atropela.
  */
 export type HazEvent =
-  | { type: 'hazard'; kind: 'rock' | 'ice' | 'vent' | 'cart' | 'pend' | 'sarc' | 'bell' | 'root' | 'bloom'; x: number; y: number; h: number; t: number };
+  | { type: 'hazard'; kind: 'rock' | 'ice' | 'vent' | 'cart' | 'pend' | 'sarc' | 'bell' | 'root' | 'bloom' | 'beam' | 'rune' | 'portal' | 'ball' | 'flicker' | 'dark'; x: number; y: number; h: number; t: number };
 
 const mapOf = (s: GameState) => themeOf(s.stage).name.split(' ')[0];
 const heroesOf = (s: GameState) => (s.ally ? [s.player, s.ally] : [s.player]).filter(h => !h.dead);
@@ -66,6 +69,22 @@ export function spawnHazards(s: GameState, f: Floor, i: number) {
     for (let n = 0; n < 2; n++) { const c = cell(9, 8); if (c) add({ kind: 'flower', ...c, t: 0, k: 0 }); }
     for (let n = 0; n < 5 + Math.min(3, i); n++) { const c = cell(6, 3, true); if (c) add({ kind: 'root', ...c, t: 0, k: 0 }); }
     for (let n = 0; n < 3 + Math.min(2, i); n++) { const c = cell(7, 6, true); if (c) add({ kind: 'grass', ...c, t: 0, x0: 2.8 }); }
+  } else if (map === 'Cidadela') {
+    const big = rooms.filter(r => dist(r.cx, r.cy, f.entry.x, f.entry.y) > 9 && r.x1 - r.x0 >= 9 && r.y1 - r.y0 >= 9).sort(() => Math.random() - 0.5).slice(0, 1 + Math.min(2, i));
+    for (const r of big) { used.push({ x: r.cx + 0.5, y: r.cy + 0.5 }); add({ kind: 'beam', x: r.cx + 0.5, y: r.cy + 0.5, t: Math.random() * 6, x0: Math.min(6, (Math.min(r.x1 - r.x0, r.y1 - r.y0) - 2) / 2) }); }
+    for (let n = 0; n < 4 + Math.min(2, i); n++) { const c = cell(6, 3.5, true); if (c) add({ kind: 'rune', ...c, t: 0, k: 0, dir: n % 2 ? -1 : 1 }); }
+    for (let n = 0; n < 2; n++) { const c = cell(n ? 16 : 7, 10); if (c) add({ kind: 'portal', ...c, t: 0, k: 0 }); }
+  } else if (map === 'Porto') {
+    // maré: uma faixa de 3 casas atravessando o lado curto do cômodo
+    const wet = rooms.filter(r => dist(r.cx, r.cy, f.entry.x, f.entry.y) > 8).sort(() => Math.random() - 0.5).slice(0, 2 + Math.min(2, i));
+    for (const r of wet) {
+      const alongX = r.x1 - r.x0 < r.y1 - r.y0, c = alongX ? r.cy : r.cx;
+      add({ kind: 'tide', x: r.cx + 0.5, y: r.cy + 0.5, t: Math.random() * 10, x0: alongX ? r.x0 : c - 1, y0: alongX ? c - 1 : r.y0, x1: alongX ? r.x1 : c + 2, y1: alongX ? c + 2 : r.y1 });
+    }
+    for (let n = 0; n < 2 + Math.min(1, i); n++) { const c = cell(9, 9); if (c) add({ kind: 'cannon', ...c, t: 3 + Math.random() * 3, dir: 0 }); }
+  } else if (map === 'Solar') {
+    add({ kind: 'dark', x: 0, y: 0, t: 9, k: 0 });
+    for (let n = 0; n < 3; n++) { const c = cell(7, 9); if (c) add({ kind: 'portal', ...c, t: 0, k: 0 }); }
   } else if (map === 'Mina') {
     add({ kind: 'fall', x: 0, y: 0, t: 6 });
     // carrinho: vai e volta pela linha do meio do maior cômodo livre
@@ -91,7 +110,7 @@ export function hiddenAt(s: GameState, floor: number, x: number, y: number) {
   return inside && !heroesOf(s).some(p => p.floor === floor && dist(p.x, p.y, x, y) < 4.2);
 }
 
-const blast = (s: GameState, floor: number, x: number, y: number, r: number, t: number, dmg: number, fx?: 'queimar' | 'lento' | 'empurrao', quiet = false) => {
+const blast = (s: GameState, floor: number, x: number, y: number, r: number, t: number, dmg: number, fx?: 'queimar' | 'lento' | 'empurrao' | 'marca', quiet = false) => {
   const mul = getFloor(floor).params?.dmgMul ?? 1;
   s.teles.push({ id: s.nextId++, x, y, r, t, total: t, dmg: dmg * mul, floor, kind: 'blast', boom: 1, ...(fx ? { fx } : {}), ...(quiet ? { quiet: 1 as const } : {}) });
 };
@@ -171,6 +190,65 @@ export function stepHazards(s: GameState, dt: number, ev: { push(e: HazEvent): u
       if (h.k! > 0) { h.k! -= dt; continue; }
       const p = heroes.find(q => q.floor === h.floor && q.hp < q.maxHp && dist(q.x, q.y, h.x, h.y) < 1);
       if (p) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.18); h.k = 25; ev.push({ type: 'hazard', kind: 'bloom', x: h.x, y: h.y, h: f.h, t: 0 }); }
+    } else if (h.kind === 'beam') {
+      // farol: uma volta a cada 8 s; marca e fere quem o feixe encosta
+      h.t += dt * 0.8;
+      h.k = (h.k ?? 0) - dt;
+      if (h.k > 0) continue;
+      const ex = h.x + Math.cos(h.t) * h.x0!, ey = h.y + Math.sin(h.t) * h.x0!;
+      for (const p of heroes) {
+        if (p.floor !== h.floor) continue;
+        const u = Math.max(0.12, Math.min(1, ((p.x - h.x) * (ex - h.x) + (p.y - h.y) * (ey - h.y)) / (h.x0! * h.x0!)));
+        if (dist(p.x, p.y, h.x + (ex - h.x) * u, h.y + (ey - h.y) * u) > 0.45 + PLAYER.radius) continue;
+        h.k = 0.9; blast(s, h.floor, p.x, p.y, 0.6, 0.01, 12, 'marca', true);
+        ev.push({ type: 'hazard', kind: 'beam', x: p.x, y: p.y, h: f.h, t: 0 });
+        break;
+      }
+    } else if (h.kind === 'rune') {
+      // runa dourada acelera por 3 s; runa violeta deixa lento por 2 s. Descansa 4 s.
+      if (h.k! > 0) { h.k! -= dt; continue; }
+      const p = heroes.find(q => q.floor === h.floor && dist(q.x, q.y, h.x, h.y) < 0.9);
+      if (p) {
+        if (h.dir! > 0) p.hasteT = 3; else if (p.shieldT <= 0) p.slowT = Math.max(p.slowT, 2);
+        h.k = 4; ev.push({ type: 'hazard', kind: 'rune', x: h.x, y: h.y, h: f.h, t: h.dir! });
+      } else if (h.dir! < 0) {
+        const m = s.monsters.find(q => q.floor === h.floor && q.deadT <= 0 && !q.boss && q.kind !== 'flyer' && dist(q.x, q.y, h.x, h.y) < 0.8);
+        if (m) { m.slowT = Math.max(m.slowT ?? 0, 2.5); m.slowK = 0.5; h.k = 4; ev.push({ type: 'hazard', kind: 'rune', x: h.x, y: h.y, h: f.h, t: -1 }); }
+      }
+    } else if (h.kind === 'portal') {
+      if (h.k! > 0) { h.k! -= dt; continue; }
+      const p = heroes.find(q => q.floor === h.floor && !q.act && dist(q.x, q.y, h.x, h.y) < 0.75);
+      if (!p) continue;
+      const others = s.haz.filter(o => o.kind === 'portal' && o.floor === h.floor && o !== h);
+      const to = others[Math.floor(Math.random() * others.length)];
+      if (!to) continue;
+      ev.push({ type: 'hazard', kind: 'portal', x: h.x, y: h.y, h: f.h, t: 0 });
+      p.x = to.x; p.y = to.y; p.ivx = p.ivy = 0;
+      h.k = 1.5; to.k = 2.5; // dá tempo de sair de cima antes de valer de novo
+      ev.push({ type: 'hazard', kind: 'portal', x: to.x, y: to.y, h: f.h, t: 1 });
+    } else if (h.kind === 'tide') {
+      // ciclo de 10 s: 5 seco, 1,5 subindo (aviso), 3,5 cheio. Cheio, deixa lento quem está dentro.
+      h.t = (h.t + dt) % 10;
+      if (h.t < 6.5) continue;
+      const inside = (x: number, y: number) => x >= h.x0! && x < h.x1! && y >= h.y0! && y < h.y1!;
+      for (const p of heroes) if (p.floor === h.floor && inside(p.x, p.y) && !((p.ghostT ?? 0) > 0) && p.shieldT <= 0) p.slowT = Math.max(p.slowT, 0.4);
+      for (const m of s.monsters) if (m.floor === h.floor && m.deadT <= 0 && !m.boss && m.kind !== 'flyer' && inside(m.x, m.y)) { m.slowT = Math.max(m.slowT ?? 0, 0.4); m.slowK = 0.5; }
+    } else if (h.kind === 'cannon') {
+      h.t -= dt;
+      if (h.t > 0) continue;
+      h.t = 5 + Math.random() * 1.5;
+      const p = heroes.filter(q => q.floor === h.floor && dist(q.x, q.y, h.x, h.y) < 13 && dist(q.x, q.y, h.x, h.y) > 2 && dist(q.x, q.y, f.entry.x, f.entry.y) > 5)[0];
+      if (!p) continue;
+      h.dir = Math.atan2(p.y - h.y, p.x - h.x);
+      blast(s, h.floor, p.x, p.y, 1.5, 1.3, 18, 'empurrao');
+      ev.push({ type: 'hazard', kind: 'ball', x: p.x, y: p.y, h: heightAt(h.floor, p.x, p.y), t: 1.3 });
+    } else if (h.kind === 'dark') {
+      h.t -= dt;
+      if (h.t <= 1.2 && !h.k) { h.k = 1; ev.push({ type: 'hazard', kind: 'flicker', x: 0, y: 0, h: 0, t: 0 }); }
+      if (h.t > 0) continue;
+      h.t = 13 + Math.random() * 4; h.k = 0;
+      for (const p of heroes) if (p.floor === h.floor) p.darkT = Math.max(p.darkT ?? 0, 2.2);
+      ev.push({ type: 'hazard', kind: 'dark', x: 0, y: 0, h: 0, t: 0 });
     } else if (h.kind === 'fall') {
       h.t -= dt;
       if (h.t > 0) continue;
