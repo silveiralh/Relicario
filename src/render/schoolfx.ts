@@ -86,25 +86,6 @@ export function glassPane(c: number, w: number, h: number) {
   g.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, h)), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })));
   return g;
 }
-/** Caveira fantasma que sobe balançando e some. */
-export function ghostSkull(fx: SpellFx, p: THREE.Vector3, s = 0.7, life = 1.1) {
-  const v = V3(rnd(-0.3, 0.3), rnd(0.8, 1.4), rnd(-0.3, 0.3)), rot = rnd(-0.25, 0.25), vr = rnd(-0.6, 0.6);
-  // corpo sólido (aparece até em piso claro) e brilho somado por cima
-  fx.P({ tex: 'skull', norm: true, p: p.clone(), v, c: pick(SHADOW.skull), s0: s * 0.5, s1: s, a0: 1, a1: 0, life, rot, vr, drag: 0.6 });
-  fx.P({ tex: 'skull', p: p.clone(), v, c: 0x9a60ff, s0: s * 0.55, s1: s * 1.1, a0: 0.6, a1: 0, life, rot, vr, drag: 0.6 });
-  fx.P({ tex: 'light_02', p: p.clone(), v, c: 0x6a2aff, s0: s * 1.6, s1: s * 2, a0: 0.4, a1: 0, life: life * 0.8, drag: 0.6 }, true);
-}
-/** Bolha roxa que sobe devagar. */
-export function shadowBubble(fx: SpellFx, p: THREE.Vector3, s = 0.3, life = 1) {
-  fx.P({ tex: 'bubble', norm: true, p: p.clone(), v: V3(rnd(-0.25, 0.25), rnd(0.5, 1.2), rnd(-0.25, 0.25)), c: pick(SHADOW.bubble), s0: s * 0.6, s1: s * rnd(1.1, 1.6), a0: 1, a1: 0.3, life: rnd(life * 0.6, life), drag: 0.4 });
-}
-/** Chama verde (fogo-fátuo). */
-export function greenFlame(fx: SpellFx, p: THREE.Vector3, s = 0.5, life = 0.5, up = 1.4) {
-  const v = V3(rnd(-0.15, 0.15), rnd(up * 0.7, up * 1.3), rnd(-0.15, 0.15));
-  fx.P({ tex: Math.random() < 0.6 ? 'flame_03' : 'fire_01', p: p.clone(), v, c: pick(SHADOW.green), s0: s * 1.3, s1: s * 0.2, a0: 1, a1: 0, life: rnd(life * 0.7, life), vr: rnd(-2, 2) }, true);
-  fx.P({ tex: 'flame_03', p: p.clone(), v, c: 0xeaffd0, s0: s * 0.55, s1: 0.02, a0: 0.9, a1: 0, life: life * 0.6, vr: 3 }, true);
-  if (Math.random() < 0.3) fx.P({ tex: 'light_02', p: p.clone(), v, c: 0x2aff5a, s0: s * 2.2, s1: s * 1.2, a0: 0.35, a1: 0, life: life * 0.8 }, true);
-}
 
 const SHOT_LOOK: Record<string, string> = { arrow: 'cw_arrow_bow', bolt: 'cw_arrow_crossbow', trident: 'cw_spear_B', dagger: 'cw_dagger', hammer: 'cw_paladin_hammer', axe: 'cw_ww_axe', sword: 'cw_sword_1handed', axe2: 'cw_axe_2handed' };
 

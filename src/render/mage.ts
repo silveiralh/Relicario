@@ -6,7 +6,6 @@ import { Actor } from './actors';
 import { propClone } from './assets';
 import { glowTex } from './levelView';
 import type { SpellFx } from './spellfx';
-import { ghostSkull, greenFlame, shadowBubble } from './schoolfx';
 
 interface Tone { h: number; s: number; l: number } // l = multiplicador de luz
 interface Outfit { main: Tone; accent: Tone; items: string[] }
@@ -143,7 +142,6 @@ export class MageShowcase {
   spin = 0; // giro manual (arrastar)
   private turn = 0.2;
   onCast?: (hand: THREE.Vector3, body: THREE.Vector3) => void;
-  private moteT = 0;
   private emberT = 0;
   private hop = 0;
   intro = 0; // 1 = acabou de abrir (câmera se aproxima)
@@ -261,19 +259,8 @@ export class MageShowcase {
 
   update(dt: number) {
     this.t += dt;
-    // partículas da escola subindo em volta do pedestal
-    this.moteT -= dt;
-    if (this.fx && this.moteT <= 0) {
-      this.moteT = this.school === 'sombra' ? 0.06 : 0.16; // aura mais rala no menu, para as relíquias aparecerem
-      const a = Math.random() * Math.PI * 2, r = 1.1 + Math.random() * 0.7;
-      const mp = new THREE.Vector3(Math.cos(a) * r, 0.05, Math.sin(a) * r);
-      if (this.school === 'sombra') {
-        // bolhas roxas, fogo-fátuo verde e caveiras em volta do pedestal
-        if (Math.random() < 0.5) shadowBubble(this.fx, mp.setY(0.2), 0.18 + Math.random() * 0.14, 2.2);
-        else greenFlame(this.fx, mp, 0.25 + Math.random() * 0.15, 0.7, 1);
-        if (Math.random() < 0.06) ghostSkull(this.fx, new THREE.Vector3(Math.cos(a) * r * 0.9, 0.6, Math.sin(a) * r * 0.9), 0.45, 1.8);
-      } // demais escolas: a aura vem do próprio herói (escola + assinatura da classe)
-    }
+    // a aura da escola e da classe vem do próprio herói (Hero + ClassRig), a mesma do jogo:
+    // o pedestal não solta partícula própria (as bolhas/caveiras antigas da Sombra saíram)
     this.torches.forEach((tc, i) => { tc.light.intensity = 20 + Math.sin(this.t * 11 + i * 3) * 2.5 + Math.sin(this.t * 27 + i) * 1.8; });
     this.emberT -= dt;
     if (this.fx && this.emberT <= 0) {

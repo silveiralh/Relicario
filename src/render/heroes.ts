@@ -9,6 +9,7 @@ import { dressMage } from './mage';
 import { facePaint } from './facepaint';
 import { fxTex, SpellFx } from './spellfx';
 import { ClassRig, crystalOrb } from './classaura';
+import { useSchool } from './schoolvis';
 
 const HERO_PACKS = ['anim_h_general', 'anim_h_movementbasic', 'anim_h_movementadvanced', 'anim_h_combatmelee', 'anim_h_combatranged'];
 const SHOT_MODELS = ['cw_arrow_bow', 'cw_dagger', 'cw_arrow_crossbow', 'cw_smokebomb', 'cw_turret_base', 'cw_spear_B'];
@@ -323,4 +324,24 @@ export class Hero {
   }
 
   dispose() { this.actor.dispose(); }
+}
+
+/**
+ * Motor de efeitos ajustado para o herói do pedestal do menu (as mesmas regras do jogo:
+ * Vampiro puxa as cores para o sangue, Necromante tem o próprio tom, cada escola tem seu brilho).
+ */
+export function menuSchool(fx: SpellFx, h: { cls: ClassId }, s: SchoolId) {
+  useSchool(fx, s, h.cls === 'vampiro', h.cls === 'necromante');
+}
+
+/**
+ * Herói do pedestal do menu: o MESMO herói do jogo, com o mesmo motor de partículas ligado
+ * (aura da escola, assinatura da classe, faíscas das armas e dos olhos). Sem `fx` o herói só
+ * mostra as peças fixas e o menu fica diferente do jogo; o teste test/menu-aura.mjs cobra isso.
+ */
+export function showcaseHero(fx: SpellFx, cls: ClassId, school: SchoolId, form = false) {
+  menuSchool(fx, { cls }, school); // antes de montar: a aura lê as cores da escola na construção
+  const h = new Hero(cls, school, form);
+  h.fx = fx;
+  return h;
 }
