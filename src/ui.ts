@@ -244,7 +244,7 @@ export function schoolScreen(o: SchoolScreenOpts) {
         <div class="sec">Teste</div>
         <label class="test"><input type="checkbox" id="sc-test"${o.testUnlock ? ' checked' : ''}> Liberar todos os ataques básicos</label>`;
     }
-    const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${icon(o.okLabel ? 'portal' : 'play', 18)} ${o.okLabel ?? 'Começar'}</button>` : '';
+    const confirm = o.mode === 'start' ? `<button class="btn" id="sc-ok">${o.okLabel ?? 'Começar'}</button>` : '';
     const html = `${classCol}
       <section class="hero-panel" style="--c:${sc.css}">
         <header class="hp-head">
@@ -459,7 +459,7 @@ export function gameOver(score: number, stage: number, floor: number, kills: num
 
 export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void) {
   show(`<div class="title pause-t">Pausa <span class="saved" title="Progresso salvo">${icon('save', 16)}</span></div>
-    <div class="actions pause-actions"><button class="btn" id="resume">${icon('play', 18, 2.25)} Continuar</button><button class="btn ghost" id="school">${icon('wizard-staff', 18)} Escola e ataques</button><button class="btn ghost" id="help">${icon('info', 18)} Como jogar</button><button class="btn ghost" id="menu">${icon('house', 18)} Salvar e sair</button><button class="btn ghost danger" id="quit">${icon('log-out', 18)} Desistir</button></div>
+    <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="help">Como jogar</button><button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button></div>
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
   volumeSliders();
   $('resume').onclick = onResume;

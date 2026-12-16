@@ -1,6 +1,6 @@
 // Telas do jogo em dupla (sala com código, entrar pelo código, status do parceiro no HUD).
 import { GAME_NAME } from './config';
-import { icon, medal } from './icons';
+import { medal } from './icons';
 import { SCHOOLS, SchoolId } from './schools';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -18,8 +18,8 @@ export function addMenuButtons(onCreate: () => void, onJoin: () => void) {
   const help = document.getElementById('h-help');
   if (!help || document.getElementById('coop-create')) return;
   help.insertAdjacentHTML('beforebegin', `
-    <button class="nav-btn" id="coop-create">${icon('users', 18)}<span><b>Criar sala</b></span></button>
-    <button class="nav-btn" id="coop-join">${icon('portal', 18)}<span><b>Entrar em sala</b></span></button>`);
+    <button class="nav-btn" id="coop-create"><span><b>Criar sala</b></span></button>
+    <button class="nav-btn" id="coop-join"><span><b>Entrar em sala</b></span></button>`);
   $('coop-create').onclick = onCreate;
   $('coop-join').onclick = onJoin;
 }
@@ -42,9 +42,9 @@ export function waiting(code: string | null, school: SchoolId, onCancel: () => v
     <div class="room-code num" id="room-code">${code ?? '·····'}</div>
     <div class="subtitle" id="coop-status">${code ? 'Passe este código para o outro mago. Quando ele entrar, a jornada começa.' : 'Abrindo a sala…'}</div>
     <div class="actions">
-      <button class="btn" id="copy-code"${code ? '' : ' disabled'}>${icon('copy', 18)} Copiar código</button>
-      <button class="btn ghost" id="copy-link"${code ? '' : ' disabled'}>${icon('link', 18)} Copiar convite</button>
-      <button class="btn ghost" id="cancel">${icon('x', 18)} Cancelar</button>
+      <button class="btn" id="copy-code"${code ? '' : ' disabled'}>Copiar código</button>
+      <button class="btn ghost" id="copy-link"${code ? '' : ' disabled'}>Copiar convite</button>
+      <button class="btn ghost" id="cancel">Cancelar</button>
     </div>
     <div class="small">Até 2 magos. A conexão é direta entre os navegadores, sem cadastro.</div>`);
   if (code) {
@@ -61,7 +61,7 @@ export function waiting(code: string | null, school: SchoolId, onCancel: () => v
 function copy(text: string, btn: string, ok: string) {
   const b = $(btn);
   const old = b.innerHTML;
-  navigator.clipboard?.writeText(text).then(() => { b.innerHTML = `${icon('check', 18)} ${ok}`; setTimeout(() => { if (b.isConnected) b.innerHTML = old; }, 1600); }).catch(() => {});
+  navigator.clipboard?.writeText(text).then(() => { b.innerHTML = ok; setTimeout(() => { if (b.isConnected) b.innerHTML = old; }, 1600); }).catch(() => {});
 }
 
 /** Pede o código da sala. */
@@ -73,8 +73,8 @@ export function joinPrompt(prefill: string, onJoin: (code: string) => void, onCa
     <input class="room-input num" id="room-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" value="${prefill}" />
     <div class="coop-err" id="coop-err"></div>
     <div class="actions">
-      <button class="btn" id="join">${icon('portal', 18)} Entrar</button>
-      <button class="btn ghost" id="cancel">${icon('x', 18)} Voltar</button>
+      <button class="btn" id="join">Entrar</button>
+      <button class="btn ghost" id="cancel">Voltar</button>
     </div>`);
   const inp = $('room-input') as HTMLInputElement;
   const go = () => { const v = inp.value.trim(); if (v.length >= 4) onJoin(v); else inp.focus(); };
@@ -96,7 +96,7 @@ export function connecting(code: string, onCancel: () => void) {
     <div class="title">Entrando…</div>
     <div class="room-code num">${code}</div>
     <div class="subtitle" id="coop-status">Procurando a sala</div>
-    <div class="actions"><button class="btn ghost" id="cancel">${icon('x', 18)} Cancelar</button></div>`);
+    <div class="actions"><button class="btn ghost" id="cancel">Cancelar</button></div>`);
   $('cancel').onclick = onCancel;
 }
 
@@ -113,7 +113,7 @@ export function failed(text: string, onOk: () => void) {
 /** Convidado esperando o anfitrião (mapa, escolha da escola, fim de jogo). */
 export function waitHost(text: string) {
   const go = document.getElementById('go') as HTMLButtonElement | null;
-  if (go) { go.disabled = true; go.classList.add('ghost'); go.innerHTML = `${icon('hourglass', 18)} ${text}`; go.onclick = null; return; }
+  if (go) { go.disabled = true; go.classList.add('ghost'); go.innerHTML = text; go.onclick = null; return; }
   show(`
     <div class="eyebrow">Jogo em dupla</div>
     <div class="title">Quase lá</div>
