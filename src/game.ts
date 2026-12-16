@@ -18,7 +18,7 @@ import { LEVE, nextFrame, perfPanel, prepOverlay } from './perf';
 import { smokeBig, useSchool, vEmbers } from './render/schoolvis';
 import { castFx, chainFx, echoFx, explodeFx, glassPane, hitFx, leafCut, makeShotView, shotGone, shotTrail, zoneStart, zoneTick } from './render/schoolfx';
 import { propClone } from './render/assets';
-import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, step, TRAIN_LEVELS } from './sim';
+import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, setLiveCap, step, TRAIN_LEVELS } from './sim';
 import { cloneState, createRun, equippedRelics, GameState, Monster, newPlayer, placeAlly, Player, Shot, startStage, Zone } from './state';
 import { Coop, Msg, cleanCode } from './net/coop';
 import * as coopui from './coopui';
@@ -152,6 +152,7 @@ export class Game {
   private bossRigs = new Map<number, ClassRig>();
   private chestQueue: { bonus: number; t: number }[] = [];
   private teleMeshes = new Map<number, THREE.Group>();
+  private ambMeshes = new Map<number, { g: THREE.Group; ring: THREE.Mesh; bars: THREE.Group }>();
   private roots!: RootFx;
   private broomFx!: BroomFx; // Voo na vassoura da Bruxa
   private demoFx!: DemoFx; // efeitos dos golpes rodando o código da demo de classes
@@ -347,6 +348,7 @@ export class Game {
   /** Controles de toque: joystick à esquerda, ataque e poderes à direita. */
   private bindTouch() {
     this.isTouch = matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+    setLiveCap(this.isTouch ? 12 : 18); // celular: menos inimigos vivos ao mesmo tempo
     if (!this.isTouch) return;
     document.body.classList.add('touch');
     const zone = document.getElementById('joy-zone')!;
@@ -886,6 +888,8 @@ export class Game {
     this.shotMeshes.clear();
     for (const m of this.teleMeshes.values()) m.removeFromParent();
     this.teleMeshes.clear();
+    for (const m of this.ambMeshes.values()) m.g.removeFromParent();
+    this.ambMeshes.clear();
     for (const m of this.gemMeshes.values()) m.removeFromParent();
     this.gemMeshes.clear();
     this.bossRelic?.removeFromParent(); this.bossRelic = null;
@@ -1618,6 +1622,8 @@ export class Game {
         case 'puzzleStep': sfx2.plate(); break;
         case 'puzzleFail': sfx2.fail(); ui.banner('A sequência se desfaz', '', 1500); break;
         case 'puzzleSolved': sfx2.solved(); ui.banner('As runas respondem', '', 1500); break;
+        case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
+        case 'reinforce': ui.banner('Reforços', '', 1400); break;
         case 'targetBroken': this.particles.burst(this.v(e.x, e.y, e.h), 30, [0x9ff6ff, 0xffffff], 6, 0.6); sfx2.plate(); break;
         case 'move': {
           const p = mine ? s.player : s.ally;
@@ -1758,7 +1764,7 @@ export class Game {
     }
   }
 
-  /** Nome curto do chefão para os avisos ("Grul, o Orc Corrompido" vira "Grul"). */
+  /** Nome curto do chefão para os avisos ("Demônio da Forja" vira "Demônio"). */
   private get bossShort() { return this.theme.boss.name.split(',')[0]; }
 
   private puzzleHint(kind: string) {
@@ -2094,6 +2100,15 @@ export class Game {
         const an = t * 6 + m.id;
         this.spellFx.P({ tex: 'star_06', p: V3(wx(m.x) + Math.cos(an) * 0.45, mh + 1.9 * m.scale, wz(m.y) + Math.sin(an) * 0.45), c: 0xffe46a, s0: 0.3, s1: 0.05, life: 0.35 });
       }
+      if (dt > 0 && m.deadT <= 0 && m.elite && Math.random() < 0.5) {
+        // elite: anel de faíscas na cor do poder (veloz amarelo, blindado azul-aço, explosivo laranja)
+        const an = t * 3 + Math.random() * 6.28, c = m.elite === 'veloz' ? 0xffe45a : m.elite === 'blindado' ? 0x9fc4ff : 0xff8a3c;
+        this.spellFx.P({ tex: 'star_06', p: V3(wx(m.x) + Math.cos(an) * 0.8 * m.scale, mh + 0.2 + Math.random() * 0.4, wz(m.y) + Math.sin(an) * 0.8 * m.scale), v: V3(0, 1.4, 0), c, s0: 0.3, s1: 0.04, life: 0.6 });
+      }
+      if (dt > 0 && m.deadT <= 0 && m.nest && Math.random() < (m.aggro ? 0.5 : 0.15)) {
+        // ninho: fumaça escura subindo; pulsa mais forte quando acordado
+        this.spellFx.P({ tex: 'smoke_04', norm: true, p: V3(wx(m.x) + (Math.random() - 0.5) * 1.2, mh + 0.2, wz(m.y) + (Math.random() - 0.5) * 1.2), v: V3(0, 1.1, 0), c: 0xc8553d, s0: 0.4, s1: 1, a0: 0.5, a1: 0, life: 0.8 });
+      }
       a.root.scale.setScalar(pop);
       const br = this.bossRigs.get(m.id);
       if (br) {
@@ -2300,6 +2315,30 @@ export class Game {
     }
     for (const [id, g] of this.teleMeshes) if (!teleIds.has(id)) { g.removeFromParent(); this.teleMeshes.delete(id); }
 
+    // emboscadas: marca fraca no chão enquanto armada; grades de luz em volta do cômodo durante a luta
+    const ambIds = new Set<number>();
+    for (const a of s.ambush ?? []) {
+      if (a.st === 2 || Math.abs(a.floor - p.floor) > 0) continue;
+      ambIds.add(a.id);
+      let v = this.ambMeshes.get(a.id);
+      if (!v) {
+        const g = new THREE.Group(), h = heightAt(a.floor, a.cx, a.cy);
+        const mat = new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.5, 1.72, 40), mat.clone());
+        ring.rotation.x = -Math.PI / 2; ring.position.set(wx(a.cx), h + 0.06, wz(a.cy));
+        const bars = new THREE.Group(), W = a.x1 - a.x0, D = a.y1 - a.y0, mx = wx((a.x0 + a.x1) / 2), mz = wz((a.y0 + a.y1) / 2);
+        const sx = Math.abs(wx(a.x1) - wx(a.x0)) || W, sz = Math.abs(wz(a.y1) - wz(a.y0)) || D;
+        for (const [px, pz, w, d] of [[mx, wz(a.y0), sx, 0.08], [mx, wz(a.y1), sx, 0.08], [wx(a.x0), mz, 0.08, sz], [wx(a.x1), mz, 0.08, sz]] as const)
+          for (const y of [0.35, 0.9, 1.45]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 0.07, d), mat); b.position.set(px, h + y, pz); bars.add(b); }
+        g.add(ring, bars); this.scene.add(g);
+        v = { g, ring, bars }; this.ambMeshes.set(a.id, v);
+      }
+      v.bars.visible = a.st === 1;
+      (v.ring.material as THREE.MeshBasicMaterial).opacity = a.st === 1 ? 0.7 : 0.16 + Math.sin(t * 2) * 0.06;
+      v.ring.rotation.z = t * 0.4;
+    }
+    for (const [id, v] of this.ambMeshes) if (!ambIds.has(id)) { v.g.removeFromParent(); v.g.traverse(o => (o as THREE.Mesh).geometry?.dispose()); this.ambMeshes.delete(id); }
+
     // cristais
     const gemIds = new Set<number>();
     for (const gm of s.gems) {
@@ -2355,7 +2394,7 @@ export class Game {
 
   private makeMonsterActor(m: Monster): Actor {
     const th = themeOf(this.state.stage);
-    const sl = m.boss ? undefined : th.slots[m.kind];
+    const sl = m.boss ? undefined : th.slots[m.pk ?? m.kind];
     // pintura do ateliê: cores da textura trocadas uma a uma (sem tinta multiplicada por cima)
     const paint = m.boss ? th.boss.paint : sl?.paint;
     const tint = paint ? undefined : m.boss ? th.boss.tint : sl?.tint ?? th.monsterTints[m.model] ?? th.monsterTint ?? (th.monsterGlow != null ? 0xffffff : undefined);
@@ -2363,7 +2402,7 @@ export class Game {
       tint, emissive: paint ? undefined : m.boss ? new THREE.Color(tint).multiplyScalar(0.25).getHex() : th.monsterGlow ?? undefined,
       scale: m.scale, weapons: WEAPONS[m.model],
     });
-    if (!m.boss) a.addHpBar(1.3, HPBAR[m.kind] ?? 0x7dff6a, 2.9 * m.scale);
+    if (!m.boss && !m.mini) a.addHpBar(m.elite || m.nest ? 2 : 1.3, m.elite ? 0xffd36b : HPBAR[m.kind] ?? 0x7dff6a, (m.nest ? 2.1 : 2.9) * m.scale);
     if (paint) {
       const temOlhos = paintModel(a.rig.root, paint);
       if (paint.olhos && !temOlhos) glowEyes(a.rig.root, new THREE.Color(paint.olhos.cor).getHex());

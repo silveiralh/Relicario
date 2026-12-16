@@ -331,7 +331,11 @@ function makeFloor(stage: number, i: number): Floor {
         const st = theme.rowItems[row % theme.rowItems.length];
         const [W, H] = dims(st, q);
         const step = (alongX ? W : H) + (theme.rowGap ?? 0);
+        // cômodo amplo: as fileiras ficam nas duas pontas e o meio fica livre para andar e lutar
+        const span = alongX ? h : w, len = alongX ? w : h;
+        if (span >= 9 && Math.abs(b + (alongX ? H : W) / 2 - span / 2) < span * 0.2) continue;
         for (let a2 = 1; a2 + (alongX ? W : H) <= (alongX ? w : h) - 1; a2 += step) {
+          if (len >= 9 && Math.abs(a2 + (alongX ? W : H) / 2 - len / 2) < 1.6) continue; // corredor no meio da fileira
           const ax = alongX ? r.x0 + a2 : r.x0 + b, ay = alongX ? r.y0 + b : r.y0 + a2;
           placeSpecAt(st, ax, ay, q);
         }

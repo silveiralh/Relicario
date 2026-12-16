@@ -431,7 +431,7 @@ const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'
 const roman = (n: number) => ROMAN[n - 1] ?? String(n);
 const UI_IMG = import.meta.env.BASE_URL + 'ui/';
 // ponto da prévia do mapa que fica no centro do card (% horizontal), por chefão
-const PREVIEW_X: Record<string, number> = { qm004_Orc: 45, ke021_Skeleton_Golem: 55, ky172_PlantWarrior: 50, qm003_Demon: 30, ke020_Necromancer: 50, ky139_Lorekeeper: 55, ky183_Hoarder: 35, ky136_Clanker: 50, kz002_Mannequin_Large: 40 };
+const PREVIEW_X: Record<string, number> = { ky096_BlackKnight: 45, ky129_FrostGolem: 50, qm004_Orc: 45, ke021_Skeleton_Golem: 55, ky172_PlantWarrior: 50, qm003_Demon: 30, ke020_Necromancer: 50, ky139_Lorekeeper: 55, ky183_Hoarder: 35, ky136_Clanker: 50, kz002_Mannequin_Large: 40 };
 const SKULL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 3 5.8 3 10.5c0 2.6 1.2 4.4 3 5.6V20h3v-2h2v2h2v-2h2v2h3v-3.9c1.8-1.2 3-3 3-5.6C21 5.8 17.5 2 12 2zm-3.5 12a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4zm7 0a2.2 2.2 0 1 1 0-4.4 2.2 2.2 0 0 1 0 4.4z"/></svg>';
 let wmKey: ((e: KeyboardEvent) => void) | null = null;
 

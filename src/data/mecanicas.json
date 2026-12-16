@@ -1,0 +1,46 @@
+{
+ "_leia_me": "Textos de tudo o que o jogador encontra nas fases, para dicas e ajuda. Cada item tem id, nome, o que acontece (texto) e como lidar (dica). 'noJogo' diz se já está implementado. efeitos = o que o golpe de um inimigo deixa no herói (mapa = onde é o efeito principal). hordas = formas de grupo de inimigos. mapas = perigo e interação próprios de cada mapa. puzzles = desafios que abrem a escada ou dão recompensa.",
+ "efeitos": [
+  {"id": "empurrao", "nome": "Empurrão", "cor": "#d8c8a8", "mapa": "todos", "noJogo": true, "texto": "O golpe joga o herói para trás.", "dica": "Perto de um buraco, lute de costas para o chão firme."},
+  {"id": "escuro", "nome": "Escuridão", "cor": "#7a4ad8", "mapa": "Cripta Esquecida", "noJogo": true, "texto": "As bordas da tela escurecem por 2 segundos.", "dica": "Fique parado no claro ou recue até a visão voltar."},
+  {"id": "dreno", "nome": "Dreno", "cor": "#c8f2ff", "mapa": "Cemitério Assombrado", "noJogo": true, "texto": "O golpe devolve vida ao inimigo ferido mais perto.", "dica": "Termine um inimigo de cada vez em vez de ferir vários."},
+  {"id": "veneno", "nome": "Veneno", "cor": "#d4e030", "mapa": "Bosque do Luar", "noJogo": true, "texto": "Dano pequeno a cada meio segundo, por 4 segundos. Nunca mata sozinho.", "dica": "Afaste-se e cure antes de voltar à luta."},
+  {"id": "queimar", "nome": "Queimando", "cor": "#ff7a1e", "mapa": "Forja Vulcânica", "noJogo": true, "texto": "Chamas no corpo causam dano por 2 segundos.", "dica": "Desvie dos tiros de fogo: o dano se acumula rápido."},
+  {"id": "lento", "nome": "Lento", "cor": "#7ab8ff", "mapa": "Abismo Glacial", "noJogo": true, "texto": "O herói anda pela metade da velocidade por 2 segundos. O terceiro acerto seguido congela por meio segundo.", "dica": "Depois de dois acertos de frio, saia da linha de tiro."},
+  {"id": "marca", "nome": "Marcado", "cor": "#ff5ad0", "mapa": "Cidadela Astral", "noJogo": true, "texto": "O próximo golpe que acertar o herói dói 50% mais. Dura 4 segundos.", "dica": "Marcado, desvie do golpe seguinte ou use o escudo."},
+  {"id": "encharcado", "nome": "Encharcado", "cor": "#4aa8ff", "mapa": "Porto Naufragado", "noJogo": true, "texto": "O herói fica lento e é arrastado pela onda.", "dica": "Cuidado com as bordas do cais."},
+  {"id": "choque", "nome": "Choque", "cor": "#ffe45a", "mapa": "Mina Esquecida", "noJogo": true, "texto": "Um tranco trava o herói por um instante: sem andar e sem golpes.", "dica": "Não fique no meio do grupo quando houver atiradores de raio."},
+  {"id": "atraso", "nome": "Atraso", "cor": "#ffb84a", "mapa": "Solar dos Ecos", "noJogo": true, "texto": "As recargas dos golpes correm pela metade da velocidade por 3 segundos.", "dica": "Guarde um golpe forte para depois que o atraso passar."}
+ ],
+ "hordas": [
+  {"id": "patrulha", "nome": "Patrulha", "noJogo": true, "texto": "Três ou quatro inimigos andam em roda no cômodo. Quando um vê o herói, todos atacam.", "dica": "Ataque de longe ou pegue o grupo de lado."},
+  {"id": "guarnicao", "nome": "Guarnição", "noJogo": true, "texto": "Um pesado na frente, dois atiradores atrás e, nas fases difíceis, um suporte que cura.", "dica": "Derrube primeiro quem cura, depois os atiradores."},
+  {"id": "ninho", "nome": "Ninho", "noJogo": true, "texto": "Uma caveira grande parada solta três pequenas a cada 4 segundos. As pequenas caem com um golpe e não deixam cristais.", "dica": "Quebre o ninho: as pequenas somem junto."},
+  {"id": "emboscada", "nome": "Emboscada", "noJogo": true, "texto": "Um cômodo vazio com uma marca dourada no chão. Ao pisar no meio, grades de luz fecham e vêm duas ou três ondas. No fim aparece um baú.", "dica": "Entre com a vida cheia. Quem está dentro não sai até a última onda."},
+  {"id": "elite", "nome": "Elite com escolta", "noJogo": true, "texto": "Um inimigo maior, com faíscas em volta e um poder: veloz (amarelo), blindado (azul, leva metade do dano) ou explosivo (laranja, explode ao cair). Solta um baú.", "dica": "Tire os dois ajudantes antes. Do explosivo, afaste-se quando ele cair."},
+  {"id": "reforco", "nome": "Reforços", "noJogo": true, "texto": "Ao resolver o puzzle do andar, uma onda pequena chega pela entrada.", "dica": "Não resolva o puzzle com pouca vida."}
+ ],
+ "mapas": [
+  {"id": "cripta", "nome": "Cripta Esquecida", "noJogo": false, "perigo": "Lâminas de pêndulo nos corredores.", "interacao": "Sarcófagos que soltam caveiras quando o herói passa perto."},
+  {"id": "cemiterio", "nome": "Cemitério Assombrado", "noJogo": false, "perigo": "Névoa baixa que esconde inimigos longe da luz.", "interacao": "Um sino que, tocado, chama todos do cômodo de uma vez."},
+  {"id": "bosque", "nome": "Bosque do Luar", "noJogo": false, "perigo": "Raízes no chão que prendem por 1 segundo.", "interacao": "O mato alto esconde inimigos, e a flor da lua cura."},
+  {"id": "forja", "nome": "Forja Vulcânica", "noJogo": false, "perigo": "Jatos de lava que sobem do chão em ritmo.", "interacao": "Barris que explodem ao levar um golpe."},
+  {"id": "abismo", "nome": "Abismo Glacial", "noJogo": false, "perigo": "Chão de gelo escorregadio e estalactites que caem.", "interacao": "Ponte de gelo que racha depois de usada."},
+  {"id": "cidadela", "nome": "Cidadela Astral", "noJogo": false, "perigo": "Feixe de luz que gira como um farol.", "interacao": "Runas que aceleram ou atrasam quem pisa, e portais entre cômodos."},
+  {"id": "porto", "nome": "Porto Naufragado", "noJogo": false, "perigo": "Maré que sobe e cobre uma faixa do chão.", "interacao": "Canhões que marcam o alvo no chão antes de atirar."},
+  {"id": "mina", "nome": "Mina Esquecida", "noJogo": false, "perigo": "Desmoronamento, com sombra antes das pedras.", "interacao": "Carrinho nos trilhos que atropela quem estiver na frente."},
+  {"id": "solar", "nome": "Solar dos Ecos", "noJogo": false, "perigo": "As luzes apagam por 2 segundos e os inimigos andam no escuro.", "interacao": "Portas que trocam de lugar."}
+ ],
+ "puzzles": [
+  {"id": "plates", "nome": "Placas", "noJogo": true, "texto": "Pise em todas as placas do andar para abrir a escada."},
+  {"id": "targets", "nome": "Alvos", "noJogo": true, "texto": "Quebre os alvos com qualquer golpe."},
+  {"id": "sequence", "nome": "Sequência", "noJogo": true, "texto": "As runas acendem numa ordem. Pise nelas na mesma ordem."},
+  {"id": "timed", "nome": "Placas rápidas", "noJogo": true, "texto": "Pise em todas as placas antes que o tempo acabe."},
+  {"id": "alavanca", "nome": "Alavanca e portão", "noJogo": false, "texto": "A alavanca abre uma grade que leva a um atalho ou a um baú."},
+  {"id": "braseiros", "nome": "Acender braseiros", "noJogo": false, "texto": "Acerte os braseiros com magia antes que o primeiro apague."},
+  {"id": "bloco", "nome": "Empurrar bloco", "noJogo": false, "texto": "Leve o bloco até a placa. No Abismo ele desliza até bater."},
+  {"id": "dupla", "nome": "Placa dupla", "noJogo": false, "texto": "Duas placas longe uma da outra precisam ficar apertadas juntas."},
+  {"id": "parede", "nome": "Parede rachada", "noJogo": false, "texto": "Um explosivo levado até ela abre uma sala secreta."},
+  {"id": "mimico", "nome": "Baú mímico", "noJogo": false, "texto": "Às vezes o baú é um inimigo. Ele treme de leve antes."}
+ ]
+}
