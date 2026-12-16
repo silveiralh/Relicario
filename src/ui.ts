@@ -1,3 +1,4 @@
+import { Btn, glyph, PadKind } from './controle';
 import { isPassiveRelic, levelsInStage, RELIC_KEYS, RELICS, RelicId, THEMES, themeOf, cycleOf } from './progression';
 import { BASIC_BY_ID, BASICS, basicsOf, SCHOOL_LIST, SCHOOLS, SchoolId, Upgrade, upgradesFor } from './schools';
 import { loadBest, setVolumePref } from './save';
@@ -421,10 +422,19 @@ export function schoolScreen(o: SchoolScreenOpts) {
 }
 
 /** Telinha de instruções: tudo o que antes ficava espalhado na tela. */
-export function help(school: SchoolId, touch: boolean, onOk: () => void) {
+export function help(school: SchoolId, touch: boolean, onOk: () => void, pad: PadKind | null = null) {
   const sc = SCHOOLS[school];
   const k = (...keys: string[]) => keys.map(x => `<kbd>${x}</kbd>`).join('');
-  const rows: [string, string, string][] = touch ? [
+  const g = (...b: Btn[]) => k(...b.map(x => glyph(x, pad ?? 'xbox')));
+  const rows: [string, string, string][] = pad ? [
+    ['move', 'Andar', 'Analógico esquerdo'],
+    [sc.icon, `Magia de ${sc.name}`, `${g('rt')} · mira no analógico direito`],
+    ['circle-dot', 'Nova', g('lt')],
+    ['sword-slice', 'Golpes da classe', `${g('a', 'x', 'y')} cura ${g('b')}`],
+    ['sparkles', 'Relíquias (3 equipadas)', g('lb', 'rb', 'r3')],
+    ['book-open', 'Grimório', `${g('select')} gaste cristais`],
+    ['pause', 'Pausa', g('start')],
+  ] : touch ? [
     ['move', 'Andar', 'Arraste à esquerda'],
     [sc.icon, `Magia de ${sc.name}`, 'Botão grande (mira sozinha)'],
     ['circle-dot', 'Nova', 'Botão roxo'],

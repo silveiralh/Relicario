@@ -51,7 +51,7 @@ import { VeilFx } from './render/veilfx';
 import { healFx, MoveCtx, moveHitFx, moveStartFx, runeImpactFx } from './render/movefx';
 import { ClassId, CLASSES, isClass, isMelee, MOVE_INFO, Move } from './classes';
 import { heroKit, moveEnd } from './moves';
-import { Controle, PLAY_KEYS, sendKey, tapKey } from './controle';
+import { btnForKey, Controle, glyph, PadMenu, PLAY_KEYS, sendKey, setHoverSound, tapKey } from './controle';
 
 /** Distância (unidades 3D) entre o fim do caminho da demo e o alvo dela, por golpe que desloca o herói:
  *  positivo para antes do alvo, negativo passa do alvo (Atravessar, Passo do vento) ou recua (Recuo). */
@@ -191,6 +191,11 @@ export class Game {
     },
   });
   private padKeys = new Set<string>(); // teclas que o controle está segurando agora
+  private padMenu = new PadMenu(this.pad);
+  /** Como chamar a tecla na tela: símbolo do controle quando ele está em uso. */
+  private keyName(code: string, label: string) { const b = this.pad.active ? btnForKey(code) : null; return b ? glyph(b, this.pad.kind) : label; }
+  /** Frase do "voltar no tempo" ao cair, conforme o controle em uso. */
+  private rewindHint() { return this.isTouch && !this.pad.active ? 'Toque na ampulheta' : `Aperte ${this.keyName(this.timeKey() || 'KeyQ', 'Q')}`; }
 
   // ---------- jogo em dupla ----------
   /** Conexão com o outro mago (null = jogando sozinho). */
@@ -317,6 +322,7 @@ export class Game {
   }
 
   private bindInput() {
+    setHoverSound(() => uiSfx.hover());
     window.addEventListener('keydown', e => {
       const k = e.code;
       if (!this.keys.has(k)) { this.pressed.add(k); if (k === 'Space' && !e.repeat) this.novaReq = true; }
@@ -486,7 +492,7 @@ export class Game {
       cont: () => this.continueRun(),
       play: () => this.newRun(),
       school: () => this.openSchool('browse'),
-      help: () => ui.help(pr.school, this.isTouch, () => this.showMenu()),
+      help: () => ui.help(pr.school, this.isTouch, () => this.showMenu(), this.padKind()),
       train: () => this.startTraining(),
     });
     coopui.partnerHud(null);
@@ -585,7 +591,7 @@ export class Game {
     ui.setSchool(school);
     this.timeCd = 0;
     this.playerCastId = 0;
-    if (!save.getProfile().seenHelp) { save.setSeenHelp(); ui.help(school, this.isTouch, () => this.showMap()); } else this.showMap();
+    if (!save.getProfile().seenHelp) { save.setSeenHelp(); ui.help(school, this.isTouch, () => this.showMap(), this.padKind()); } else this.showMap();
   }
 
   /** Sala de treinamento: arena livre, sem morte, com todas as relíquias e bots que você liga. */
@@ -760,7 +766,8 @@ export class Game {
 
 
 
-  showHelp(then: () => void) { ui.help(this.state?.player.school ?? 'arcano', this.isTouch, then); }
+  showHelp(then: () => void) { ui.help(this.state?.player.school ?? 'arcano', this.isTouch, then, this.padKind()); }
+  private padKind() { return this.pad.active ? this.pad.kind : null; }
 
   private showMap() {
     this.mode = 'map';
@@ -1164,13 +1171,8 @@ export class Game {
     c.poll();
     const menu = !!document.querySelector('#screen.on');
     if (menu || !c.cur) { for (const k of this.padKeys) { this.keys.delete(k); sendKey(k, false); } this.padKeys.clear(); }
+    if (menu) { this.padMenu.tick(this.mode === 'paused'); return; }
     if (!c.pressed.size && !c.released.size) return;
-    if (menu) {
-      // telas: ✕/A confirma (Enter), Options/Menu fecha a pausa
-      if (c.pressed.has('a')) tapKey('Enter');
-      if (c.pressed.has('start') && this.mode === 'paused') tapKey('Escape');
-      return;
-    }
     for (const b of c.pressed) {
       const k = PLAY_KEYS[b];
       if (!k) continue;
@@ -1320,7 +1322,7 @@ export class Game {
       const before = Math.ceil(this.dyingT);
       this.dyingT -= dt;
       if (Math.ceil(this.dyingT) !== before) sfx.heartbeat();
-      ui.centerMsg(`${this.isTouch ? 'Toque na ampulheta' : 'Aperte Q'} para voltar no tempo  ${Math.max(0, Math.ceil(this.dyingT))}`, '#ffe9a8');
+      ui.centerMsg(`${this.rewindHint()} para voltar no tempo  ${Math.max(0, Math.ceil(this.dyingT))}`, '#ffe9a8');
       if (this.dyingT <= 0) this.fall();
     } else if (this.mode === 'falling') {
       this.fallT -= dt;
@@ -1651,7 +1653,7 @@ export class Game {
     // todos caíram: qualquer um dos dois pode voltar no tempo
     if (this.hostMode === 'dying') {
       ui.fx('dying', 1);
-      ui.centerMsg(`${this.isTouch ? 'Toque na ampulheta' : 'Aperte Q'} para voltar no tempo  ${Math.max(0, Math.ceil(this.hostDying))}`, '#ffe9a8');
+      ui.centerMsg(`${this.rewindHint()} para voltar no tempo  ${Math.max(0, Math.ceil(this.hostDying))}`, '#ffe9a8');
     } else if (this.hostMode === 'rewinding') {
       ui.fx('dying', 0); ui.fx('rewind', 1); ui.centerMsg('Voltando no tempo…', '#bfe6ff');
     } else if (this.hostMode === 'falling') {
@@ -2717,15 +2719,15 @@ export class Game {
       }
       objective = s.openStairs > p.floor ? `<b class="ok">${ui.icon('arrow-up', 14, 2.25)} Escada aberta! Suba</b>` : parts.join(' &nbsp;·&nbsp; ');
     }
-    const slots = [{ icon: 'circle-dot', key: this.isTouch ? 'NOVA' : 'ESPAÇO', code: 'Space', color: '#b9a6ff', frac: 1 - p.novaCd / PLAYER.novaCooldown }];
+    const slots = [{ icon: 'circle-dot', key: this.pad.active ? this.keyName('Space', '') : this.isTouch ? 'NOVA' : 'ESPAÇO', code: 'Space', color: '#b9a6ff', frac: 1 - p.novaCd / PLAYER.novaCooldown }];
     const kit = heroKit(p), css = SCHOOLS[p.school].css;
-    kit.forEach((mv: Move, i: number) => slots.push({ icon: mv.icon, key: this.isTouch ? '' : String(i + 1), code: 'Digit' + (i + 1), color: mv.type === 'heal' ? '#7dff9a' : css, frac: Math.max(0, Math.min(1, 1 - (p.mcd?.[i] ?? 0) / MOVE_INFO[mv.type].cd)) }));
+    kit.forEach((mv: Move, i: number) => slots.push({ icon: mv.icon, key: this.pad.active ? this.keyName('Digit' + (i + 1), '') : this.isTouch ? '' : String(i + 1), code: 'Digit' + (i + 1), color: mv.type === 'heal' ? '#7dff9a' : css, frac: Math.max(0, Math.min(1, 1 - (p.mcd?.[i] ?? 0) / MOVE_INFO[mv.type].cd)) }));
     const icons = ui.RELIC_ICON;
     const eq = equippedRelics(s);
     for (const r of eq) {
       const info = RELICS[r], key = RELIC_KEYS[eq.indexOf(r)];
       const frac = r === 'tempo' ? 1 - this.timeCd / this.timeCooldown() : 1 - (p.cds[r] ?? 0) / (info.cooldown * (p.stats.relicCdMul[r] ?? 1));
-      slots.push({ icon: icons[r], key: this.isTouch ? '' : key, code: 'Key' + key, color: info.color, frac: Math.max(0, Math.min(1, frac)) });
+      slots.push({ icon: icons[r], key: this.pad.active ? this.keyName('Key' + key, '') : this.isTouch ? '' : key, code: 'Key' + key, color: info.color, frac: Math.max(0, Math.min(1, frac)) });
     }
     if (s.ally) {
       const a = s.ally;
