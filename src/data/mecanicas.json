@@ -22,6 +22,7 @@
  ],
  "mapas": [
   {"id": "cripta", "nome": "Cripta Esquecida", "noJogo": true, "perigo": "Lâminas de pêndulo varrem os cômodos num vai e vem. A faixa vermelha no chão mostra o caminho.", "interacao": "Sarcófagos soltam duas caveiras quando o herói passa perto."},
+  {"id": "cratera", "nome": "Cratera da Estrela Caída", "noJogo": true, "perigo": "Pilares de cristal soltam a Onda estelar: um anel que cresce pelo chão. Não dá para contornar; esquive por dentro dele. Quem leva o anel é empurrado e fica Ofuscado.", "interacao": "Fragmento caído: estrelas cadentes marcam o chão. Pegue o fragmento que fica depois da queda para ganhar cristais; embaixo da estrela, fere."},
   {"id": "cemiterio", "nome": "Cemitério Assombrado", "noJogo": true, "perigo": "Névoa baixa esconde quem está dentro até o herói chegar perto.", "interacao": "Um sino que, tocado com um golpe, chama todos os inimigos em volta de uma vez."},
   {"id": "bosque", "nome": "Bosque do Luar", "noJogo": true, "perigo": "Raízes no chão prendem por 1 segundo quem pisa nelas, inclusive inimigos.", "interacao": "O mato alto e claro esconde inimigos, e a flor da lua cura quem encosta ferido."},
   {"id": "forja", "nome": "Forja Vulcânica", "noJogo": true, "perigo": "Jatos de lava sobem do chão em ritmo. O anel acende um segundo antes.", "interacao": "Barris vermelhos explodem ao levar um golpe, um tiro ou outra explosão. Ferem inimigos também."},

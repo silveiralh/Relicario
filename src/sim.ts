@@ -713,6 +713,33 @@ function updateBoss(s: GameState, m: Monster, dt: number, ev: GameEvent[], p: Pl
       }
       break;
     }
+    case 'estelar': {
+      // Arauto da Supernova: Novas em volta de si, 1 anel, depois 2, depois 3 (conforme perde vida); estilhaços em leque
+      // entre elas. Abaixo de 35%, carrega a Supernova: um círculo que cobre quase o salão todo. Só passa quem esquiva na hora.
+      const rings = m.hp > m.maxHp * 0.66 ? 1 : m.hp > m.maxHp * 0.35 ? 2 : 3;
+      const charging = (b.chargeT ?? 0) > 0;
+      want = charging ? 0 : d < 3 ? -1 : d > 6.5 ? 1 : 0; speed = 2.3;
+      if (charging) {
+        b.chargeT = Math.max(0, b.chargeT! - dt); m.atkT = Math.max(m.atkT, 0.1);
+        if (b.chargeT === 0) b.cdA = Math.max(b.cdA, 1.6);
+      } else if (rings === 3 && (b.novas ?? 0) >= 2 && b.cdA <= 0) {
+        b.novas = 0; b.chargeT = 2; b.cdB = Math.max(b.cdB, 3);
+        s.teles.push({ id: s.nextId++, x: m.x, y: m.y, r: 9, t: 2, total: 2, dmg: 34 * m.dmgMul, floor: m.floor, kind: 'nova', fx: 'escuro' });
+        ev.push({ type: 'enemyCast', x: m.x, y: m.y });
+      } else if (b.cdA <= 0) {
+        for (let k = 0; k < rings; k++) {
+          const t = 0.9 + k * 0.55;
+          s.teles.push({ id: s.nextId++, x: m.x, y: m.y, r: 2.6 + k * 1.9, t, total: t, dmg: (20 - k * 3) * m.dmgMul, floor: m.floor, kind: 'nova', fx: k === rings - 1 ? 'empurrao' : undefined });
+        }
+        b.novas = (b.novas ?? 0) + 1;
+        b.cdA = (4.2 + rings * 0.4) / rate; m.atkT = 0.7; ev.push({ type: 'enemyCast', x: m.x, y: m.y });
+      } else if (b.cdB <= 0 && d > 2.5) {
+        const n = rings + 2;
+        for (let k = 0; k < n; k++) fireShot(s, m, toP + (k - (n - 1) / 2) * 0.24, 6.2, 11 * m.dmgMul, 'escuro');
+        b.cdB = 2.6 / rate; m.atkT = 0.45; ev.push({ type: 'enemyCast', x: m.x, y: m.y });
+      }
+      break;
+    }
     case 'ampulheta':
     default:
       want = d < 4 ? -1 : d > 7 ? 1 : 0;
@@ -731,7 +758,7 @@ function updateBoss(s: GameState, m: Monster, dt: number, ev: GameEvent[], p: Pl
   }
 
   // ataque corpo a corpo comum
-  if (m.atkCd <= 0 && d < r + 1.3 && b.relic !== 'ampulheta' && b.relic !== 'passo' && b.relic !== 'raizes' && b.relic !== 'fantasma' && !(b.pullT ?? 0) && !(b.spinT ?? 0)) {
+  if (m.atkCd <= 0 && d < r + 1.3 && b.relic !== 'ampulheta' && b.relic !== 'passo' && b.relic !== 'raizes' && b.relic !== 'fantasma' && !(b.pullT ?? 0) && !(b.spinT ?? 0) && !(b.chargeT ?? 0)) {
     m.atkCd = 1.6 / rate; m.atkT = 0.55;
     s.teles.push({ id: s.nextId++, x: m.x + (dx / d) * 1, y: m.y + (dy / d) * 1, r: 1.3, t: 0.5, total: 0.5, dmg: 20 * m.dmgMul, floor: m.floor, kind: 'slam' });
   }

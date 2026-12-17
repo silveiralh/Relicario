@@ -8,11 +8,11 @@ import { THEMES } from './progression';
 /** Herói guardado → índice da fase (THEMES) cujo chefão libera. */
 export const HERO_UNLOCK: Partial<Record<ClassId, number>> = {
   monge: 0, // Cripta Esquecida
-  necromante: 1, // Cemitério Assombrado
-  licantropo: 2, // Bosque do Luar
-  engenheiro: 3, // Forja Vulcânica
-  vampiro: 4, // Abismo Glacial
-  ilusionista: 5, // Cidadela Astral
+  necromante: 2, // Cemitério Assombrado
+  licantropo: 3, // Bosque do Luar
+  engenheiro: 4, // Forja Vulcânica
+  vampiro: 5, // Abismo Glacial
+  ilusionista: 6, // Cidadela Astral
 };
 
 /** Chave do chefão vencido: o nome do lugar (não muda se a ordem das fases ou o modelo do chefão mudar). */

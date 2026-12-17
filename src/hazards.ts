@@ -16,9 +16,11 @@ import { GameState, Haz, Player } from './state';
  * - Porto: maré que cobre uma faixa do chão e deixa lento; canhões que marcam o alvo antes de atirar.
  * - Solar: as luzes apagam por 2 segundos; portas que levam cada vez a um lugar diferente.
  * - Mina: desmoronamento (três pedras); carrinho que vai e volta nos trilhos e atropela.
+ * - Cratera: pilares de cristal soltam a Onda estelar (anel que cresce: só se passa esquivando por dentro);
+ *   estrelas cadentes marcam o chão e deixam um fragmento que vale cristais.
  */
 export type HazEvent =
-  | { type: 'hazard'; kind: 'rock' | 'ice' | 'vent' | 'cart' | 'pend' | 'sarc' | 'bell' | 'root' | 'bloom' | 'beam' | 'rune' | 'portal' | 'ball' | 'flicker' | 'dark'; x: number; y: number; h: number; t: number };
+  | { type: 'hazard'; kind: 'rock' | 'ice' | 'vent' | 'cart' | 'pend' | 'sarc' | 'bell' | 'root' | 'bloom' | 'beam' | 'rune' | 'portal' | 'ball' | 'flicker' | 'dark' | 'star' | 'wave' | 'shard'; x: number; y: number; h: number; t: number };
 
 const mapOf = (s: GameState) => themeOf(s.stage).name.split(' ')[0];
 const heroesOf = (s: GameState) => (s.ally ? [s.player, s.ally] : [s.player]).filter(h => !h.dead);
@@ -85,6 +87,10 @@ export function spawnHazards(s: GameState, f: Floor, i: number) {
   } else if (map === 'Solar') {
     add({ kind: 'dark', x: 0, y: 0, t: 9, k: 0 });
     for (let n = 0; n < 3; n++) { const c = cell(7, 9); if (c) add({ kind: 'portal', ...c, t: 0, k: 0 }); }
+  } else if (map === 'Cratera') {
+    // pilares de cristal: o anel nasce neles e cresce até WAVE_R casas
+    for (let n = 0; n < 2 + Math.min(2, i); n++) { const c = cell(8, 7); if (c) add({ kind: 'star', ...c, t: 2.5 + n * 1.7 + Math.random() * 2, k: -1, dir: 0 }); }
+    add({ kind: 'fall', x: 0, y: 0, t: 7 });
   } else if (map === 'Mina') {
     add({ kind: 'fall', x: 0, y: 0, t: 6 });
     // carrinho: vai e volta pela linha do meio do maior cômodo livre
@@ -110,7 +116,10 @@ export function hiddenAt(s: GameState, floor: number, x: number, y: number) {
   return inside && !heroesOf(s).some(p => p.floor === floor && dist(p.x, p.y, x, y) < 4.2);
 }
 
-const blast = (s: GameState, floor: number, x: number, y: number, r: number, t: number, dmg: number, fx?: 'queimar' | 'lento' | 'empurrao' | 'marca', quiet = false) => {
+/** Até onde o anel da Onda estelar cresce, em casas. */
+export const WAVE_R = 6;
+
+const blast = (s: GameState, floor: number, x: number, y: number, r: number, t: number, dmg: number, fx?: 'queimar' | 'lento' | 'empurrao' | 'marca' | 'escuro', quiet = false) => {
   const mul = getFloor(floor).params?.dmgMul ?? 1;
   s.teles.push({ id: s.nextId++, x, y, r, t, total: t, dmg: dmg * mul, floor, kind: 'blast', boom: 1, ...(fx ? { fx } : {}), ...(quiet ? { quiet: 1 as const } : {}) });
 };
@@ -249,14 +258,56 @@ export function stepHazards(s: GameState, dt: number, ev: { push(e: HazEvent): u
       h.t = 13 + Math.random() * 4; h.k = 0;
       for (const p of heroes) if (p.floor === h.floor) p.darkT = Math.max(p.darkT ?? 0, 2.2);
       ev.push({ type: 'hazard', kind: 'dark', x: 0, y: 0, h: 0, t: 0 });
+    } else if (h.kind === 'star') {
+      // Onda estelar: o pilar acende 1,2 s, solta um anel que cresce 3,4 casas/s até WAVE_R. Ferem quem a frente do anel
+      // encostar sem estar no meio de uma esquiva; empurra para fora e ofusca 1 s. Cada anel acerta cada herói uma vez.
+      if (h.k! < 0) {
+        h.t -= dt;
+        if (h.t <= 1.2 && !h.dir) { h.dir = 1; ev.push({ type: 'hazard', kind: 'star', x: h.x, y: h.y, h: f.h, t: 1.2 }); }
+        if (h.t <= 0) { h.k = 0.4; h.x1 = 0; ev.push({ type: 'hazard', kind: 'wave', x: h.x, y: h.y, h: f.h, t: 0 }); }
+        continue;
+      }
+      h.k! += 3.4 * dt;
+      if (h.k! > WAVE_R) { h.k = -1; h.t = 5.5 + Math.random() * 2; h.dir = 0; continue; }
+      heroes.forEach((p, n) => {
+        const bit = 1 << n, d = dist(p.x, p.y, h.x, h.y);
+        if (p.floor !== h.floor || (h.x1! & bit) || Math.abs(d - h.k!) > 0.45 + PLAYER.radius * 0.5) return;
+        h.x1 = h.x1! | bit;
+        if (p.invT > 0 || (p.ghostT ?? 0) > 0) return; // esquivou por dentro do anel
+        const ux = (p.x - h.x) / (d || 1), uy = (p.y - h.y) / (d || 1);
+        blast(s, h.floor, p.x - ux * 0.35, p.y - uy * 0.35, 0.6, 0.01, 13, 'empurrao', true);
+        if (p.shieldT <= 0) p.darkT = Math.max(p.darkT ?? 0, 1);
+      });
+    } else if (h.kind === 'shard') {
+      // fragmento caído: chega com a estrela (t), fica k segundos e vira cristais quando um herói encosta
+      if (h.t > 0) { h.t -= dt; continue; }
+      h.k! -= dt;
+      const p = heroes.find(q => q.floor === h.floor && dist(q.x, q.y, h.x, h.y) < 0.95);
+      if (p) {
+        for (let n = 0; n < 3; n++) s.gems.push({ id: s.nextId++, x: h.x + Math.cos(n * 2.1) * 0.5, y: h.y + Math.sin(n * 2.1) * 0.5, floor: h.floor, phase: Math.random() * 6 });
+        ev.push({ type: 'hazard', kind: 'shard', x: h.x, y: h.y, h: f.h, t: 0 });
+        h.dead = 1; gone = true;
+      } else if (h.k! <= 0) { h.dead = 1; gone = true; }
     } else if (h.kind === 'fall') {
       h.t -= dt;
       if (h.t > 0) continue;
       const here = heroes.filter(p => p.floor === h.floor && dist(p.x, p.y, f.entry.x, f.entry.y) > 6);
-      const ice = mapOf(s) === 'Abismo';
-      h.t = (ice ? 4.5 : 6) + Math.random() * 2;
+      const ice = mapOf(s) === 'Abismo', star = mapOf(s) === 'Cratera';
+      h.t = (ice ? 4.5 : star ? 7 : 6) + Math.random() * 2;
       const p = here[Math.floor(Math.random() * here.length)];
       if (!p) continue;
+      if (star) {
+        // estrela cadente: cai perto do herói (nunca em cima), fere embaixo e deixa o fragmento
+        for (let tries = 0; tries < 8; tries++) {
+          const a = Math.random() * 6.28, d = 1.8 + Math.random() * 1.8, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d;
+          if (!canStand((a2, b2) => isSolid(f, a2, b2), x, y, 0.45)) continue;
+          blast(s, h.floor, x, y, 1.35, 1.4, 16, 'escuro');
+          ev.push({ type: 'hazard', kind: 'star', x, y, h: heightAt(h.floor, x, y), t: -1.4 });
+          s.haz.push({ id: s.nextId++, floor: h.floor, kind: 'shard', x, y, t: 1.4, k: 9 });
+          break;
+        }
+        continue;
+      }
       for (let n = 0; n < (ice ? 1 : 3); n++) {
         const a = Math.random() * 6.28, d = n === 0 ? 0.4 : 1.6 + Math.random() * 1.4, x = p.x + Math.cos(a) * d, y = p.y + Math.sin(a) * d, t = 1.15 + n * 0.25;
         if (!isSolid(f, x, y)) continue;

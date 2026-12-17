@@ -19,13 +19,50 @@ const SYNCED = new Set([KEY, PROFILE, RUN, RUN_END, PROG]);
 let changed: (() => void) | null = null;
 export function onSaveChange(cb: (() => void) | null) { changed = cb; }
 
+// ---------- mapa novo no meio do ciclo (17/12) ----------
+/**
+ * A Cratera da Estrela Caída entrou como 2ª fase: toda fase salva por número (recorde, jornada,
+ * progresso) a partir da 2ª anda uma casa. Os objetos migrados ganham m2 = 1 (migra uma vez só,
+ * também os que chegam da nuvem ou de um código de exportar).
+ */
+const OLD_N = 9, CRATERA = 1;
+export const shiftStage = (st: number) => { const c = Math.floor(st / OLD_N), i = st % OLD_N; return c * (OLD_N + 1) + (i >= CRATERA ? i + 1 : i); };
+type M2 = { m2?: 1 };
+function migrateBlobParts<T extends { recorde?: Record_ | null; jornada?: SavedRun | null; progresso?: Progress | null }>(b: T): T {
+  const r = b.recorde as (Record_ & M2) | null | undefined;
+  if (r && !r.m2) { r.stage = shiftStage(r.stage ?? 0); r.m2 = 1; }
+  const j = b.jornada as (SavedRun & M2) | null | undefined;
+  if (j?.state && !j.m2) {
+    j.state.stage = shiftStage(j.state.stage ?? 0); j.m2 = 1;
+    // presente: quem já passou da Cratera ganha o Núcleo Estelar (a Nova que tinha no Espaço)
+    const rel = j.state.relics as string[] | undefined;
+    if (rel && j.state.stage > CRATERA && !rel.includes('estelar')) rel.push('estelar');
+  }
+  const p = b.progresso as (Progress & M2) | null | undefined;
+  if (p && !p.m2) { p.etapaMax = shiftStage(p.etapaMax ?? 0); p.fases = (p.fases ?? []).map(f => (f >= CRATERA ? f + 1 : f)); p.m2 = 1; }
+  return b;
+}
+function migrateLocal() {
+  const got = { recorde: read<Record_>(KEY), jornada: read<SavedRun>(RUN), progresso: read<Progress>(PROG) };
+  const before = JSON.stringify(got);
+  migrateBlobParts(got);
+  if (JSON.stringify(got) === before) return;
+  try {
+    if (got.recorde) localStorage.setItem(KEY, JSON.stringify(got.recorde));
+    if (got.jornada) localStorage.setItem(RUN, JSON.stringify(got.jornada));
+    if (got.progresso) localStorage.setItem(PROG, JSON.stringify(got.progresso));
+  } catch { /* sem espaço */ }
+}
+
 const write = (k: string, v: unknown) => {
   try { localStorage.setItem(k, JSON.stringify(v)); } catch { return false; }
   if (SYNCED.has(k)) changed?.();
   return true;
 };
 
-export interface Record_ { score: number; stage: number; floor: number; date: string }
+export interface Record_ { score: number; stage: number; floor: number; date: string; m2?: 1 }
+
+migrateLocal();
 
 export function loadBest(): Record_ | null { return read<Record_>(KEY); }
 
@@ -33,7 +70,7 @@ export function loadBest(): Record_ | null { return read<Record_>(KEY); }
 export function submitScore(score: number, stage: number, floor: number): boolean {
   const best = loadBest();
   if (best && best.score >= score) return false;
-  write(KEY, { score, stage, floor, date: new Date().toISOString() });
+  write(KEY, { score, stage, floor, date: new Date().toISOString(), m2: 1 });
   return true;
 }
 
@@ -164,9 +201,9 @@ export function setTipsOff(off: boolean) { profile.dicasOff = off; saveProfile()
  * - chefoes: chefões vencidos somando todas as jornadas
  * - jornadas: jornadas começadas; mortes: jornadas que acabaram sem vidas; quedas: vidas perdidas
  */
-export interface Progress { v: 1; etapaMax: number; fases: number[]; chefoes: number; jornadas: number; mortes: number; quedas: number; at?: string }
+export interface Progress { v: 1; m2?: 1; etapaMax: number; fases: number[]; chefoes: number; jornadas: number; mortes: number; quedas: number; at?: string }
 
-const emptyProgress = (): Progress => ({ v: 1, etapaMax: 0, fases: [], chefoes: 0, jornadas: 0, mortes: 0, quedas: 0 });
+const emptyProgress = (): Progress => ({ v: 1, etapaMax: 0, fases: [], chefoes: 0, jornadas: 0, mortes: 0, quedas: 0, m2: 1 } as Progress);
 const loadProgress = (): Progress => {
   const p = read<Progress>(PROG);
   return p && p.v === 1 ? { ...emptyProgress(), ...p, fases: [...(p.fases ?? [])] } : emptyProgress();
@@ -194,7 +231,7 @@ export interface SavedRun { v: 1; savedAt: string; at: 'map' | 'play'; timeCd: n
 
 export function saveRun(state: GameState, at: 'map' | 'play', timeCd: number) {
   if (state.player.dead) return;
-  write(RUN, { v: 1, savedAt: new Date().toISOString(), at, timeCd, state } satisfies SavedRun);
+  write(RUN, { v: 1, savedAt: new Date().toISOString(), at, timeCd, state, m2: 1 } satisfies SavedRun & M2);
 }
 export function loadRun(): SavedRun | null {
   const r = read<SavedRun>(RUN);
@@ -217,7 +254,7 @@ function mergeProgress(a?: Progress | null, b?: Progress | null): Progress | nul
   if (!a || a.v !== 1) return b && b.v === 1 ? b : null;
   if (!b || b.v !== 1) return a;
   const m = (k: 'etapaMax' | 'chefoes' | 'jornadas' | 'mortes' | 'quedas') => Math.max(a[k] ?? 0, b[k] ?? 0);
-  return { v: 1, etapaMax: m('etapaMax'), chefoes: m('chefoes'), jornadas: m('jornadas'), mortes: m('mortes'), quedas: m('quedas'),
+  return { v: 1, m2: 1, etapaMax: m('etapaMax'), chefoes: m('chefoes'), jornadas: m('jornadas'), mortes: m('mortes'), quedas: m('quedas'),
     fases: [...new Set([...(a.fases ?? []), ...(b.fases ?? [])])].sort((x, y) => x - y), at: later(a.at, b.at) ?? undefined };
 }
 
@@ -232,6 +269,8 @@ const maxMap = (a: Record<string, number> = {}, b: Record<string, number> = {}) 
  * escolhas (classe, escola, golpes, volume, apelido) vêm do perfil mexido por último,
  * a jornada é a mais recente e some se alguma das cópias já viu essa jornada acabar. */
 export function mergeBlobs(a: SaveBlob | null, b: SaveBlob | null): SaveBlob {
+  if (a) migrateBlobParts(a);
+  if (b) migrateBlobParts(b);
   if (!a || a.v !== 1) return b ?? snapshot();
   if (!b || b.v !== 1) return a;
   let perfil: Profile | null = a.perfil ?? b.perfil;
@@ -264,6 +303,7 @@ export const sameBlob = (a: SaveBlob, b: SaveBlob) => JSON.stringify(a) === JSON
 
 /** Grava um save (vindo da nuvem ou de um código) neste navegador e recarrega o perfil. */
 export function applyBlob(b: SaveBlob) {
+  migrateBlobParts(b);
   const set = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* sem espaço */ } };
   set(PROFILE, b.perfil); set(KEY, b.recorde); set(RUN, b.jornada); set(RUN_END, b.fim);
   if (b.progresso !== undefined) set(PROG, b.progresso);

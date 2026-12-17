@@ -23,10 +23,11 @@ function scene(rim: string) {
   const o = posedClone(model, new THREE.Color(tint).getHex(), pose, t);
   s.add(o); o.rotation.y = -0.45;
   o.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
+  const b = new THREE.Box3().setFromObject(o, true), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3());
   const cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 100);
   // enquadra do quadril para cima (retrato), levemente de baixo
-  const top = b.max.y, focusY = b.min.y + sz.y * 0.62, hh = sz.y * 0.62;
+  const blob = model.startsWith('cr_'); // criaturas redondas da galeria: corpo inteiro
+  const top = b.max.y, focusY = b.min.y + sz.y * (blob ? 0.5 : 0.62), hh = sz.y * (blob ? 0.78 : 0.62);
   const dist = hh / Math.tan(THREE.MathUtils.degToRad(13)) * 1.0;
   cam.position.set(c.x + dist * 0.12, focusY - sz.y * 0.06, c.z + dist); cam.lookAt(c.x, focusY, c.z);
   R.render(s, cam);
