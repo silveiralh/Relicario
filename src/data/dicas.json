@@ -326,6 +326,13 @@
       "texto": "Onde os primeiros magos foram enterrados. O chefão Grul se fecha na Égide Dourada e bate no chão em volta: saia do círculo e ataque quando a cúpula sumir."
     },
     {
+      "id": "fase-cratera",
+      "cat": "fases",
+      "icone": "meteor-impact",
+      "titulo": "Cratera da Estrela Caída",
+      "texto": "Uma estrela caiu aqui e ainda pulsa. O Arauto da Supernova solta Novas em anéis e, ferido, carrega uma Supernova que cobre o salão: {esquiva} na hora certa atravessa o anel sem dano. Vencê-lo dá o Núcleo Estelar, a Nova."
+    },
+    {
       "id": "fase-cemiterio",
       "cat": "fases",
       "icone": "grim-reaper",
@@ -434,6 +441,11 @@
       "fase-cripta",
       "efeito-escuro",
       "efeito-empurrao"
+    ],
+    "Cratera da Estrela Caída": [
+      "fase-cratera",
+      "esquiva",
+      "efeito-escuro"
     ],
     "Cemitério Assombrado": [
       "fase-cemiterio",

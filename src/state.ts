@@ -76,6 +76,8 @@ export interface Boss {
   ghostT?: number;
   /** Chefão da Âncora: tempo puxando o jogador. Chefão da Engrenagem: tempo girando e disparando. */
   pullT?: number; spinT?: number;
+  /** Arauto da Supernova: carregando a Supernova (s) e quantas Novas já soltou. */
+  chargeT?: number; novas?: number;
   relic: RelicId; name: string; t: number; shieldT: number; cdA: number; cdB: number; rewound: boolean; intro: number;
 }
 
@@ -141,14 +143,14 @@ export interface Echo { t: number; x: number; y: number; ang: number; floor: num
 export interface Chest { id: number; x: number; y: number; floor: number; open: boolean; mimic?: 1 }
 
 /** Perigo ou interação própria do mapa (ver hazards.ts). t = relógio do tipo; x0..y1 = área do gelo ou trilho do carrinho. */
-export interface Haz { id: number; floor: number; kind: 'vent' | 'barrel' | 'ice' | 'thin' | 'fall' | 'cart' | 'pend' | 'sarc' | 'fog' | 'grass' | 'bell' | 'root' | 'flower' | 'beam' | 'rune' | 'portal' | 'tide' | 'cannon' | 'dark'; x: number; y: number; t: number; x0?: number; y0?: number; x1?: number; y1?: number; dir?: number; k?: number; dead?: 1 }
+export interface Haz { id: number; floor: number; kind: 'vent' | 'barrel' | 'ice' | 'thin' | 'fall' | 'cart' | 'pend' | 'sarc' | 'fog' | 'grass' | 'bell' | 'root' | 'flower' | 'beam' | 'rune' | 'portal' | 'tide' | 'cannon' | 'dark' | 'star' | 'shard'; x: number; y: number; t: number; x0?: number; y0?: number; x1?: number; y1?: number; dir?: number; k?: number; dead?: 1 }
 
 /** Emboscada: cômodo vazio que fecha quando o herói pisa no meio e solta ondas curtas. st: 0 armada, 1 lutando, 2 vencida. */
 export interface Ambush { id: number; floor: number; x0: number; y0: number; x1: number; y1: number; cx: number; cy: number; st: 0 | 1 | 2; wave: number; waves: number; t: number }
 
 export interface Tele {
   id: number; x: number; y: number; r: number; t: number; total: number; dmg: number; floor: number;
-  kind: 'meteor' | 'slam' | 'frost' | 'playerMeteor' | 'ember' | 'storm' | 'roots' | 'playerRoots' | 'playerRune' | 'lane' | 'leap' | 'blast';
+  kind: 'meteor' | 'slam' | 'frost' | 'playerMeteor' | 'ember' | 'storm' | 'roots' | 'playerRoots' | 'playerRune' | 'lane' | 'leap' | 'blast' | 'nova';
   /** Inimigos novos: efeito no herói, faixa da investida (ângulo e comprimento), só aviso (sem dano), explosão que fere todos. */
   fx?: Afflict; ang?: number; len?: number; warn?: 1; boom?: 1; cx?: number; cy?: number;
   /** criado por um golpe de classe: castId*2 + dono (a tela pode desenhar com o efeito da demo) */
@@ -212,7 +214,7 @@ export function createRun(seed: number, school: SchoolId = 'arcano', basic = '',
     player: newPlayer(school, basic, basicLv, cls, kitSlots),
     ally: null,
     monsters: [], shots: [], teles: [], gems: [], zones: [], echoes: [], chests: [], nextId: 1, floorsSpawned: 0, openStairs: 0,
-    puzzles: {}, relicDrop: null, relics: ['tempo', 'estelar'] /* Núcleo Estelar (a Nova) de começo até o mapa da Cratera entrar */, score: 0, kills: 0, gems_: 0, bossesDefeated: 0, lives: LIVES,
+    puzzles: {}, relicDrop: null, relics: ['tempo'], score: 0, kills: 0, gems_: 0, bossesDefeated: 0, lives: LIVES,
   };
   startStage(s, 0);
   return s;

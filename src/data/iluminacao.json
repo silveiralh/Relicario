@@ -52,6 +52,64 @@
       ],
       "brilho": 0.55
     },
+    "Cratera da Estrela Caída": {
+      "ideia": "Cratera de meteoro à noite: rocha escura, veios de cristal violeta que pulsam, céu estrelado e poeira estelar azul no ar. Diferente da Cidadela (mármore e ouro): aqui é rocha e brasa fria.",
+      "ceu": [
+        "#1c1250",
+        "#03020a"
+      ],
+      "fog": "#100a26",
+      "neblina": [
+        40,
+        88
+      ],
+      "luzCeu": "#9a8cff",
+      "luzChao": "#24124a",
+      "forcaCeu": 1.15,
+      "sol": "#c8c0ff",
+      "forcaSol": 1.9,
+      "lateral": {
+        "cor": "#5fb8ff",
+        "forca": 0.6
+      },
+      "tochas": [
+        "#8a9cff",
+        "#b07bff"
+      ],
+      "forcaTocha": 1.1,
+      "tint": {
+        "paredes": "#b8b0d8",
+        "objetos": "#d8d0f4",
+        "piso": "#d0c8ec",
+        "base": "#5a4c90"
+      },
+      "particulas": [
+        {
+          "tipo": "estrelas",
+          "cor": "#a8d8ff",
+          "qtd": 90
+        },
+        {
+          "tipo": "faiscas",
+          "cor": "#b07bff",
+          "qtd": 50
+        },
+        {
+          "tipo": "poeira",
+          "cor": "#c8b8ff",
+          "qtd": 40
+        }
+      ],
+      "vestir": [
+        "cristal",
+        "kr117_Stone_Chunks_Small",
+        "cristal"
+      ],
+      "cristal": "#9a7bff",
+      "brilho": 0.6,
+      "manchas": 0.35,
+      "manchasEscala": 1.6
+    },
     "Cemitério Assombrado": {
       "ideia": "Noite de lua verde-água com garoa; postes com luz amarela quente e fogos-fátuos verdes rondando as lápides.",
       "ceu": [

@@ -291,6 +291,814 @@
    ]
   },
   {
+   "nome": "Cratera da Estrela Caída",
+   "subtitulo": "A estrela que caiu ainda pulsa",
+   "piso": {
+    "modelo": "kd120_floor_dirt_large",
+    "cor": "#c8c0e0",
+    "variacoes": [
+     {
+      "modelo": "kd121_floor_dirt_large_rocky",
+      "chance": 0.3
+     }
+    ],
+    "caminho": null
+   },
+   "base": {
+    "cor": "#4a4078"
+   },
+   "escada": {
+    "cor": "#8a80a8"
+   },
+   "bordas": {
+    "modelos": [
+     "kx047_wall_straight",
+     "kx047_wall_straight",
+     "kx048_wall_straight_gate"
+    ],
+    "escala": 2,
+    "cor": "#9a92b8",
+    "canto": null,
+    "meia": null,
+    "ponta": null
+   },
+   "colunas": {
+    "modelo": "no021_snow_detail_crystal_large",
+    "escala": 1.4,
+    "alto": 3.0
+   },
+   "grupos": [
+    [
+     {
+      "modelo": "kf100_Rock_1_A_Color1",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.0
+     },
+     {
+      "modelo": "no022_snow_detail_crystal",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.3
+     }
+    ],
+    [
+     {
+      "modelo": "kf125_Rock_3_A_Color1",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.0
+     },
+     {
+      "modelo": "nr040_rocks_a",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.2
+     },
+     {
+      "modelo": "no021_snow_detail_crystal_large",
+      "dx": 0,
+      "dy": 1,
+      "escala": 1.0
+     }
+    ],
+    [
+     {
+      "modelo": "kx073_rock_single_E",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.2
+     },
+     {
+      "modelo": "kr116_Stone_Chunks_Large",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.3
+     },
+     {
+      "modelo": "no022_snow_detail_crystal",
+      "dx": 2,
+      "dy": 0,
+      "escala": 1.3
+     }
+    ],
+    [
+     {
+      "modelo": "nr041_rocks_b",
+      "dx": 0,
+      "dy": 0,
+      "escala": 1.2
+     },
+     {
+      "modelo": "kr117_Stone_Chunks_Small",
+      "dx": 1,
+      "dy": 0,
+      "escala": 1.3
+     }
+    ]
+   ],
+   "decoracao": [
+    {
+     "modelo": "no022_snow_detail_crystal",
+     "escala": 1.0,
+     "chance": 0.01
+    },
+    {
+     "modelo": "kr117_Stone_Chunks_Small",
+     "escala": 1.2,
+     "chance": 0.008
+    }
+   ],
+   "tocha": "torch_lit",
+   "brilhoDosObjetos": "#9a7bff",
+   "ambiente": {
+    "fog": "#120c26",
+    "ceu": [
+     "#1e1450",
+     "#04030c"
+    ],
+    "luzCeu": "#a89cff",
+    "luzChao": "#2a1a5a",
+    "sol": "#d8d0ff",
+    "tochas": "#8a9cff"
+   },
+   "inimigos": {
+    "cor": "#a8a0e0",
+    "modelos": {
+     "minion": "ka005_Knight",
+     "warrior": "ky096_BlackKnight",
+     "rogue": "ka009_Rogue_Hooded",
+     "mage": "ka006_Mage"
+    },
+    "escalas": {},
+    "cores": {},
+    "brilho": "#100828",
+    "vagas": {
+     "investida": {
+      "modelo": "skel_rogue",
+      "efeito": "escuro",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#676a6b": {
+         "cor": "#9b8450"
+        },
+        "#dab28a": {
+         "cor": "#d5ae93"
+        },
+        "#e5c9ae": {
+         "cor": "#e2c6b4"
+        },
+        "#584c45": {
+         "cor": "#3d3135"
+        },
+        "#646869": {
+         "cor": "#99824f"
+        },
+        "#3d1f34": {
+         "cor": "#221031"
+        },
+        "#9b5a45": {
+         "cor": "#653935"
+        },
+        "#854432": {
+         "cor": "#582c2a"
+        },
+        "#7e8284": {
+         "cor": "#ac945e"
+        },
+        "#f3e5d8": {
+         "cor": "#f1e4db"
+        },
+        "#141a1c": {
+         "cor": "#160b20"
+        },
+        "#9a5944": {
+         "cor": "#643935"
+        },
+        "#aab8be": {
+         "cor": "#c3b18a"
+        },
+        "#7f8384": {
+         "cor": "#ac945e"
+        },
+        "#96a3a8": {
+         "cor": "#b9a578"
+        },
+        "#cc9968": {
+         "cor": "#c69473"
+        },
+        "#5e5149": {
+         "cor": "#403438"
+        },
+        "#b1835c": {
+         "cor": "#ac7d67"
+        },
+        "#68233b": {
+         "cor": "#b71989"
+        },
+        "#932643": {
+         "cor": "#c71c96"
+        }
+       },
+       "olhos": {
+        "cor": "#7fd8ff",
+        "forca": 1.9
+       }
+      }
+     },
+     "saltador": {
+      "modelo": "cr_skull",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#2c2d1f": {
+         "cor": "#1e0e2b"
+        },
+        "#6b674e": {
+         "cor": "#6c3e91"
+        },
+        "#58533f": {
+         "cor": "#603483"
+        },
+        "#86805e": {
+         "cor": "#7d4aa1"
+        },
+        "#434031": {
+         "cor": "#522a76"
+        }
+       }
+      }
+     },
+     "explosivo": {
+      "modelo": "skel_minion",
+      "escala": 0.8,
+      "efeito": "escuro",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#e2c1a1": {
+         "cor": "#debea8"
+        },
+        "#d4a475": {
+         "cor": "#cf9f7f"
+        },
+        "#a05e48": {
+         "cor": "#683c37"
+        },
+        "#edd9c5": {
+         "cor": "#ebd7c9"
+        },
+        "#5e5149": {
+         "cor": "#403438"
+        },
+        "#864533": {
+         "cor": "#582d2b"
+        },
+        "#646869": {
+         "cor": "#99824f"
+        },
+        "#9b5a45": {
+         "cor": "#653935"
+        },
+        "#be8e62": {
+         "cor": "#b9896d"
+        },
+        "#8c9193": {
+         "cor": "#b29c6a"
+        },
+        "#6e7273": {
+         "cor": "#a18953"
+        },
+        "#1a2325": {
+         "cor": "#1a0d26"
+        },
+        "#aab8be": {
+         "cor": "#c3b18a"
+        },
+        "#7f8384": {
+         "cor": "#ac945e"
+        },
+        "#96a3a8": {
+         "cor": "#b9a578"
+        },
+        "#f6ebe1": {
+         "cor": "#f5eae3"
+        },
+        "#523933": {
+         "cor": "#39252b"
+        },
+        "#a0a6a8": {
+         "cor": "#bba87c"
+        }
+       },
+       "olhos": {
+        "cor": "#7fd8ff",
+        "forca": 1.9
+       }
+      }
+     },
+     "pesado": {
+      "modelo": "ka002_Barbarian_Large",
+      "efeito": "empurrao",
+      "escala": 0.72,
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#7c706b": {
+         "cor": "#52464c"
+        },
+        "#864533": {
+         "cor": "#582d2b"
+        },
+        "#f7c5a3": {
+         "cor": "#f2c3ab"
+        },
+        "#838d92": {
+         "cor": "#b09966"
+        },
+        "#6d5f55": {
+         "cor": "#493c3f"
+        },
+        "#c8d1d5": {
+         "cor": "#c9ced7"
+        },
+        "#9a5945": {
+         "cor": "#643935"
+        },
+        "#534741": {
+         "cor": "#3a2e33"
+        },
+        "#171e21": {
+         "cor": "#190c23"
+        },
+        "#f3ad85": {
+         "cor": "#edab8f"
+        },
+        "#dfe4e7": {
+         "cor": "#e0e2e8"
+        },
+        "#b3c0c5": {
+         "cor": "#c6b590"
+        },
+        "#95a2a7": {
+         "cor": "#b9a477"
+        },
+        "#b27052": {
+         "cor": "#ad6c5e"
+        },
+        "#080b0c": {
+         "cor": "#0f0716"
+        }
+       }
+      }
+     },
+     "suporte": {
+      "modelo": "ka008_Rogue",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#9d5c46": {
+         "cor": "#663a36"
+        },
+        "#894836": {
+         "cor": "#5a2e2c"
+        },
+        "#f5b892": {
+         "cor": "#efb69b"
+        },
+        "#66584f": {
+         "cor": "#45383b"
+        },
+        "#b37153": {
+         "cor": "#ae6d5f"
+        },
+        "#182022": {
+         "cor": "#190c24"
+        },
+        "#89959a": {
+         "cor": "#b39d6c"
+        },
+        "#a0adb2": {
+         "cor": "#beab80"
+        },
+        "#757f83": {
+         "cor": "#aa915a"
+        },
+        "#0a4744": {
+         "cor": "#1f0f2d"
+        },
+        "#08705b": {
+         "cor": "#6018b1"
+        },
+        "#00a15a": {
+         "cor": "#681abf"
+        }
+       }
+      }
+     },
+     "perto": {
+      "modelo": "cr_alien",
+      "cor": "#b8a8ff",
+      "escala": 0.85,
+      "olhos": "#7fd8ff"
+     },
+     "voador": {
+      "modelo": "cr_bat",
+      "efeito": "escuro",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#00001c": {
+         "cor": "#110819"
+        },
+        "#7e8188": {
+         "cor": "#6b4c9b"
+        },
+        "#92959a": {
+         "cor": "#7856ab"
+        },
+        "#3c3d52": {
+         "cor": "#42296d"
+        },
+        "#585b60": {
+         "cor": "#53387b"
+        },
+        "#6a6e77": {
+         "cor": "#5e428d"
+        },
+        "#c8c1ae": {
+         "cor": "#ab7fcd"
+        },
+        "#94526d": {
+         "cor": "#ab764f"
+        },
+        "#823d5c": {
+         "cor": "#9c6846"
+        },
+        "#6a263f": {
+         "cor": "#895736"
+        },
+        "#282b32": {
+         "cor": "#9a4ae0",
+         "brilho": 0.96
+        },
+        "#e0e0de": {
+         "cor": "#9a4ae0",
+         "brilho": 0.96
+        }
+       },
+       "olhos": {
+        "cor": "#7fd8ff",
+        "forca": 1.9
+       }
+      }
+     },
+     "longe": {
+      "modelo": "skel_mage",
+      "efeito": "escuro",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#d7aa7e": {
+         "cor": "#d2a688"
+        },
+        "#e4c7aa": {
+         "cor": "#e1c4b0"
+        },
+        "#e3c5a7": {
+         "cor": "#e0c2ae"
+        },
+        "#7c6b5f": {
+         "cor": "#524345"
+        },
+        "#5d5048": {
+         "cor": "#403337"
+        },
+        "#d5a678": {
+         "cor": "#d0a282"
+        },
+        "#b98a5f": {
+         "cor": "#b4846a"
+        },
+        "#5f524a": {
+         "cor": "#413438"
+        },
+        "#7d6d61": {
+         "cor": "#534546"
+        },
+        "#edd9c5": {
+         "cor": "#ebd7c9"
+        },
+        "#f4e9dd": {
+         "cor": "#f3e8e0"
+        },
+        "#968a81": {
+         "cor": "#b19a67"
+        },
+        "#a4634a": {
+         "cor": "#6a3f38"
+        },
+        "#ae815a": {
+         "cor": "#a97b65"
+        },
+        "#a4624a": {
+         "cor": "#6a3e38"
+        },
+        "#422c2c": {
+         "cor": "#301e26"
+        },
+        "#9ca2a3": {
+         "cor": "#b9a578"
+        },
+        "#c79565": {
+         "cor": "#c19070"
+        },
+        "#f6ebe1": {
+         "cor": "#f5eae3"
+        },
+        "#822540": {
+         "cor": "#c11b91"
+        },
+        "#542138": {
+         "cor": "#b01884"
+        },
+        "#c52740": {
+         "cor": "#d91ea3"
+        },
+        "#4e4475": {
+         "cor": "#4e1b91"
+        },
+        "#5a618a": {
+         "cor": "#561ea0"
+        },
+        "#49396e": {
+         "cor": "#4b1a8b"
+        },
+        "#555481": {
+         "cor": "#531d9a"
+        },
+        "#637598": {
+         "cor": "#c49939"
+        }
+       },
+       "olhos": {
+        "cor": "#7fd8ff",
+        "forca": 1.9
+       }
+      }
+     },
+     "guerreiro": {
+      "modelo": "skel_warrior",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#676a6b": {
+         "cor": "#9b8450"
+        },
+        "#dab28a": {
+         "cor": "#d5ae93"
+        },
+        "#7e8284": {
+         "cor": "#ac945e"
+        },
+        "#e5c9ae": {
+         "cor": "#e2c6b4"
+        },
+        "#854432": {
+         "cor": "#582c2a"
+        },
+        "#5e5149": {
+         "cor": "#403438"
+        },
+        "#6e7273": {
+         "cor": "#a18953"
+        },
+        "#747d82": {
+         "cor": "#a99059"
+        },
+        "#969d9d": {
+         "cor": "#b7a273"
+        },
+        "#955440": {
+         "cor": "#613632"
+        },
+        "#9a5944": {
+         "cor": "#643935"
+        },
+        "#909ca2": {
+         "cor": "#b7a172"
+        },
+        "#585a5c": {
+         "cor": "#8e7949"
+        },
+        "#f0dfcf": {
+         "cor": "#eeddd3"
+        },
+        "#808486": {
+         "cor": "#ad9560"
+        },
+        "#864633": {
+         "cor": "#582d2b"
+        },
+        "#cc9968": {
+         "cor": "#c69473"
+        },
+        "#9d5c46": {
+         "cor": "#663a36"
+        },
+        "#1b2326": {
+         "cor": "#1b0d27"
+        },
+        "#939899": {
+         "cor": "#b5a070"
+        },
+        "#61696d": {
+         "cor": "#99824f"
+        },
+        "#ab694e": {
+         "cor": "#6f423b"
+        },
+        "#a2b0b5": {
+         "cor": "#bfac82"
+        },
+        "#b1835c": {
+         "cor": "#ac7d67"
+        },
+        "#fbf7f2": {
+         "cor": "#faf7f3"
+        },
+        "#552138": {
+         "cor": "#42177b"
+        },
+        "#962643": {
+         "cor": "#4e1c92"
+        }
+       },
+       "olhos": {
+        "cor": "#7fd8ff",
+        "forca": 1.9
+       }
+      }
+     },
+     "ladino": {
+      "modelo": "skel_rogue",
+      "pintura": {
+       "detalhe": 0.4,
+       "cores": {
+        "#676a6b": {
+         "cor": "#9b8450"
+        },
+        "#dab28a": {
+         "cor": "#d5ae93"
+        },
+        "#e5c9ae": {
+         "cor": "#e2c6b4"
+        },
+        "#584c45": {
+         "cor": "#3d3135"
+        },
+        "#646869": {
+         "cor": "#99824f"
+        },
+        "#3d1f34": {
+         "cor": "#221031"
+        },
+        "#9b5a45": {
+         "cor": "#653935"
+        },
+        "#854432": {
+         "cor": "#582c2a"
+        },
+        "#7e8284": {
+         "cor": "#ac945e"
+        },
+        "#f3e5d8": {
+         "cor": "#f1e4db"
+        },
+        "#141a1c": {
+         "cor": "#160b20"
+        },
+        "#9a5944": {
+         "cor": "#643935"
+        },
+        "#aab8be": {
+         "cor": "#c3b18a"
+        },
+        "#7f8384": {
+         "cor": "#ac945e"
+        },
+        "#96a3a8": {
+         "cor": "#b9a578"
+        },
+        "#cc9968": {
+         "cor": "#c69473"
+        },
+        "#5e5149": {
+         "cor": "#403438"
+        },
+        "#b1835c": {
+         "cor": "#ac7d67"
+        },
+        "#68233b": {
+         "cor": "#6419b7"
+        },
+        "#932643": {
+         "cor": "#6d1cc7"
+        }
+       },
+       "olhos": {
+        "cor": "#7fd8ff",
+        "forca": 1.9
+       }
+      }
+     }
+    }
+   },
+   "chefao": {
+    "nome": "Arauto da Supernova",
+    "titulo": "Dono do Núcleo Estelar",
+    "modelo": "cr_cthulhu",
+    "cor": "#c8b8ff",
+    "escala": 1.5,
+    "reliquia": "estelar",
+    "aura": "arcano",
+    "auraCor": "#9a7bff",
+    "auraCor2": "#7fd8ff"
+   },
+   "salas": {
+    "arena": 0.35,
+    "centro": 0.3,
+    "deposito": 0.2,
+    "fileiras": 0.15
+   },
+   "fileiras": [
+    {
+     "modelo": "kf100_Rock_1_A_Color1",
+     "w": 1,
+     "h": 1,
+     "escala": 1.0,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.6
+    },
+    {
+     "modelo": "no022_snow_detail_crystal",
+     "w": 1,
+     "h": 1,
+     "escala": 1.3,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 1.4
+    }
+   ],
+   "fileirasEspaco": 0,
+   "centro": [
+    {
+     "modelo": "rubble_large",
+     "w": 4,
+     "h": 2,
+     "escala": 1.0,
+     "cx": -0.01,
+     "cz": 0.01,
+     "altura": 0.0,
+     "alto": 3.5
+    },
+    {
+     "modelo": "no021_snow_detail_crystal_large",
+     "w": 1,
+     "h": 1,
+     "escala": 1.6,
+     "cx": 0.0,
+     "cz": 0.0,
+     "altura": 0.0,
+     "alto": 2.2
+    },
+    {
+     "modelo": "kd171_rocks_decorated",
+     "w": 1,
+     "h": 1,
+     "escala": 0.8,
+     "cx": 0.11,
+     "cz": -0.02,
+     "altura": 0.0,
+     "alto": 1.94
+    }
+   ],
+   "cantos": [
+    {
+     "modelo": "no022_snow_detail_crystal",
+     "escala": 1.0
+    },
+    {
+     "modelo": "kr117_Stone_Chunks_Small",
+     "escala": 1.2
+    }
+   ]
+  },
+  {
    "nome": "Cemitério Assombrado",
    "subtitulo": "A névoa esconde quem não descansa",
    "piso": {

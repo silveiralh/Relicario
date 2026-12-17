@@ -18,7 +18,7 @@ import { LEVE, nextFrame, perfPanel, prepOverlay } from './perf';
 import { fxState, smokeBig, useSchool, vEmbers } from './render/schoolvis';
 import { castFx, chainFx, echoFx, explodeFx, glassPane, hitFx, leafCut, makeShotView, shotGone, shotTrail, zoneStart, zoneTick } from './render/schoolfx';
 import { propClone } from './render/assets';
-import { hiddenAt } from './hazards';
+import { hiddenAt, WAVE_R } from './hazards';
 import { GameEvent, Input, monstersLeft, movePlayer, REVIVE_TIME, setLiveCap, step, TRAIN_LEVELS } from './sim';
 import { cloneState, createRun, equippedRelics, GameState, LIVES, livesOf, Monster, newPlayer, placeAlly, Player, Shot, startStage, Zone } from './state';
 import { Coop, Msg, cleanCode } from './net/coop';
@@ -1887,6 +1887,16 @@ export class Game {
         case 'ambush': if (e.on) { ui.banner('Emboscada', '', 1600); this.shake(0.3); dicas.trigger('horda:emboscada'); } else { sfx2.solved(); ui.banner('Emboscada vencida', '', 1500); } break;
         case 'reinforce': ui.banner('Reforços', '', 1400); dicas.trigger('horda:reforco'); break;
         case 'hazard': {
+          if (e.kind === 'star' && e.t < 0) {
+            // estrela cadente da Cratera: cai do alto em diagonal até o aviso
+            const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), new THREE.MeshBasicMaterial({ color: 0xe8e0ff }));
+            o.position.copy(this.v(e.x, e.y, e.h + 14));
+            this.scene.add(o); this.hazDrops.push({ o, t: 0, T: -e.t, y: e.h });
+            break;
+          }
+          if (e.kind === 'star') { this.particles.burst(this.v(e.x, e.y, e.h + 2), 16, [0xb08cff, 0x8fd8ff], 3, 0.6); break; }
+          if (e.kind === 'wave') { this.spellFx.flash(0xb08cff, 18, this.v(e.x, e.y, e.h + 1.5), 0.3, 8); spellSfx.nova('arcano', e); this.shake(0.12); break; }
+          if (e.kind === 'shard') { this.particles.burst(this.v(e.x, e.y, e.h + 0.7), 24, [0xe0d8ff, 0x9a7bff, 0x8fd8ff], 5, 0.6); sfx2.plate(); break; }
           if (e.kind === 'rock' || e.kind === 'ice' || e.kind === 'ball') {
             // pedra ou estalactite caindo do alto até o aviso no chão
             const ice = e.kind === 'ice';
@@ -1975,6 +1985,7 @@ export class Game {
           }
           if (e.kind === 'frost') { this.frost.strike(this.v(e.x, e.y, e.h), e.r); spellSfx.hit('gelo', 1, e.r, e); this.shake(0.1); break; }
           if (e.kind === 'blast' && e.quiet) break;
+          if (e.kind === 'nova') { novaBlast(this.spellFx, this.v(e.x, e.y, e.h), Math.max(5, e.r * 2.2), () => this.shake(e.r > 6 ? 0.6 : 0.3)); spellSfx.nova('arcano', e); break; }
           if (e.kind === 'blast') { this.spellFx.flash(0xffd040, 30, this.v(e.x, e.y, e.h + 1), 0.3, 8); smokeBig(this.spellFx, this.v(e.x, e.y, e.h), 5, 1, 1.6); this.shake(0.3); }
           if (e.kind === 'leap') this.shake(0.12);
           const color = e.kind === 'frost' ? 0x9fdcff : e.kind === 'slam' ? 0xffd36b : e.kind === 'blast' ? 0xffc040 : e.kind === 'leap' ? 0xff8a3a : 0xff6a2a;
@@ -2577,7 +2588,7 @@ export class Game {
       if (this.byDemo(te.mv)) continue;
       teleIds.add(te.id);
       let g = this.teleMeshes.get(te.id);
-      const color = te.kind === 'playerRune' ? SCHOOLS[te.school ?? 'arcano'].color : te.kind === 'roots' ? 0x3fbf6a : te.kind === 'playerRoots' ? 0x8dffc0 : te.kind === 'frost' ? 0x6ad0ff : te.kind === 'storm' ? 0xbfe6ff : te.kind === 'playerMeteor' || te.kind === 'ember' ? 0xffa040 : te.kind === 'slam' ? 0xffc040 : te.kind === 'leap' ? 0xff8a3a : te.kind === 'blast' ? 0xffe14a : 0xff3a1a;
+      const color = te.kind === 'playerRune' ? SCHOOLS[te.school ?? 'arcano'].color : te.kind === 'roots' ? 0x3fbf6a : te.kind === 'playerRoots' ? 0x8dffc0 : te.kind === 'frost' ? 0x6ad0ff : te.kind === 'storm' ? 0xbfe6ff : te.kind === 'nova' ? 0xb08cff : te.kind === 'playerMeteor' || te.kind === 'ember' ? 0xffa040 : te.kind === 'slam' ? 0xffc040 : te.kind === 'leap' ? 0xff8a3a : te.kind === 'blast' ? 0xffe14a : 0xff3a1a;
       if (!g) {
         g = new THREE.Group();
         const ring = new THREE.Mesh(this.geo.ring, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
@@ -2830,6 +2841,21 @@ export class Game {
           const gun = new THREE.Group(); gun.name = 'gun'; gun.position.y = 0.8;
           const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, 1.7, 10), new THREE.MeshStandardMaterial({ color: 0x23262c, metalness: 0.7, roughness: 0.4 })); barrel.rotation.z = -Math.PI / 2 + 0.35; barrel.position.set(0.5, 0.2, 0);
           gun.add(barrel); g.add(base, gun); g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'star') {
+          // pilar de cristal da Cratera e o anel da Onda estelar (escala = raio do anel)
+          const crys = new THREE.MeshStandardMaterial({ color: 0xc8b8ff, emissive: 0x7a4aff, emissiveIntensity: 0.8, roughness: 0.25, flatShading: true });
+          const body = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), crys); body.scale.set(0.8, 2.6, 0.8); body.position.y = 1.8; body.name = 'gem';
+          for (let n = 0; n < 3; n++) { const sm = new THREE.Mesh(new THREE.OctahedronGeometry(0.35, 0), crys); sm.scale.set(0.8, 2, 0.8); sm.position.set(Math.cos(n * 2.1) * 0.75, 0.6, Math.sin(n * 2.1) * 0.75); sm.rotation.set(Math.cos(n * 2.1) * 0.5, 0, -Math.sin(n * 2.1) * 0.5); g.add(sm); }
+          const base = flat(new THREE.CircleGeometry(1.1, 16), 0x7a4aff, 0.35); base.position.y = 0.06; base.name = 'base';
+          const warn = flat(new THREE.RingGeometry(WAVE_R * 2 - 0.25, WAVE_R * 2, 64), 0x9a7bff, 0); warn.position.y = 0.08; warn.name = 'warn';
+          const wave = new THREE.Group(); wave.name = 'wave'; wave.position.y = 0.12;
+          wave.add(flat(new THREE.RingGeometry(0.9, 1, 64), 0xb8a0ff, 0.9), flat(new THREE.RingGeometry(0.97, 1, 64), 0xffffff, 0.8));
+          g.add(body, base, warn, wave); g.position.set(wx(hz.x), hh, wz(hz.y));
+        } else if (hz.kind === 'shard') {
+          const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.4, 0), new THREE.MeshStandardMaterial({ color: 0xe0d8ff, emissive: 0x9a7bff, emissiveIntensity: 1.8, flatShading: true }));
+          shard.scale.set(0.8, 1.4, 0.8); shard.position.y = 0.7; shard.name = 'gem';
+          const halo = flat(new THREE.RingGeometry(0.55, 0.95, 20), 0x9a7bff, 0.5); halo.position.y = 0.07;
+          g.add(shard, halo); g.position.set(wx(hz.x), hh, wz(hz.y));
         } else if (hz.kind === 'cart') {
           // trilhos fixos no chão e o carrinho, que anda dentro do grupo
           const rails = new THREE.Group(), L = Math.hypot(wx(hz.x1!) - wx(hz.x0!), wz(hz.y1!) - wz(hz.y0!)) + 1.6, ang = Math.atan2(wz(hz.y1!) - wz(hz.y0!), wx(hz.x1!) - wx(hz.x0!));
@@ -2893,6 +2919,18 @@ export class Game {
       } else if (hz.kind === 'cannon') {
         const gun = o.getObjectByName('gun')!;
         gun.rotation.y = lerpAngle(gun.rotation.y, -hz.dir!, Math.min(1, dt * 8));
+      } else if (hz.kind === 'star') {
+        const on = hz.k! >= 0, wave = o.getObjectByName('wave')!, warn = o.getObjectByName('warn') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+        const charge = !on && hz.t < 1.2 ? 1 - hz.t / 1.2 : 0;
+        wave.visible = on; if (on) { const R = Math.max(0.05, hz.k! * 2); wave.scale.set(R, R, 1); }
+        warn.material.opacity = on ? 0.18 : charge * 0.4 * (0.6 + Math.sin(t * 20) * 0.4);
+        const gem = o.getObjectByName('gem') as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+        gem.material.emissiveIntensity = 0.8 + charge * 3 + (on ? 1.5 : 0); gem.rotation.y = t * 0.6;
+        if (dt > 0 && Math.random() < 0.05 + charge * 0.6) this.spellFx.P({ tex: 'spark_05', p: V3(wx(hz.x) + (Math.random() - 0.5) * 1.2, o.position.y + 0.5 + Math.random() * 2.5, wz(hz.y) + (Math.random() - 0.5) * 1.2), v: V3(0, 0.6 + charge * 2, 0), c: Math.random() < 0.5 ? 0xb08cff : 0x8fd8ff, s0: 0.22, s1: 0, life: 0.6 });
+      } else if (hz.kind === 'shard') {
+        o.visible = hz.t <= 0;
+        const gem = o.getObjectByName('gem')!; gem.rotation.y = t * 2; gem.position.y = 0.7 + Math.sin(t * 3) * 0.12;
+        if (hz.k! < 2) o.visible = o.visible && Math.sin(t * 18) > -0.3; // piscando antes de sumir
       } else if (hz.kind === 'cart') {
         const c = o.getObjectByName('cart')!;
         c.position.set(wx(hz.x), heightAt(hz.floor, hz.x, hz.y) + 0.06, wz(hz.y));
