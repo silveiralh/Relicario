@@ -56,7 +56,10 @@ export function castSpell(s: GameState, ax: number, ay: number, ev: GameEvent[])
   const n = p.stats.multi + (b.shots - 1) + (school === 'sombra' ? lv(s, 'so_tent') : 0);
   let spread = school === 'sombra' ? 0.32 : b.spread;
   if (n * spread > 1.9) spread = 1.9 / n;
+  const n0 = s.shots.length;
   for (let k = 0; k < n; k++) pushShot(s, school, p.x, p.y, a + (k - (n - 1) / 2) * spread, p.floor);
+  // Patrulheiro: o tiro logo depois da esquiva sai carregado
+  if ((p.dgPowT ?? 0) > 0) { p.dgPowT = 0; for (let k = n0; k < s.shots.length; k++) { s.shots[k].dmg *= 1.8; s.shots[k].size = (s.shots[k].size ?? 1) * 1.4; s.shots[k].pierce = (s.shots[k].pierce ?? 0) + 1; } }
   p.castN++;
   if (school === 'tempo' && lv(s, 'te_echo')) s.echoes.push({ t: 0.38, x: p.x, y: p.y, ang: a, floor: p.floor, left: lv(s, 'te_echo'), ...tag() });
   if (school === 'raio' && lv(s, 'ra_storm') && p.castN % 4 === 0) {
