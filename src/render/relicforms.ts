@@ -445,3 +445,21 @@ export const RELIC_FORMS_2 = {
   ancora: { name: 'Âncora do Naufrágio', color: '#58c8e8', opts: [['A · Âncora com corrente', ancoraCorrente], ['B · Leme afundado', ancoraLeme]] },
   engrenagem: { name: 'Engrenagem Mestra', color: '#ffb450', opts: [['A · Disco de serra', engrenagemSerra], ['B · Serras em órbita', engrenagemOrbita]] },
 } as const;
+
+// ---------- Núcleo Estelar (a Nova, ganha na Cratera da Estrela Caída) ----------
+/** Estrela de 8 pontas de cristal violeta em volta de um núcleo branco, com 2 anéis de onda (a Nova). */
+export function estelarNucleo(): THREE.Group {
+  const g = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.16, 1), M({ color: 0xffffff, emissive: 0xe8e0ff, emissiveIntensity: 2.4 }));
+  g.add(core);
+  const cris = M({ color: 0xb9a6ff, emissive: 0x7a5cff, emissiveIntensity: 1.4, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, L = i % 2 ? 0.26 : 0.42;
+    const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.07, 0), cris);
+    sp.scale.set(1, L / 0.07 / 2, 0.6); sp.position.set(Math.cos(a) * (0.16 + L / 2), Math.sin(a) * (0.16 + L / 2), 0); sp.rotation.z = a - Math.PI / 2;
+    g.add(sp);
+  }
+  const ring = M({ color: 0xd8ccff, emissive: 0x9a80ff, emissiveIntensity: 1.8, transparent: true, opacity: 0.7 });
+  for (const [r, rx] of [[0.5, 1.2], [0.62, -0.9]] as const) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.012, 6, 48), ring); t.rotation.x = rx; g.add(t); }
+  return g;
+}

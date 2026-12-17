@@ -18,7 +18,7 @@ import * as nav from './nav';
 const $ = (id: string) => document.getElementById(id)!;
 const screen = () => $('screen');
 
-const RELIC_ICON: Record<RelicId, string> = { tempo: 'rotate-ccw-clock', escudo: 'energy-shield', passo: 'star-swirl', brasa: 'flame', gelo: 'snowflake', ampulheta: 'hourglass', raizes: 'sprout', fantasma: 'spectre', ancora: 'anchor', engrenagem: 'cog' };
+const RELIC_ICON: Record<RelicId, string> = { estelar: 'bright-explosion', tempo: 'rotate-ccw-clock', escudo: 'energy-shield', passo: 'star-swirl', brasa: 'flame', gelo: 'snowflake', ampulheta: 'hourglass', raizes: 'sprout', fantasma: 'spectre', ancora: 'anchor', engrenagem: 'cog' };
 export { RELIC_ICON, icon, medal };
 
 // um formatador só: toLocaleString cria um novo a cada chamada e pesa no celular
@@ -452,7 +452,7 @@ export function help(school: SchoolId, touch: boolean, onOk: () => void, pad: Pa
   const rows: [string, string, string][] = pad ? [
     ['move', 'Andar', 'Analógico esquerdo'],
     [sc.icon, `Magia de ${sc.name}`, `${g('rt')} · mira no analógico direito`],
-    ['circle-dot', 'Nova', g('lt')],
+    ['dodging', 'Esquiva', g('lt')],
     ['sword-slice', 'Golpes da classe', `${g('a', 'x', 'y')} cura ${g('b')}`],
     ['sparkles', 'Relíquias (3 equipadas)', g('lb', 'rb', 'r3')],
     ['book-open', 'Grimório', `${g('select')} gaste cristais`],
@@ -460,7 +460,7 @@ export function help(school: SchoolId, touch: boolean, onOk: () => void, pad: Pa
   ] : touch ? [
     ['move', 'Andar', 'Arraste à esquerda'],
     [sc.icon, `Magia de ${sc.name}`, 'Botão grande (mira sozinha)'],
-    ['circle-dot', 'Nova', 'Botão roxo'],
+    ['dodging', 'Esquiva', 'Botão Esquiva'],
     ['sword-slice', 'Golpes da classe', 'Botões 1, 2, 3 e cura'],
     ['rotate-ccw-clock', 'Voltar no tempo', 'Ampulheta, até ao cair'],
     ['book-open', 'Grimório', 'Livro no topo: gaste cristais'],
@@ -468,7 +468,7 @@ export function help(school: SchoolId, touch: boolean, onOk: () => void, pad: Pa
   ] : [
     ['move', 'Andar', k('W', 'A', 'S', 'D')],
     [sc.icon, `Magia de ${sc.name}`, 'Clique (mira no mouse)'],
-    ['circle-dot', 'Nova', k('Espaço')],
+    ['dodging', 'Esquiva', `${k('Espaço')} ou botão direito`],
     ['sword-slice', 'Golpes da classe', `${k('1', '2', '3')} cura ${k('4')}`],
     ['rotate-ccw-clock', 'Voltar no tempo', `${k('Q')} até ao cair`],
     ['sparkles', 'Relíquias (3 equipadas)', k('Q', 'E', 'R')],
@@ -821,7 +821,7 @@ export function updateHud(d: HudData) {
     lastSlotsKey = key;
     // grupos para o celular: habilidades em fila à esquerda do ataque, relíquias em arco acima dele
     let nSk = 0, nRl = 0;
-    bar.innerHTML = d.slots.map(s => { const rel = s.code.startsWith('Key'); const g = rel ? 'relic' : 'skill', gi = rel ? nRl++ : nSk++; return `<div class="slot g-${g}" data-code="${s.code}" style="--c:${s.color};--i:${gi}">${medal(s.icon, 32)}<div class="cd"></div><div class="k">${s.key === 'ESPAÇO' ? 'Esp' : s.key === 'NOVA' ? '' : s.key}</div></div>`; }).join('');
+    bar.innerHTML = d.slots.map(s => { const rel = s.code.startsWith('Key'); const g = rel ? 'relic' : 'skill', gi = rel ? nRl++ : nSk++; return `<div class="slot g-${g}" data-code="${s.code}" style="--c:${s.color};--i:${gi}">${medal(s.icon, 32)}<div class="cd"></div><div class="k">${s.key === 'ESPAÇO' ? 'Esp' : s.key === 'ESQUIVA' ? '' : s.key}</div></div>`; }).join('');
   }
   d.slots.forEach((s, i) => {
     const el = bar.children[i] as HTMLElement;

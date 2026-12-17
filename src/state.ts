@@ -210,7 +210,7 @@ export function createRun(seed: number, school: SchoolId = 'arcano', basic = '',
     player: newPlayer(school, basic, basicLv, cls, kitSlots),
     ally: null,
     monsters: [], shots: [], teles: [], gems: [], zones: [], echoes: [], chests: [], nextId: 1, floorsSpawned: 0, openStairs: 0,
-    puzzles: {}, relicDrop: null, relics: ['tempo'], score: 0, kills: 0, gems_: 0, bossesDefeated: 0, lives: LIVES,
+    puzzles: {}, relicDrop: null, relics: ['tempo', 'estelar'] /* Núcleo Estelar (a Nova) de começo até o mapa da Cratera entrar */, score: 0, kills: 0, gems_: 0, bossesDefeated: 0, lives: LIVES,
   };
   startStage(s, 0);
   return s;

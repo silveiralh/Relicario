@@ -1,5 +1,5 @@
 {
-  "_leia_me": "Cards de dicas do jogo. Efeitos, hordas, perigos dos mapas e puzzles vêm sozinhos de src/data/mecanicas.json (só os itens com noJogo true; ids efeito-<id>, horda-<id>, mapa-<id>, pz-<id>). Aqui ficam as outras dicas: para criar uma, adicione um item em 'dicas' (id único). Campos: cat (id de uma categoria), icone (nome em src/data/gameIcons.ts), cor (opcional, cor do medalhão), titulo, texto (curto: até ~160 letras) e quando (opcional: o que faz a dica aparecer na hora certa durante a fase, 'inimigo:<minion|warrior|rogue|mage|charger|leaper|bomber|brute|healer|flyer>' ou 'evento:<bau|escada|checkpoint|queda|ultimaVida|chefao|reliquia|heroi|cristais>'). No texto, {acao} vira a tecla, o botão do controle ou o botão de toque certo: andar, magia, nova, golpes, cura, reliquias, grimorio, pausa, mapa. 'fases' liga o nome de cada etapa (igual a etapas.json) às dicas do começo dela (até 3, na ordem; o perigo do mapa entra sozinho quando estiver no jogo).",
+  "_leia_me": "Cards de dicas do jogo. Efeitos, hordas, perigos dos mapas e puzzles vêm sozinhos de src/data/mecanicas.json (só os itens com noJogo true; ids efeito-<id>, horda-<id>, mapa-<id>, pz-<id>). Aqui ficam as outras dicas: para criar uma, adicione um item em 'dicas' (id único). Campos: cat (id de uma categoria), icone (nome em src/data/gameIcons.ts), cor (opcional, cor do medalhão), titulo, texto (curto: até ~160 letras) e quando (opcional: o que faz a dica aparecer na hora certa durante a fase, 'inimigo:<minion|warrior|rogue|mage|charger|leaper|bomber|brute|healer|flyer>' ou 'evento:<aviso|bau|escada|checkpoint|queda|ultimaVida|chefao|reliquia|heroi|cristais>'). No texto, {acao} vira a tecla, o botão do controle ou o botão de toque certo: andar, magia, esquiva, nova, golpes, cura, reliquias, grimorio, pausa, mapa. 'fases' liga o nome de cada etapa (igual a etapas.json) às dicas do começo dela (até 3, na ordem; o perigo do mapa entra sozinho quando estiver no jogo).",
   "categorias": [
     {
       "id": "basico",
@@ -68,11 +68,12 @@
       "texto": "{magia} lança a magia da sua escola. No toque e no controle ela mira sozinha no inimigo mais perto."
     },
     {
-      "id": "nova",
+      "id": "esquiva",
       "cat": "basico",
-      "icone": "circle-dot",
-      "titulo": "Nova",
-      "texto": "{nova} solta uma explosão em volta do herói. Guarde para quando estiver cercado."
+      "icone": "dodging",
+      "titulo": "Esquiva",
+      "texto": "{esquiva} desliza para onde você anda (parado, para trás) e por um instante nada fere. Atravesse avisos no chão e golpes assim. Cada herói esquiva do seu jeito.",
+      "quando": "evento:aviso"
     },
     {
       "id": "golpes",
@@ -146,7 +147,7 @@
       "cat": "inimigos",
       "icone": "skeleton",
       "titulo": "Lacaios",
-      "texto": "Fracos, mas vêm em grupo. A Nova limpa um bando de uma vez.",
+      "texto": "Fracos, mas vêm em grupo. Não fique cercado: esquive para fora do bando.",
       "quando": "inimigo:minion"
     },
     {

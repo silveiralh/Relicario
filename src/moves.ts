@@ -4,7 +4,7 @@
 import { PLAYER } from './config';
 import { hitProps } from './hazards';
 import { canStand, getFloor, heightAt, inRect, walkable } from './level';
-import { ClassId, CLASSES, isMelee, kit, MELEE, MOVE_INFO, MoveType } from './classes';
+import { ClassId, CLASSES, DODGE, isMelee, kit, MELEE, MOVE_INFO, MoveType } from './classes';
 import { basicLevelMul, SCHOOLS } from './schools';
 import { aliveTargets, damageMonster, GameEvent, Input, monsterWalk, radiusOf, strikeTargets } from './sim';
 import { basicOf, classHitStatus, OWNER, pushShot } from './spells';
@@ -14,6 +14,10 @@ import { COMBO_WINDOW, isFinisher, kitFor } from './melee';
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 
 export const heroKit = (p: Player) => (p.cls === 'licantropo' ? lycKit(p) : kit(p.cls ?? 'mago', p.kitSlots));
+/** Posição da esquiva (Espaço) na lista de golpes: depois dos 3 golpes e da cura. */
+export const DODGE_I = 4;
+/** Golpes do kit + a esquiva da classe (índice DODGE_I). */
+export const allMoves = (p: Player) => [...heroKit(p), DODGE[p.cls ?? 'mago']];
 
 /** O que voa nos golpes de arremesso: a própria arma da classe (melee só ataca de longe arremessando a arma). */
 const THROWN: Partial<Record<ClassId, 'dagger' | 'potion' | 'hammer' | 'axe'>> = { ladino: 'dagger', bruxa: 'potion', guardiao: 'hammer', licantropo: 'axe' };
@@ -59,7 +63,7 @@ function slide(s: GameState, p: Player, ang: number, len: number) {
  * e precisa chegar onde o jogo vai pô-lo). Não muda o estado. null = o golpe não desloca.
  */
 export function moveEnd(s: GameState, p: Player, i: number, ax: number, ay: number): { x: number; y: number } | null {
-  const mv = heroKit(p)[i];
+  const mv = allMoves(p)[i];
   if (!mv) return null;
   const k = mv.kind ?? mv.type, q = { ...p }, face = Math.atan2(ay - p.y, ax - p.x);
   const go = (ang: number, len: number) => { slide(s, q, ang, len); return { x: q.x, y: q.y }; };
@@ -107,6 +111,22 @@ function stepBroom(s: GameState, p: Player, dt: number, ev: GameEvent[]) {
   if (b.t >= b.T) p.broom = undefined;
 }
 
+/** Esquiva: para onde está andando; parado, para trás. */
+export function dodgeAngle(p: Player, input: Input) {
+  return input.moveX || input.moveY ? Math.atan2(input.moveY, input.moveX) : p.face + Math.PI;
+}
+
+/** Jogo em dupla (convidado): a esquiva desliza já na tela de quem apertou; o anfitrião confia na posição. */
+export function predictDodge(s: GameState, input: Input) {
+  const p = s.player;
+  if (!input.dodge || p.dead || (p.mcd?.[DODGE_I] ?? 0) > 0) return;
+  slide(s, p, dodgeAngle(p, input), dodgeLen(p));
+  (p.mcd ??= [0, 0, 0, 0, 0])[DODGE_I] = MOVE_INFO.dodge.cd;
+}
+
+/** Quanto cada esquiva anda (casas). */
+export const dodgeLen = (_p: Player) => 2.6;
+
 /** Golpes de movimento do Ladino (recarga pela metade). */
 const MOBILE = new Set(['leap', 'through', 'backthrow']);
 /** Redemoinho de lâminas (Bárbaro): 5 giros andando através e em volta do alvo. */
@@ -132,18 +152,21 @@ function stepWhirl(s: GameState, p: Player, dt: number, ev: GameEvent[]) {
 /** Recargas, início e acerto dos golpes. Roda depois do movimento, a cada passo. */
 export function stepMoves(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
   const p = s.player;
-  p.mcd ??= [0, 0, 0, 0];
+  p.mcd ??= [0, 0, 0, 0, 0];
   const cdt = dt * ((p.lagT ?? 0) > 0 ? 0.5 : 1);
-  for (let i = 0; i < 4; i++) p.mcd[i] = Math.max(0, (p.mcd[i] ?? 0) - cdt);
+  for (let i = 0; i <= DODGE_I; i++) p.mcd[i] = Math.max(0, (p.mcd[i] ?? 0) - cdt);
   if (p.dead) { p.act = undefined; p.whirl = undefined; return; }
   stepWeapon(s, p, dt, ev);
   if (p.whirl) stepWhirl(s, p, dt, ev);
-  const moves = heroKit(p);
+  const moves = allMoves(p);
   if (p.broom) { stepBroom(s, p, dt, ev); p.act = undefined; return; }
 
+  // esquiva (Espaço): corta o golpe em andamento, menos o Redemoinho
+  const dodge = !!input.dodge && (p.mcd[DODGE_I] ?? 0) <= 0 && !p.whirl;
+  if (dodge && p.act && p.act.i !== DODGE_I) p.act = undefined;
   // começa um golpe
-  if (!p.act && input.moves) {
-    const i = input.moves.findIndex(Boolean);
+  if (!p.act && (input.moves || dodge)) {
+    const i = dodge ? DODGE_I : input.moves!.findIndex(Boolean);
     if (i >= 0 && i < moves.length && (p.mcd[i] ?? 0) <= 0 && formReady(p, moves[i].kind, ev)) {
       const mv = moves[i], info = MOVE_INFO[mv.type];
       let ax = input.aimX, ay = input.aimY;
@@ -233,7 +256,7 @@ function afterHit(s: GameState, p: Player, kind: string | undefined, dealt: numb
 export function moveRoot(p: Player) {
   if (p.broom) return 0;
   if (!p.act || p.dead) return 1;
-  return MOVE_INFO[heroKit(p)[p.act.i].type].root;
+  return MOVE_INFO[allMoves(p)[p.act.i].type].root;
 }
 
 function hitMove(s: GameState, p: Player, type: MoveType, ax: number, ay: number, ev: GameEvent[]) {
@@ -327,7 +350,7 @@ function hitMove(s: GameState, p: Player, type: MoveType, ax: number, ay: number
     }
     case 'dodge': case 'dash': {
       const ang = Math.atan2(ay - p.y, ax - p.x);
-      const { fx, fy } = slide(s, p, ang, type === 'dash' ? 3.2 : 2.6);
+      const { fx, fy } = slide(s, p, ang, type === 'dash' ? 3.2 : dodgeLen(p));
       p.invT = Math.max(p.invT, 0.4); p.dashT = 0.25;
       if (type === 'dash') {
         // fere quem estava no caminho
