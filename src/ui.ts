@@ -451,10 +451,10 @@ export function help(school: SchoolId, touch: boolean, onOk: () => void, pad: Pa
   const g = (...b: Btn[]) => k(...b.map(x => glyph(x, pad ?? 'xbox')));
   const rows: [string, string, string][] = pad ? [
     ['move', 'Andar', 'Analógico esquerdo'],
-    [sc.icon, `Magia de ${sc.name}`, `${g('rt')} · mira no analógico direito`],
-    ['dodging', 'Esquiva', g('lt')],
-    ['sword-slice', 'Golpes da classe', `${g('a', 'x', 'y')} cura ${g('b')}`],
-    ['sparkles', 'Relíquias (3 equipadas)', g('lb', 'rb', 'r3')],
+    [sc.icon, `Magia de ${sc.name}`, 'Analógico direito: mira e ataca'],
+    ['dodging', 'Esquiva', g('a')],
+    ['sword-slice', 'Golpes da classe', `${g('rb', 'rt', 'lb')} cura ${g('lt')}`],
+    ['sparkles', 'Relíquias (3 equipadas)', g('b', 'x', 'y')],
     ['book-open', 'Grimório', `${g('select')} gaste cristais`],
     ['pause', 'Pausa', g('start')],
   ] : touch ? [
@@ -647,17 +647,41 @@ export function gameOver(score: number, stage: number, floor: number, kills: num
   nav.focusFirst();
 }
 
-export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void, training = false) {
+/** Ajustes da sala de treinamento dentro da pausa: assim o controle e o teclado chegam neles (o painel do canto é só de mouse/toque). */
+export interface TrainPause {
+  levels: string[]; level: () => number; onLevel: (i: number) => void;
+  stages: string[]; stage: () => number; onStage: (i: number) => void;
+  relics: RelicId[]; equipped: () => RelicId[]; onEquip: (r: RelicId) => void;
+}
+
+export function pause(onResume: () => void, onQuit: () => void, onHelp: () => void, onSchool: () => void, onMenu: () => void, training = false, train?: TrainPause) {
+  const tr = train ? `<div class="opt-sec">Bonecos de treino</div><div class="actions tr-lv">${train.levels.map((n, i) => `<button class="btn ghost" data-lv="${i}">${n}</button>`).join('')}</div>
+    <div class="opt-sec">Fase</div><div class="actions"><button class="btn ghost" id="tr-stage"></button></div>
+    <div class="opt-sec">Relíquias equipadas (até ${RELIC_KEYS.length})</div><div class="actions tr-rel">${train.relics.filter(r => !isPassiveRelic(r)).map(r => `<button class="btn ghost" data-r="${r}" style="--c:${RELICS[r].color}">${icon(RELIC_ICON[r], 16)} ${RELICS[r].name}<kbd></kbd></button>`).join('')}</div>` : '';
   show(`<div class="title pause-t">Pausa${training ? '' : ` <span class="saved" title="Progresso salvo">${icon('save', 16)}</span>`}</div>
     <div class="actions pause-actions"><button class="btn" id="resume">Continuar</button><button class="btn ghost" id="school">Escola e ataques</button><button class="btn ghost" id="tips">Dicas</button>${training
       ? '<button class="btn ghost" id="menu">Sair do treino</button>'
       : '<button class="btn ghost" id="menu">Salvar e sair</button><button class="btn ghost danger" id="quit">Desistir</button>'}</div>
+    ${tr}
     <div class="vol-box"><label>Música<input type="range" id="vol-music" min="0" max="100"></label><label>Efeitos<input type="range" id="vol-sfx" min="0" max="100"></label></div>`, true);
+  if (train) {
+    const sync = () => {
+      if (!document.getElementById('tr-stage')) return; // a pausa fechou (troca de fase)
+      document.querySelectorAll<HTMLElement>('#screen [data-lv]').forEach(b => { const on = +b.dataset.lv! === train.level(); b.classList.toggle('sel', on); b.setAttribute('aria-pressed', String(on)); });
+      $('tr-stage').textContent = `${train.stages[train.stage()]} ›`;
+      const eq = train.equipped();
+      document.querySelectorAll<HTMLElement>('#screen .tr-rel [data-r]').forEach(b => { const k = eq.indexOf(b.dataset.r as RelicId); b.classList.toggle('sel', k >= 0); b.setAttribute('aria-pressed', String(k >= 0)); b.querySelector('kbd')!.textContent = k >= 0 ? RELIC_KEYS[k] : '+'; });
+    };
+    document.querySelectorAll<HTMLElement>('#screen [data-lv]').forEach(b => b.onclick = () => { train.onLevel(+b.dataset.lv!); sync(); });
+    $('tr-stage').onclick = () => { train.onStage((train.stage() + 1) % train.stages.length); sync(); };
+    document.querySelectorAll<HTMLElement>('#screen .tr-rel [data-r]').forEach(b => b.onclick = () => { train.onEquip(b.dataset.r as RelicId); sync(); });
+    sync();
+  }
   volumeSliders();
   $('resume').onclick = onResume;
   $('school').onclick = onSchool;
   $('menu').onclick = onMenu;
-  $('tips').onclick = () => dicas.codex(() => pause(onResume, onQuit, onHelp, onSchool, onMenu, training), 'Pausa');
+  $('tips').onclick = () => dicas.codex(() => pause(onResume, onQuit, onHelp, onSchool, onMenu, training, train), 'Pausa');
   document.getElementById('quit')?.addEventListener('click', onQuit);
   nav.setBack('Jogo', onResume);
   nav.focusFirst();
@@ -701,7 +725,7 @@ export function trainPanel(levels: string[] | null, cur = 0, onPick?: (i: number
   const el = $('train');
   el.classList.toggle('hidden', !levels);
   if (!levels) { el.innerHTML = ''; return; }
-  el.innerHTML = `<span class="tr-t">Bonecos de treino${isTouch() ? '' : ' <small>B</small>'}</span>` + levels.map((n, i) => `<button class="tr-b${i === cur ? ' on' : ''}" data-i="${i}">${n}</button>`).join('')
+  el.innerHTML = `<span class="tr-t">Bonecos de treino${isTouch() ? '' : ` <small>${document.body.classList.contains('pad') ? 'L3' : 'B'}</small>`}</span>` + levels.map((n, i) => `<button class="tr-b${i === cur ? ' on' : ''}" data-i="${i}">${n}</button>`).join('')
     + (stages ? `<span class="tr-t tr-f">Fase</span><select class="tr-s">${stages.names.map((n, i) => `<option value="${i}"${i === stages.cur ? ' selected' : ''}>${n}</option>`).join('')}</select>` : '');
   const sel = el.querySelector<HTMLSelectElement>('.tr-s');
   if (sel && stages) { sel.onpointerdown = e => e.stopPropagation(); sel.onchange = () => { sel.blur(); stages.onPick(+sel.value); }; }

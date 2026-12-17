@@ -158,10 +158,12 @@ export function glyph(b: Btn, kind: PadKind): string {
 
 /** Botão do controle → tecla do jogo (durante a fase). As relíquias seguem a ordem Q, E, R. */
 export const PLAY_KEYS: Partial<Record<Btn, string>> = {
-  a: 'Digit1', x: 'Digit2', y: 'Digit3', b: 'Digit4',
-  lt: 'Space',
-  lb: 'KeyQ', rb: 'KeyE', r3: 'KeyR',
-  start: 'Escape', select: 'KeyG',
+  // gatilhos e ombros = golpes (R1 1, R2 2, L1 3, L2 cura); ✕/A esquiva; ○/B, □/X e △/Y = relíquias Q, E e R.
+  // A magia básica sai com o analógico direito (mirar já ataca), como nos jogos de dois analógicos.
+  rb: 'Digit1', rt: 'Digit2', lb: 'Digit3', lt: 'Digit4',
+  a: 'Space',
+  b: 'KeyQ', x: 'KeyE', y: 'KeyR',
+  start: 'Escape', select: 'KeyG', l3: 'KeyB', // L3: troca o nível dos bonecos no treino
 };
 
 /** Tecla do jogo → botão do controle (para trocar a dica da tecla pelo símbolo). */
@@ -193,7 +195,7 @@ function visible(el: HTMLElement) {
 }
 
 /** Tecla do teclado → botão do controle, para trocar as dicas das telas. */
-const KEY_BTN: Record<string, Btn> = { '1': 'a', '2': 'x', '3': 'y', '4': 'b', Q: 'lb', E: 'rb', R: 'r3', 'Espaço': 'lt', Enter: 'a', Tab: 'select', Esc: 'start' };
+const KEY_BTN: Record<string, Btn> = { '1': 'rb', '2': 'rt', '3': 'lb', '4': 'lt', Q: 'b', E: 'x', R: 'y', 'Espaço': 'a', Enter: 'a', Tab: 'select', Esc: 'start' };
 
 /**
  * Navegação das telas com o controle: direcional/analógico move um destaque dourado entre

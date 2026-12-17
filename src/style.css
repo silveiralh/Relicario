@@ -1283,3 +1283,9 @@ button.pv-rel:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent
 /* escuridão da Cripta: as bordas da tela fecham por um instante */
 #dark-vig { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s linear;
   background: radial-gradient(ellipse at center, transparent 24%, rgba(8, 2, 18, .82) 62%, rgba(4, 0, 10, .97) 100%); }
+
+/* pausa do treino: bonecos, fase e relíquias (alcançáveis pelo controle) */
+#screen .actions.tr-lv, #screen .actions.tr-rel { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; margin-inline: auto; }
+#screen .tr-rel .btn { font-size: 12px; padding: 8px 12px; display: inline-flex; align-items: center; gap: 6px; }
+#screen .tr-rel .btn .i { color: var(--c); }
+#screen .tr-lv .btn.sel, #screen .tr-rel .btn.sel { border-color: #e8c36a; color: #fff3d0; background: rgba(232, 195, 106, .16); }
