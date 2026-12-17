@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RelicId, RELICS } from '../progression';
-import { sombraEstrelaLaminas, brasaMeteoro, geloFloco, ampulhetaTrincada, sementeFlorLua, ancoraCorrente, engrenagemOrbita } from './relicforms';
+import { sombraEstrelaLaminas, brasaMeteoro, geloFloco, ampulhetaTrincada, sementeFlorLua, ancoraCorrente, engrenagemOrbita, estelarNucleo } from './relicforms';
 
 /** Roda dentada deitada (eixo Y), usada na relíquia Engrenagem Mestra e nas serras que giram em volta do herói. */
 export function sawMesh(color: number, R = 0.5, teeth = 10, emissive = 0): THREE.Group {
@@ -117,6 +117,7 @@ export function relicMesh(id: RelicId): THREE.Group {
     case 'ancora': obj = ancoraCorrente(); break;
     case 'engrenagem': obj = engrenagemOrbita(); break;
     case 'fantasma': obj = veilMesh(); break;
+    case 'estelar': obj = estelarNucleo(); break;
     case 'tempo': {
       // Relíquia do Tempo (não está na demo): ampulheta de vidro brilhante
       const prof: THREE.Vector2[] = [];

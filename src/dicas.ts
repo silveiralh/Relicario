@@ -53,7 +53,8 @@ const padKind = (): PadKind => (document.body.dataset.pad === 'ps' ? 'ps' : 'xbo
 const ACOES: Record<string, { kb: string[]; touch: string; pad?: Btn[]; padTx?: string }> = {
   andar: { kb: ['W', 'A', 'S', 'D'], touch: 'o analógico à esquerda', padTx: 'o analógico esquerdo' },
   magia: { kb: ['Clique'], touch: 'o botão grande', pad: ['rt'] },
-  nova: { kb: ['Espaço'], touch: 'o botão Nova', pad: ['lt'] },
+  esquiva: { kb: ['Espaço'], touch: 'o botão Esquiva', pad: ['lt'] },
+  nova: { kb: ['Q', 'E', 'R'], touch: 'o botão do Núcleo Estelar', pad: ['lb', 'rb', 'r3'] },
   golpes: { kb: ['1', '2', '3'], touch: 'os botões à esquerda do ataque', pad: ['a', 'x', 'y'] },
   cura: { kb: ['4'], touch: 'o botão de cura', pad: ['b'] },
   reliquias: { kb: ['Q', 'E', 'R'], touch: 'os botões em arco acima do ataque', pad: ['lb', 'rb', 'r3'] },

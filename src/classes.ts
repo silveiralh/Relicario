@@ -41,7 +41,7 @@ export const MOVE_INFO: Record<MoveType, { cd: number; dur: number; hit: number;
   // de todos
   nova: { cd: 6, dur: 0.7, hit: 0.55, mul: 2.6, root: 0.2 },
   shield: { cd: 8, dur: 0.5, hit: 0.1, mul: 0, root: 0.6 },
-  dodge: { cd: 3, dur: 0.3, hit: 0, mul: 0, root: 0 },
+  dodge: { cd: 1.5, dur: 0.3, hit: 0, mul: 0, root: 0 }, // esquiva do Espaço (todos os heróis)
   heal: { cd: 12, dur: 0.9, hit: 0.5, mul: 0, root: 0.6 },
 };
 
@@ -69,7 +69,7 @@ export const CLASSES: Record<ClassId, HeroClass> = {
       M('Canalizar', ['Ranged_Magic_Spellcasting', 'Ranged_Magic_Spellcasting', 'Ranged_Magic_Spellcasting'], 'beam', 'sinusoidal-beam'),
       M('Marca no chão', 'Ranged_Magic_Summon', 'summon', 'magic-swirl'),
       M('Explosão ao redor', 'Ranged_Magic_Raise', 'nova', 'bright-explosion'),
-      M('Esquiva', 'Dodge_Backward', 'dodge', 'sprint'),
+      M('Confusão', 'Ranged_Magic_Spellcasting', 'nova', 'divided-spiral', 'confuse'),
       M('Prisão em grupo', 'Ranged_Magic_Raise', 'summon', 'circle-cage', 'bubbles'),
       M('Muralha que avança', 'Ranged_Magic_Raise', 'nova', 'big-wave', 'tidewave'),
       M('Chuva da escola', 'Ranged_Magic_Raise', 'rain', 'meteor-impact', 'schoolrain'),
@@ -111,8 +111,8 @@ export const CLASSES: Record<ClassId, HeroClass> = {
     moves: [
       M('Flecha', ['Ranged_Bow_Draw', 'Ranged_Bow_Release'], 'arrow', 'arrowhead'),
       M('Chuva de flechas', ['Ranged_Bow_Draw_Up', 'Ranged_Bow_Release_Up'], 'rain', 'arrow-cluster'),
-      M('Rolamento para trás', 'Dodge_Backward', 'dodge', 'backward-time'),
-      M('Esquiva lateral', 'Dodge_Left', 'dodge', 'dodging'),
+      M('Flecha ricochete', ['Ranged_Bow_Draw', 'Ranged_Bow_Release'], 'arrow', 'ricochet', 'ricochet'),
+      M('Armadilha', 'Interact', 'bomb', 'wolf-trap', 'mines'),
       M('Tiro triplo', ['Ranged_Bow_Draw', 'Ranged_Bow_Release'], 'arrow', 'striking-arrows', 'multi'),
       M('Flecha carregada', ['Ranged_Bow_Draw', 'Ranged_Bow_Aiming_Idle', 'Ranged_Bow_Release'], 'arrow', 'bow-arrow', 'power'),
     ],
@@ -153,7 +153,7 @@ export const CLASSES: Record<ClassId, HeroClass> = {
       M('Projétil da morte', 'Ranged_Magic_Shoot', 'proj', 'burning-skull'),
       M('Drenar vida', 'Ranged_Magic_Spellcasting_Long', 'beam', 'heart-drop'),
       M('Erguer mortos', 'Ranged_Magic_Raise', 'summon', 'raise-skeleton'),
-      M('Esquiva', 'Dodge_Right', 'dodge', 'sprint'),
+      M('Chão profano', 'Ranged_Magic_Summon', 'summon', 'pentacle', 'consecrate'),
       M('Invocar lacaios', 'Ranged_Magic_Raise', 'summon', 'skeleton', 'minions'),
       M('Prisão em grupo', 'Ranged_Magic_Raise', 'summon', 'circle-cage', 'bubbles'),
     ],
@@ -266,7 +266,7 @@ export const CLASSES: Record<ClassId, HeroClass> = {
       M('Torreta automática', 'Use_Item', 'turret', 'turret'),
       M('Torreta morteiro', 'Use_Item', 'bomb', 'cannon', 'mortar'),
       M('Bomba de fumaça', 'Throw', 'bomb', 'smoke-bomb', 'smokebomb'),
-      M('Esquiva', 'Dodge_Right', 'dodge', 'sprint'),
+      M('Granada', 'Throw', 'bomb', 'fire-bomb'),
       M('Disparo ricochete', 'Ranged_2H_Shoot', 'arrow', 'ricochet', 'ricochet'),
       M('Campo minado', 'Interact', 'bomb', 'land-mine', 'mines'),
       M('Drone de combate', 'Use_Item', 'turret', 'delivery-drone', 'drone'),
@@ -277,6 +277,27 @@ export const CLASSES: Record<ClassId, HeroClass> = {
 
 export const CLASS_LIST = Object.values(CLASSES).filter(c => PREVIEW || !c.secret);
 export const isClass = (id: unknown): id is ClassId => typeof id === 'string' && id in CLASSES;
+
+/**
+ * Esquiva do Espaço (LT no controle, botão Esquiva no toque): todos os heróis têm, fora do kit.
+ * Cada classe esquiva com a sua habilidade de movimento; o tempero de cada uma fica em moves.ts (dodgeHero).
+ */
+export const DODGE: Record<ClassId, Move> = {
+  mago: M('Piscar arcano', 'Dodge_Backward', 'dodge', 'sparkles', 'dg_mago'),
+  cavaleiro: M('Passo com escudo', 'Dodge_Backward', 'dodge', 'shield', 'dg_cavaleiro'),
+  barbaro: M('Ombrada', 'Dodge_Forward', 'dodge', 'barbarian', 'dg_barbaro'),
+  patrulheiro: M('Rolamento', 'Dodge_Backward', 'dodge', 'backward-time', 'dg_patrulheiro'),
+  ladino: M('Passo sombrio', 'Dodge_Forward', 'dodge', 'dodging', 'dg_ladino'),
+  druida: M('Brotar', 'Dodge_Forward', 'dodge', 'tree-roots', 'dg_druida'),
+  necromante: M('Passo da cova', 'Dodge_Right', 'dodge', 'skull-crossed-bones', 'dg_necromante'),
+  bruxa: M('Rasante de vassoura', 'Dodge_Forward', 'dodge', 'magic-broom', 'dg_bruxa'),
+  guardiao: M('Investida curta', 'Melee_Block_Attack', 'dodge', 'shield-bash', 'dg_guardiao'),
+  ilusionista: M('Troca com clone', 'Dodge_Left', 'dodge', 'two-shadows', 'dg_ilusionista'),
+  monge: M('Passo do vento', 'Dodge_Forward', 'dodge', 'wind-slap', 'dg_monge'),
+  licantropo: M('Rolamento / salto', 'Dodge_Forward', 'dodge', 'jump-across', 'dg_licantropo'),
+  vampiro: M('Névoa curta', 'Dodge_Forward', 'dodge', 'fog', 'dg_vampiro'),
+  engenheiro: M('Impulso do propulsor', 'Dodge_Right', 'dodge', 'smoke-bomb', 'dg_engenheiro'),
+};
 
 /** Golpe de cada tecla (1, 2, 3) e a cura (4). slots = índices escolhidos em moves. */
 export function kit(cls: ClassId, slots?: number[]): Move[] {

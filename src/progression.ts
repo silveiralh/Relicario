@@ -2,7 +2,7 @@ import { Afflict, MonsterKind, VAGAS } from './config';
 import type { Paint } from './render/monsterpaint';
 import type { SchoolId } from './schools';
 
-export type RelicId = 'tempo' | 'escudo' | 'passo' | 'brasa' | 'gelo' | 'ampulheta' | 'raizes' | 'fantasma' | 'ancora' | 'engrenagem';
+export type RelicId = 'tempo' | 'escudo' | 'passo' | 'brasa' | 'gelo' | 'ampulheta' | 'raizes' | 'fantasma' | 'ancora' | 'engrenagem' | 'estelar';
 
 export interface RelicInfo { id: RelicId; name: string; key: string; desc: string; color: string; cooldown: number }
 
@@ -22,6 +22,7 @@ export const RELICS: Record<RelicId, RelicInfo> = {
   fantasma: { id: 'fantasma', name: 'Véu Espectral', key: 'Q', desc: 'Vira fantasma por 3,5 s: atravessa pilares, obstáculos e inimigos, sem sofrer dano.', color: '#b8f4e8', cooldown: 14 },
   ancora: { id: 'ancora', name: 'Âncora do Naufrágio', key: 'Q', desc: 'Correntes puxam os inimigos em volta até você, ferem e deixam todos lentos.', color: '#58c8e8', cooldown: 11 },
   engrenagem: { id: 'engrenagem', name: 'Engrenagem Mestra', key: 'Q', desc: 'Serras giram ao seu redor por 5 s: cortam quem chega perto e destroem projéteis.', color: '#ffb450', cooldown: 13 },
+  estelar: { id: 'estelar', name: 'Núcleo Estelar', key: 'Q', desc: 'A Nova: uma explosão de luz estelar em volta que fere, empurra os inimigos e apaga os projéteis perto de você.', color: '#b9a6ff', cooldown: 6 },
   ampulheta: { id: 'ampulheta', name: 'Ampulheta Partida', key: '—', desc: 'Para o tempo dos inimigos em volta, guarda os golpes e solta tudo de uma vez quando o tempo volta. Também faz a Relíquia do Tempo recarregar na metade do tempo.', color: '#ffcf6e', cooldown: 15 },
 };
 

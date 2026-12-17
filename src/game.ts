@@ -5,7 +5,7 @@ import { Ambient } from './render/ambient';
 import { mirrorEnv, Mood, moodOf, setFloorEnv, torchColorAt } from './render/mood';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { CELL, MONSTERS, PLAYER, RELIC_TIME } from './config';
+import { CELL, MONSTERS, RELIC_TIME } from './config';
 import { getFloor, heightAt, key, setStage } from './level';
 import { cycleOf, isPassiveRelic, PREVIEW, levelsInStage, RELIC_KEYS, RELIC_SLOTS, RELICS, RelicId, Theme, THEMES, themeOf } from './progression';
 import { BASIC_BY_ID, SchoolId, SCHOOLS, Upgrade, upgradeCost, upgradesFor } from './schools';
@@ -51,7 +51,7 @@ import { MeleeFx } from './render/meleefx';
 import { VeilFx } from './render/veilfx';
 import { healFx, MoveCtx, moveHitFx, moveStartFx, runeImpactFx } from './render/movefx';
 import { ClassId, CLASSES, isClass, isMelee, MOVE_INFO, Move } from './classes';
-import { heroKit, moveEnd } from './moves';
+import { allMoves, DODGE_I, heroKit, moveEnd, predictDodge } from './moves';
 import { btnForKey, Controle, glyph, PadMenu, PLAY_KEYS, sendKey, setHoverSound, tapKey } from './controle';
 import * as dicas from './dicas';
 import * as nav from './nav';
@@ -200,8 +200,8 @@ export class Game {
   private mouseL = false;
   private pressed = new Set<string>(); // teclas apertadas neste quadro
   /** Quando a Nova foi pedida (aperto, não tecla segurada): ela só sai no aperto, nunca sozinha ao recarregar. */
-  private novaReq = false;
-  private outNova = false; // em dupla (convidado): aperto da Nova guardado até o próximo envio
+  private dodgeReq = false;
+  private outDodge = false; // em dupla (convidado): aperto da esquiva guardado até o próximo envio
   private raycaster = new THREE.Raycaster();
   isTouch = false;
   /** false no toque: golpes, tiro e meteoro usam a mira automática em vez do ponto da tela. */
@@ -350,7 +350,7 @@ export class Game {
     setHoverSound(() => uiSfx.hover());
     window.addEventListener('keydown', e => {
       const k = e.code;
-      if (!this.keys.has(k)) { this.pressed.add(k); if (k === 'Space' && !e.repeat) this.novaReq = true; }
+      if (!this.keys.has(k)) { this.pressed.add(k); if (k === 'Space' && !e.repeat) this.dodgeReq = true; }
       this.keys.add(k);
       if (k === 'KeyB' && this.mode === 'play' && this.state?.training) this.setTrainLevel((this.state.training.level + 1) % TRAIN_LEVELS.length);
       if (k === 'Escape') { if (this.mode === 'choice' && document.getElementById('grim')) this.closeGrimoire(); else this.togglePause(); }
@@ -385,7 +385,7 @@ export class Game {
       const r = el.getBoundingClientRect();
       this.mouse.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     });
-    el.addEventListener('pointerdown', e => { sfx.unlock(); if (e.pointerType === 'touch') return; if (e.button === 0) this.mouseL = true; if (e.button === 2) this.novaReq = true; });
+    el.addEventListener('pointerdown', e => { sfx.unlock(); if (e.pointerType === 'touch') return; if (e.button === 0) this.mouseL = true; if (e.button === 2) this.dodgeReq = true; });
     window.addEventListener('pointerup', e => { if (e.pointerType === 'touch') return; if (e.button === 0) this.mouseL = false; });
     el.addEventListener('contextmenu', e => e.preventDefault());
     // vitrine do menu: arrastar gira o mago
@@ -457,7 +457,7 @@ export class Game {
       if (!slot) return;
       const code = slot.dataset.code!;
       this.keys.add(code); this.pressed.add(code);
-      if (code === 'Space') this.novaReq = true;
+      if (code === 'Space') this.dodgeReq = true;
       const up = () => { this.keys.delete(code); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
       window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
     });
@@ -1049,7 +1049,7 @@ export class Game {
     this.mode = 'choice';
     this.keys.clear(); this.mouseL = false;
     const p = this.state.player;
-    const all = upgradesFor(p.school);
+    const all = this.upgrades(p.school);
     const own = all.filter(u => u.school);
     const pool = all.slice();
     const opts: Upgrade[] = [];
@@ -1075,7 +1075,7 @@ export class Game {
 
   private renderGrimoire() {
     const p = this.state.player;
-    ui.grimoire(upgradesFor(p.school), p.up, p.crystals, p.school, upgradeCost, u => {
+    ui.grimoire(this.upgrades(p.school), p.up, p.crystals, p.school, upgradeCost, u => {
       const cost = upgradeCost(p.up[u.id] ?? 0);
       if (p.crystals < cost) return;
       p.crystals -= cost;
@@ -1165,6 +1165,12 @@ export class Game {
   /** Um aviso por herói liberado, em sequência. */
   private tipScan = 0;
   /** Primeira vez que um tipo de inimigo, horda, baú ou cristais aparece perto do herói: dica na hora certa. */
+  /** Aprimoramentos à venda: os da Nova só depois de ganhar o Núcleo Estelar. */
+  private upgrades(school: SchoolId) {
+    const has = this.state?.relics.includes('estelar');
+    return upgradesFor(school).filter(u => has || u.id !== 'nova');
+  }
+
   private scanTips() {
     const s = this.state, p = s.player;
     for (const m of s.monsters) {
@@ -1177,6 +1183,8 @@ export class Game {
     }
     if (s.chests.some(c => !c.open && c.floor === p.floor)) dicas.trigger('evento:bau');
     if (p.crystals >= 15) dicas.trigger('evento:cristais');
+    // aviso de perigo no chão perto do herói: hora de ensinar a esquiva
+    if (s.teles.some(t => t.floor === p.floor && !t.kind.startsWith('player') && t.dmg > 0 && (t.x - p.x) ** 2 + (t.y - p.y) ** 2 < (t.r + 2.5) ** 2)) dicas.trigger('evento:aviso');
   }
 
   private showNewHeroes(list: ClassId[], then: () => void) {
@@ -1336,7 +1344,7 @@ export class Game {
     const padFire = !!g && g.down.has('rt');
     return {
       moveX: mx, moveY: my, fire: this.mouseL || this.touchFire || padFire, aimX: aim.x, aimY: aim.y,
-      nova: this.novaReq,
+      dodge: this.dodgeReq,
       moves: ['Digit1', 'Digit2', 'Digit3', 'Digit4'].map(c => this.pressed.has(c)),
       relic: this.relicInput(),
     };
@@ -1375,7 +1383,7 @@ export class Game {
     if (!this.state) return out;
     equippedRelics(this.state).forEach((r, i) => {
       const c = 'Key' + RELIC_KEYS[i];
-      if (r !== 'tempo') out[r] = r === 'passo' || r === 'raizes' || r === 'fantasma' || r === 'ancora' || r === 'engrenagem' ? this.pressed.has(c) : this.keys.has(c);
+      if (r !== 'tempo') out[r] = r === 'passo' || r === 'raizes' || r === 'fantasma' || r === 'ancora' || r === 'engrenagem' || r === 'estelar' ? this.pressed.has(c) : this.keys.has(c);
     });
     return out;
   }
@@ -1411,14 +1419,14 @@ export class Game {
       // passos fixos: o jogo anda na mesma velocidade mesmo em máquinas lentas
       const n = Math.ceil(dt / (1 / 40));
       const input = coopBusy ? idleInput(true) : this.readInput();
-      this.novaReq = false;
+      this.dodgeReq = false;
       const startMode = this.mode;
       for (let i = 0; i < n && this.mode === startMode; i++) {
         const ally = this.state.ally ? this.allyIn : null;
         this.handle(step(this.state, input, dt / n, ally));
         input.relic = { escudo: input.relic.escudo, brasa: input.relic.brasa, gelo: input.relic.gelo };
-        input.nova = false; // só no aperto: um passo e pronto
-        if (ally) { ally.relic = { escudo: ally.relic.escudo, brasa: ally.relic.brasa, gelo: ally.relic.gelo }; ally.moves = undefined; ally.nova = false; }
+        input.dodge = false; // só no aperto: um passo e pronto
+        if (ally) { ally.relic = { escudo: ally.relic.escudo, brasa: ally.relic.brasa, gelo: ally.relic.gelo }; ally.moves = undefined; ally.dodge = false; }
       }
       this.snapAcc += dt;
       if (this.snapAcc >= 1 / RELIC_TIME.snapshotHz && (this.mode === 'play' || coopBusy)) {
@@ -1739,16 +1747,18 @@ export class Game {
     if (!s || !this.net || !this.guestReady) return;
     const playing = this.mode === 'play' && this.hostMode === 'play';
     const input = playing ? this.readInput() : idleInput(this.mode !== 'play');
-    this.novaReq = false;
-    if (input.nova) this.outNova = true;
+    this.dodgeReq = false;
+    if (input.dodge) this.outDodge = true;
     const p = s.player;
     if (playing) {
       const ev: GameEvent[] = [];
       movePlayer(s, input, dt, ev, true);
+      predictDodge(s, input);
       if (input.fire && !p.dead) p.face = Math.atan2(input.aimY - p.y, input.aimX - p.x);
       this.handle(ev);
       if (input.relic.passo) this.outEdges.passo = true;
       if (input.relic.raizes) this.outEdges.raizes = true;
+      if (input.relic.estelar) this.outEdges.estelar = true;
       if (input.moves?.some(Boolean)) this.outMoves = input.moves.map((v, k) => v || !!this.outMoves?.[k]);
     }
     // o resto do mundo desliza até o último retrato do anfitrião
@@ -1763,8 +1773,8 @@ export class Game {
     this.sendAcc += dt;
     if (this.sendAcc >= 1 / 30) {
       this.sendAcc = 0;
-      this.net.send({ t: 'in', ep: this.seenEpoch, i: { ...input, nova: input.nova || this.outNova, moves: this.outMoves ?? input.moves, relic: { ...input.relic, ...this.outEdges }, at: { x: p.x, y: p.y, face: p.face, moving: p.moving }, busy: this.mode !== 'play' } });
-      this.outEdges = {}; this.outNova = false;
+      this.net.send({ t: 'in', ep: this.seenEpoch, i: { ...input, dodge: input.dodge || this.outDodge, moves: this.outMoves ?? input.moves, relic: { ...input.relic, ...this.outEdges }, at: { x: p.x, y: p.y, face: p.face, moving: p.moving }, busy: this.mode !== 'play' } });
+      this.outEdges = {}; this.outDodge = false;
       this.outMoves = undefined;
     }
 
@@ -2968,7 +2978,7 @@ export class Game {
   /** Clipe do golpe da classe que deve tocar agora (null = nenhum golpe). */
   private heroClip(p: Player, pa = this.player, lastCast = this.playerCastId): { name: string; speed: number; restart: boolean } | null {
     if (!p.act || p.dead || !pa) return null;
-    const mv = heroKit(p)[p.act.i];
+    const mv = allMoves(p)[p.act.i];
     const clips = mv.clips.filter(c => pa.rig.actions[c]);
     if (!clips.length) return null;
     const durs = clips.map(c => pa.rig.actions[c].getClip().duration);
@@ -2989,7 +2999,7 @@ export class Game {
    * perto da mira; senão o ponto da mira) e os vizinhos dele. false = a demo não tem este golpe.
    */
   private demoMove(p: Player, mine: boolean, e: { i: number; mtype: string; x: number; y: number; ax: number; ay: number; dur: number }) {
-    const mv = heroKit(p)[e.i];
+    const mv = allMoves(p)[e.i];
     const type = mv?.kind ?? e.mtype;
     (window as unknown as { __lastDemo?: string }).__lastDemo = `${type}:${this.demoFx.handles(type) ? 'demo' : 'jogo'}`;
     if (!mv || !this.demoFx.handles(type)) return false;
@@ -3142,7 +3152,8 @@ export class Game {
       }
       objective = s.openStairs > p.floor ? `<b class="ok">${ui.icon('arrow-up', 14, 2.25)} Escada aberta! Suba</b>` : parts.join(' &nbsp;·&nbsp; ');
     }
-    const slots = [{ icon: 'circle-dot', key: this.pad.active ? this.keyName('Space', '') : this.isTouch ? 'NOVA' : 'ESPAÇO', code: 'Space', color: '#b9a6ff', frac: 1 - p.novaCd / PLAYER.novaCooldown }];
+    const dg = allMoves(p)[DODGE_I];
+    const slots = [{ icon: dg.icon, key: this.pad.active ? this.keyName('Space', '') : this.isTouch ? 'ESQUIVA' : 'ESPAÇO', code: 'Space', color: '#e8eefc', frac: Math.max(0, Math.min(1, 1 - (p.mcd?.[DODGE_I] ?? 0) / MOVE_INFO.dodge.cd)) }];
     const kit = heroKit(p), css = SCHOOLS[p.school].css;
     kit.forEach((mv: Move, i: number) => slots.push({ icon: mv.icon, key: this.pad.active ? this.keyName('Digit' + (i + 1), '') : this.isTouch ? '' : String(i + 1), code: 'Digit' + (i + 1), color: mv.type === 'heal' ? '#7dff9a' : css, frac: Math.max(0, Math.min(1, 1 - (p.mcd?.[i] ?? 0) / MOVE_INFO[mv.type].cd)) }));
     const icons = ui.RELIC_ICON;
@@ -3163,7 +3174,7 @@ export class Game {
       hp: p.hp, maxHp: p.maxHp, lives: s.training ? undefined : livesOf(s),
       where: s.training ? 'Sala de treinamento' : `${this.theme.name} · ${f.isBoss ? 'Chefão' : `Andar ${p.floor + 1} de ${levelsInStage(s.stage)}`}`,
       objective, score: s.score, best: this.best, crystals: p.crystals,
-      canBuy: upgradesFor(p.school).some(u => upgradeCost(p.up[u.id] ?? 0) <= p.crystals),
+      canBuy: this.upgrades(p.school).some(u => upgradeCost(p.up[u.id] ?? 0) <= p.crystals),
       boss: boss ? { name: `${boss.boss!.name}${boss.boss!.shieldT > 0 ? ' (protegido)' : ''}`, frac: boss.hp / boss.maxHp } : null,
       slots, relics: s.relics, equip: eq, canEquip: !!s.training,
       status: ([['slowT', 'lento'], ['poisonT', 'veneno'], ['burnT', 'queimar'], ['darkT', 'escuro'], ['markT', 'marca'], ['lagT', 'atraso']] as const)
@@ -3178,7 +3189,7 @@ export class Game {
 
 /** Comando parado (menus, ou o mago ainda não chegou). */
 function idleInput(busy = false): Input {
-  return { moveX: 0, moveY: 0, fire: false, aimX: 0, aimY: 0, nova: false, relic: {}, busy };
+  return { moveX: 0, moveY: 0, fire: false, aimX: 0, aimY: 0, relic: {}, busy };
 }
 
 function lerpAngle(a: number, b: number, k: number) {

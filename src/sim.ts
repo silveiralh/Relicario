@@ -12,7 +12,8 @@ import { castCooldown, castSpell, classHitStatus, onShotEnd, onShotHit, playerTe
 export interface Input {
   moveX: number; moveY: number; // direção no mundo (células), normalizada
   fire: boolean; aimX: number; aimY: number;
-  nova: boolean;
+  /** Esquiva (Espaço / LT / botão Esquiva): só no quadro em que apertou. */
+  dodge?: boolean;
   /** Golpes da classe nas teclas 1, 2, 3 e a cura na 4 (só no quadro em que apertou). */
   moves?: boolean[];
   relic: Partial<Record<RelicId, boolean>>;
@@ -961,8 +962,12 @@ function stepPlayer(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
     if (p.castT <= 0 || melee) p.castId++;
     p.castT = melee ? Math.max(0.35, p.boltCd) : PLAYER.castTime;
   }
-  if (input.nova && p.novaCd <= 0) {
-    p.novaCd = PLAYER.novaCooldown;
+  // ---------- relíquias ----------
+  const eq = equippedRelics(s);
+  const ready = (id: RelicId) => eq.includes(id) && (p.cds[id] ?? 0) <= 0 && input.relic[id];
+  // Núcleo Estelar: a antiga Nova do Espaço, agora relíquia ganha no chefão da Cratera
+  if (ready('estelar')) {
+    p.cds.estelar = relicCd(s, 'estelar');
     const R = PLAYER.novaRadius * (st.novaMul > 1 ? 1 + (st.novaMul - 1) * 0.6 : 1);
     ev.push({ type: 'nova', x: p.x, y: p.y, h: ph, r: R, school: p.school });
     for (const m of s.monsters) {
@@ -982,9 +987,6 @@ function stepPlayer(s: GameState, input: Input, dt: number, ev: GameEvent[]) {
     for (const sh of s.shots) if (sh.enemy && dist(sh.x, sh.y, p.x, p.y) < R) sh.life = 0;
   }
 
-  // ---------- relíquias ----------
-  const eq = equippedRelics(s);
-  const ready = (id: RelicId) => eq.includes(id) && (p.cds[id] ?? 0) <= 0 && input.relic[id];
   if (ready('fantasma')) { relicEv(s, p, 'fantasma', [], ev); p.ghostT = 3.5; p.cds.fantasma = relicCd(s, 'fantasma'); ev.push({ type: 'ghost', x: p.x, y: p.y, h: ph, on: true }); }
   if ((p.ghostT ?? 0) > 0) {
     p.ghostT = Math.max(0, p.ghostT! - dt);
@@ -1102,7 +1104,7 @@ export function step(s: GameState, input: Input, dt: number, allyInput?: Input |
   stepPlayer(s, input, dt, ev);
   if (s.ally) {
     const aev: GameEvent[] = [];
-    withAlly(s, () => stepPlayer(s, allyInput ?? { moveX: 0, moveY: 0, fire: false, aimX: 0, aimY: 0, nova: false, relic: {} }, dt, aev));
+    withAlly(s, () => stepPlayer(s, allyInput ?? { moveX: 0, moveY: 0, fire: false, aimX: 0, aimY: 0, relic: {} }, dt, aev));
     for (const e of aev) { if (e.who === undefined) e.who = 1; else e.who = e.who ? 0 : 1; ev.push(e); }
   }
   const all = heroes(s);
