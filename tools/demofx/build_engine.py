@@ -244,6 +244,11 @@ return { run, relic, shot, update, setLite, target, types: () => Object.keys(RUN
 body = head + data + '\n' + text + tail
 # partículas no motor próprio do jogo, no lugar do three.quarks
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+# cipós/raízes/tentáculos (tendril): normais recalculadas a cada 3 quadros, não em todo quadro
+# (medido 17/12: era ~26% da CPU do jogo com Natureza no celular)
+for a, b in [('m.castShadow=true;S.add(m);extra.add(m);const ph=rnd(0,6.28);\n const ld=lean', 'm.castShadow=true;S.add(m);extra.add(m);const ph=rnd(0,6.28);let nf=2;\n const ld=lean'), ('  geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();\n  if(VOID', '  geo.attributes.position.needsUpdate=true;if((nf=(nf+1)%3)===0)geo.computeVertexNormals();\n  if(VOID')]:
+    assert body.count(a) == 1, a
+    body = body.replace(a, b)
 from motor_proprio import motor_proprio
 body = motor_proprio(body)
 out.parent.mkdir(parents=True, exist_ok=True)

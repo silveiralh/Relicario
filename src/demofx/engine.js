@@ -211,12 +211,12 @@ function tendril(p,h,dur,{r=.16,color=null,emis=0xa866ff,ei=.32,amp=.35,lean=nul
   geo.setAttribute('color',new THREE.BufferAttribute(cs,3));mat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,emissive:0xffffff,emissiveIntensity:.75,roughness:.4});
   mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vColor.rgb;')}}
  else mat=new THREE.MeshStandardMaterial({color,emissive:emis,emissiveIntensity:ei,roughness:.45});
- const m=new THREE.Mesh(geo,mat);m.position.copy(p);m.castShadow=true;S.add(m);extra.add(m);const ph=rnd(0,6.28);
+ const m=new THREE.Mesh(geo,mat);m.position.copy(p);m.castShadow=true;S.add(m);extra.add(m);const ph=rnd(0,6.28);let nf=2;
  const ld=lean?lean.clone().sub(p).setY(0):null;const ll=ld?ld.length():0;if(ld)ld.normalize();
  task(0,dur,lt=>{const grow=Math.min(lt/.22,1)*(lt>dur-.3?Math.max(0,(dur-lt)/.3):1),bend=Math.min(lt/.45,1);const a=geo.attributes.position.array;
   for(let i=0;i<a.length;i+=3){const y=base[i+1],t=y/h,w=t*t*amp;let lx=0,lz=0;if(ld){const k=t*t*Math.min(ll,h*.85)*bend;lx=ld.x*k;lz=ld.z*k}
    a[i]=(base[i]+Math.sin(t*4*curl+lt*6+ph)*w)*Math.min(1,grow*1.5)+lx;a[i+1]=y*grow*(ld?1-.3*t*bend:1);a[i+2]=(base[i+2]+Math.cos(t*3*curl+lt*5+ph)*w)*Math.min(1,grow*1.5)+lz}
-  geo.attributes.position.needsUpdate=true;geo.computeVertexNormals();
+  geo.attributes.position.needsUpdate=true;if((nf=(nf+1)%3)===0)geo.computeVertexNormals();
   if(VOID&&Math.random()<.3){const t=Math.random(),k=(t*h)*3*Math.floor(0);const q=p.clone().add(V(rnd(-.25,.25)+(ld?ld.x*t*t*Math.min(ll,h*.85)*bend:0),t*h*grow,rnd(-.25,.25)+(ld?ld.z*t*t*Math.min(ll,h*.85)*bend:0)));
    P({tex:Math.random()<.5?'sparkle':'smoke_04',p:q,v:V(rnd(-.4,.4),rnd(.3,1),rnd(-.4,.4)),c:Math.random()<.5?col():col2(),norm:true,s0:.22,s1:.05,a0:1,a1:0,life:.6,vr:3})}
   if(leaf&&Math.random()<.12)P({tex:'leaf',p:p.clone().add(V(rnd(-.3,.3),rnd(.2,h*.8),rnd(-.3,.3))),v:V(rnd(-.6,.6),rnd(.2,.8),rnd(-.6,.6)),c:Math.random()<.7?col():col2(),norm:true,s0:.28,s1:.2,a0:1,a1:0,life:.9,vr:3,g:1.5})},()=>{S.remove(m);geo.dispose();m.material.dispose()});return m}
