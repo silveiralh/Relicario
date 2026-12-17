@@ -124,8 +124,66 @@ export function predictDodge(s: GameState, input: Input) {
   (p.mcd ??= [0, 0, 0, 0, 0])[DODGE_I] = MOVE_INFO.dodge.cd;
 }
 
-/** Quanto cada esquiva anda (casas). */
-export const dodgeLen = (_p: Player) => 2.6;
+/** Quanto cada esquiva anda (casas): o tempero de cada herói tem um custo (doc da análise, 17/12). */
+const DODGE_LEN: Partial<Record<ClassId, number>> = { cavaleiro: 1.8, patrulheiro: 2.2, necromante: 2.2, bruxa: 3.2, monge: 3.2, engenheiro: 2.4 };
+export const dodgeLen = (p: Player) => (p.cls === 'licantropo' && p.wolf ? 3 : DODGE_LEN[p.cls ?? 'mago'] ?? 2.6);
+const DODGE_CD: Partial<Record<ClassId, number>> = { barbaro: 2, druida: 2, guardiao: 2, ladino: 2.2 };
+const DODGE_INV: Partial<Record<ClassId, number>> = { bruxa: 0.25, vampiro: 0.3 };
+/** Ladino: 2 cargas de esquiva. */
+const LADINO_CH = 2;
+
+/** Recarga da esquiva logo depois de usar (o Ladino gasta uma carga e pode esquivar de novo logo). */
+function dodgeCd(p: Player) {
+  if (p.cls === 'ladino') {
+    if ((p.dgCh ?? LADINO_CH) === LADINO_CH) p.dgRe = DODGE_CD.ladino!;
+    p.dgCh = Math.max(0, (p.dgCh ?? LADINO_CH) - 1);
+    return p.dgCh > 0 ? 0.3 : p.dgRe ?? DODGE_CD.ladino!;
+  }
+  return (DODGE_CD[p.cls ?? 'mago'] ?? MOVE_INFO.dodge.cd) * (p.stats.rateMul > 0 ? Math.max(0.6, p.stats.rateMul) : 1);
+}
+
+/** Cargas do Ladino voltando uma a uma. */
+function dodgeCharges(p: Player, dt: number) {
+  if (p.cls !== 'ladino' || (p.dgCh ?? LADINO_CH) >= LADINO_CH) return;
+  p.dgRe = (p.dgRe ?? DODGE_CD.ladino!) - dt;
+  if (p.dgRe <= 0) { p.dgCh = (p.dgCh ?? 0) + 1; p.dgRe = DODGE_CD.ladino!; }
+  if ((p.dgCh ?? 0) === 0) p.mcd![DODGE_I] = Math.max(0, p.dgRe);
+}
+
+/**
+ * Esquiva de cada herói: desliza (sem dano por um instante) e faz o tempero da classe.
+ * O visual fica em render/kindfx.ts (dg_<classe>).
+ */
+function dodgeHero(s: GameState, p: Player, ax: number, ay: number, ev: GameEvent[]) {
+  const ang = Math.atan2(ay - p.y, ax - p.x), ph = heightAt(p.floor, p.x, p.y), f = getFloor(p.floor);
+  const cls = p.cls ?? 'mago';
+  if (cls === 'licantropo' && p.wolf) p.fury = Math.max(0, (p.fury ?? 0) - 5);
+  const { fx, fy } = slide(s, p, ang, dodgeLen(p));
+  p.invT = Math.max(p.invT, DODGE_INV[cls] ?? 0.4); p.dashT = 0.25;
+  const path = (r: number) => s.monsters.filter(m => {
+    if (m.deadT > 0 || m.spawnT > 0 || m.floor !== p.floor) return false;
+    const vx = p.x - fx, vy = p.y - fy, L2 = vx * vx + vy * vy || 1;
+    const k = Math.max(0, Math.min(1, ((m.x - fx) * vx + (m.y - fy) * vy) / L2));
+    return dist(m.x, m.y, fx + vx * k, fy + vy * k) < r + radiusOf(m);
+  });
+  const D = base(p);
+  switch (cls) {
+    case 'cavaleiro': p.shieldT = Math.max(p.shieldT, 0.4); break; // chega de escudo erguido
+    case 'barbaro': for (const m of path(0.8)) knock(s, m, fx, fy, 1.1); break; // ombrada: empurra sem ferir
+    case 'guardiao': { const m = path(0.9).sort((a, b) => dist(a.x, a.y, p.x, p.y) - dist(b.x, b.y, p.x, p.y))[0]; if (m) knock(s, m, fx, fy, 1.4); break; }
+    case 'patrulheiro': p.dgPowT = 3; break; // próxima flecha carregada
+    case 'druida': for (const m of foes(s, p, fx, fy, 1.6)) if (m.kind !== 'boss') { m.rootT = Math.max(m.rootT ?? 0, 0.5); m.atkT = 0; } break;
+    case 'necromante': case 'ilusionista': {
+      // eco (caveira) ou clone de vidro no ponto de saída: atrai os inimigos por 1 s; o clone estoura em cacos
+      s.zones = s.zones.filter(z => !(z.kind === 'decoy' && (z.own ?? 0) === OWNER && z.total <= 1.2));
+      if (inRect(f.rect, fx, fy)) s.zones.push({ id: s.nextId++, x: fx, y: fy, r: 0.1, t: 1, total: 1, dmg: cls === 'ilusionista' ? D * 0.8 : 0, floor: p.floor, kind: 'decoy', tick: 0, school: p.school, face: ang, ...(OWNER ? { own: 1 as const } : {}) });
+      break;
+    }
+    case 'engenheiro': for (const m of foes(s, p, fx, fy, 2.2)) { m.atkT = 0; m.lungeT = 0; m.stunT = Math.max(m.stunT ?? 0, m.kind === 'boss' ? 0 : 0.6); } break; // fumaça: perdem o alvo
+    default: break;
+  }
+  ev.push({ type: 'moveHit', mtype: 'dodge', kind: `dg_${cls}${cls === 'licantropo' && p.wolf ? '_lobo' : ''}`, x: fx, y: fy, h: ph, tx: p.x, ty: p.y, th: f.h, r: 0, face: ang });
+}
 
 /** Golpes de movimento do Ladino (recarga pela metade). */
 const MOBILE = new Set(['leap', 'through', 'backthrow']);
@@ -155,6 +213,7 @@ export function stepMoves(s: GameState, input: Input, dt: number, ev: GameEvent[
   p.mcd ??= [0, 0, 0, 0, 0];
   const cdt = dt * ((p.lagT ?? 0) > 0 ? 0.5 : 1);
   for (let i = 0; i <= DODGE_I; i++) p.mcd[i] = Math.max(0, (p.mcd[i] ?? 0) - cdt);
+  dodgeCharges(p, cdt);
   if (p.dead) { p.act = undefined; p.whirl = undefined; return; }
   stepWeapon(s, p, dt, ev);
   if (p.whirl) stepWhirl(s, p, dt, ev);
@@ -163,7 +222,7 @@ export function stepMoves(s: GameState, input: Input, dt: number, ev: GameEvent[
 
   // esquiva (Espaço): corta o golpe em andamento, menos o Redemoinho
   const dodge = !!input.dodge && (p.mcd[DODGE_I] ?? 0) <= 0 && !p.whirl;
-  if (dodge && p.act && p.act.i !== DODGE_I) p.act = undefined;
+  if (dodge && p.act) p.act = undefined;
   // começa um golpe
   if (!p.act && (input.moves || dodge)) {
     const i = dodge ? DODGE_I : input.moves!.findIndex(Boolean);
@@ -178,7 +237,8 @@ export function stepMoves(s: GameState, input: Input, dt: number, ev: GameEvent[
       }
       p.mcd[i] = info.cd * (mv.type === 'heal' ? 1 : p.stats.rateMul > 0 ? Math.max(0.6, p.stats.rateMul) : 1);
       // Ladino: golpes de movimento recarregam na metade do tempo (passiva)
-      if (p.cls === 'ladino' && (mv.type === 'dodge' || mv.type === 'dash' || MOBILE.has(mv.kind ?? ''))) p.mcd[i] *= 0.5;
+      if (p.cls === 'ladino' && (mv.type === 'dash' || MOBILE.has(mv.kind ?? ''))) p.mcd[i] *= 0.5;
+      if (i === DODGE_I) p.mcd[i] = dodgeCd(p);
       const dur = mv.kind === 'whirl' ? WHIRL_T : info.dur, hitAt = mv.kind === 'whirl' ? 0.05 : info.dur * info.hit;
       p.act = { i, t: 0, dur, hit: hitAt, done: false, ax, ay };
       if (mv.type !== 'dodge' && mv.type !== 'heal') p.face = Math.atan2(ay - p.y, ax - p.x);
@@ -193,7 +253,8 @@ export function stepMoves(s: GameState, input: Input, dt: number, ev: GameEvent[
   if (!a.done && a.t >= a.hit) {
     a.done = true;
     const mv = moves[a.i], hp0 = foeHp(s), hp1 = p.hp, n0 = s.nextId;
-    if (!(mv.kind && hitKind(s, p, mv.kind, mv.type, a.ax, a.ay, ev))) hitMove(s, p, mv.type, a.ax, a.ay, ev);
+    if (a.i === DODGE_I) dodgeHero(s, p, a.ax, a.ay, ev);
+    else if (!(mv.kind && hitKind(s, p, mv.kind, mv.type, a.ax, a.ay, ev))) hitMove(s, p, mv.type, a.ax, a.ay, ev);
     // marca o que o golpe criou: a tela esconde a marca genérica quando o efeito vem da demo
     const tag = p.castId * 2 + OWNER;
     for (const t of s.teles) if (t.id >= n0) t.mv = tag;

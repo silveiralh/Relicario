@@ -16,6 +16,8 @@ export interface Player {
   shieldT: number; slowT: number; dashT: number; moving: boolean; dead: boolean;
   /** Véu Espectral: tempo que resta como fantasma (atravessa obstáculos, não sofre dano). */
   ghostT?: number;
+  /** Esquiva: cargas do Ladino (e o tempo da próxima), próxima flecha carregada do Patrulheiro. */
+  dgCh?: number; dgRe?: number; dgPowT?: number;
   /** Engrenagem Mestra: tempo que resta com as serras girando. */
   gearT?: number;
   /** Golpes das relíquias marcados no tempo (seguem o ritmo do efeito da demo). */

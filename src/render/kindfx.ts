@@ -215,10 +215,37 @@ function mirrorRingFx(fx: SpellFx, k: SchoolId, g: V, R: number, pane: (c: numbe
   });
 }
 
+/** Esquiva de cada herói (Espaço): rastro da escola de onde saiu até onde chegou + o toque da classe. */
+function dodgeFx(c: KindCtx, cls: string, from: V, to: V) {
+  const { fx, school: k } = c, [c1, c2] = cols(k);
+  const up = (p: V, y = 0.9) => p.clone().setY(p.y + y);
+  const dir = to.clone().sub(from).setY(0), L = dir.length() || 0.01;
+  // rastro curto: poucas partículas, a leitura do herói vem primeiro
+  for (let i = 0; i < 7; i++) { const q = from.clone().lerp(to, i / 6); mote(fx, k, up(q, rnd(0.4, 1.2)), dir.clone().multiplyScalar(-rnd(0.3, 0.8) / L), 0.7); }
+  switch (cls) {
+    case 'mago': runeMote(fx, up(from, 1), c1); runeMote(fx, up(to, 1), c2); arcPrism(fx, up(to, 1), 0.45, 0.3, 4); fx.flash(c1, 4, up(to, 1), 0.2, 5); break;
+    case 'cavaleiro': for (let i = 0; i < 10; i++) fx.P({ tex: 'spark_05', p: up(to, 1), v: V3(rnd(-3, 3), rnd(1, 3), rnd(-3, 3)), c: i % 2 ? 0xffe6a0 : c1, s0: 0.14, s1: 0, life: rnd(0.3, 0.5), g: 4 }, true); fx.flash(0xffe6a0, 4, up(to, 1), 0.2, 4); break;
+    case 'barbaro': for (let i = 0; i < 8; i++) { const q = from.clone().lerp(to, i / 7); fx.P({ tex: 'smoke_04', norm: true, p: up(q, 0.2), v: V3(rnd(-0.6, 0.6), rnd(0.3, 0.8), rnd(-0.6, 0.6)), c: 0x8a7a60, s0: 0.5, s1: 1.2, a0: 0.5, a1: 0, life: rnd(0.5, 0.8), drag: 1 }); } break;
+    case 'patrulheiro': fx.flash(c1, 3, up(to, 1.2), 0.25, 4); for (let i = 0; i < 6; i++) fx.P({ tex: 'spark_05', p: up(to, 1.3), v: V3(rnd(-1, 1), rnd(0.5, 1.5), rnd(-1, 1)), c: c2, s0: 0.12, s1: 0, life: 0.5 }, true); break;
+    case 'ladino': smokeBig(fx, up(from, 0.6), 3, 0.5, 1); break;
+    case 'druida': for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; fx.P({ tex: 'leaf', norm: true, p: up(from, 0.3).add(V3(Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2)), v: V3(0, rnd(0.6, 1.4), 0), c: i % 2 ? 0x8a5a30 : c1, s0: 0.24, s1: 0.1, a0: 1, a1: 0, life: rnd(0.6, 0.9), vr: rnd(-4, 4) }); } break;
+    case 'necromante': for (let i = 0; i < 5; i++) mote(fx, k, up(from, rnd(0.1, 0.4)), V3(rnd(-0.4, 0.4), rnd(0.6, 1.2), rnd(-0.4, 0.4)), 0.8); break;
+    case 'bruxa': for (let i = 0; i < 6; i++) { const q = from.clone().lerp(to, i / 5); fx.P({ tex: 'star_04', p: up(q, 1.4), v: V3(0, -0.6, 0), c: i % 2 ? c1 : c2, s0: 0.2, s1: 0.05, life: 0.6, vr: 4 }); } break;
+    case 'guardiao': pulseWave(fx, k, to, 1.6, 1, 0.4); fx.flash(c1, 4, up(to, 1.8), 0.25, 4); break;
+    case 'ilusionista': glassShards(fx, k, up(from, 1), 8, 3); break;
+    case 'monge': for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; fx.P({ tex: 'twirl_02', p: up(to, 0.8).add(V3(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5)), v: V3(Math.cos(a) * 2, 0.3, Math.sin(a) * 2), c: i % 2 ? c1 : 0xffffff, s0: 0.4, s1: 0.1, a0: 0.7, a1: 0, life: 0.45, vr: 8 }); } break;
+    case 'licantropo_lobo': smokeBig(fx, up(to, 0.3), 3, 0.6, 1.5); break;
+    case 'vampiro': for (let i = 0; i < 9; i++) { const q = from.clone().lerp(to, i / 8); fx.P({ tex: 'smoke_04', norm: true, p: up(q, rnd(0.4, 1.2)), v: V3(rnd(-0.4, 0.4), 0.3, rnd(-0.4, 0.4)), c: i % 2 ? 0x8a0a1e : 0x2a0610, s0: 0.6, s1: 1.3, a0: 0.55, a1: 0, life: rnd(0.6, 0.9), drag: 1 }); } break;
+    case 'engenheiro': smokeBig(fx, up(from, 0.4), 5, 1.1, 1); for (let i = 0; i < 6; i++) fx.P({ tex: 'spark_05', p: up(from, 0.6), v: V3(rnd(-2, 2), rnd(1, 2.5), rnd(-2, 2)), c: 0xffc070, s0: 0.1, s1: 0, life: 0.4, g: 5 }, true); break;
+    default: break;
+  }
+}
+
 export interface KindCtx { fx: SpellFx; school: SchoolId; hand: () => V; pane: (c: number, w: number, h: number) => THREE.Object3D; shake: (k: number) => void }
 /** Visual extra de cada golpe próprio. Devolve true quando substitui o visual comum do tipo do golpe. */
 export function kindHitFx(c: KindCtx, kind: string, from: V, g: V, r: number, pts: V[]): boolean {
   const { fx, school: k } = c, [c1, c2] = cols(k);
+  if (kind.startsWith('dg_')) { dodgeFx(c, kind.slice(3), from, g); return true; }
   switch (kind) {
     case 'tidewave': tidewaveFx(fx, k, from, g, r); return true;
     case 'schoolrain': schoolRainFx(fx, k, pts); return true;
