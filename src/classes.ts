@@ -41,7 +41,7 @@ export const MOVE_INFO: Record<MoveType, { cd: number; dur: number; hit: number;
   // de todos
   nova: { cd: 6, dur: 0.7, hit: 0.55, mul: 2.6, root: 0.2 },
   shield: { cd: 8, dur: 0.5, hit: 0.1, mul: 0, root: 0.6 },
-  dodge: { cd: 1.5, dur: 0.3, hit: 0, mul: 0, root: 0 }, // esquiva do Espaço (todos os heróis)
+  dodge: { cd: 1.5, dur: 0.18, hit: 0, mul: 0, root: 1 }, // esquiva do Espaço (todos os heróis): desliza e já segue andando, sem ficar preso
   heal: { cd: 12, dur: 0.9, hit: 0.5, mul: 0, root: 0.6 },
 };
 

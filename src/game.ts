@@ -1041,7 +1041,12 @@ export class Game {
         if (this.state.training) { this.clearWorld(); this.showMenu(); return; }
         this.mode = 'dead'; this.gameOver();
       }, () => this.showHelp(() => { this.mode = 'play'; this.togglePause(); }, 'Pausa'),
-        () => this.openSchool('run'), () => { this.persist(); ui.hideScreen(); if (this.net) { this.leaveCoop(); ui.centerMsg(''); } this.clearWorld(); this.showMenu(); }, !!this.state.training);
+        () => this.openSchool('run'), () => { this.persist(); ui.hideScreen(); if (this.net) { this.leaveCoop(); ui.centerMsg(''); } this.clearWorld(); this.showMenu(); }, !!this.state.training,
+        this.state.training ? {
+          levels: TRAIN_LEVELS.map(l => l.name), level: () => this.state.training?.level ?? 0, onLevel: i => this.setTrainLevel(i),
+          stages: THEMES.map(t => t.name), stage: () => this.state.stage % THEMES.length, onStage: i => { ui.hideScreen(); this.mode = 'play'; this.setTrainStage(i); }, // troca o cenário e volta ao jogo
+          relics: this.state.relics, equipped: () => equippedRelics(this.state), onEquip: r => this.toggleEquip(r),
+        } : undefined);
     } else if (this.mode === 'paused') {
       ui.hideScreen();
       this.mode = 'play';
@@ -1345,7 +1350,8 @@ export class Game {
       const ax = g.rx + g.ry, ay = g.ry - g.rx, al = Math.hypot(ax, ay);
       aim = { x: p.x + (ax / al) * 5, y: p.y + (ay / al) * 5 };
     }
-    const padFire = !!g && g.down.has('rt');
+    // analógico direito empurrado = ataca para onde aponta (R3 também ataca, mirando sozinho)
+    const padFire = !!g && this.pad.active && (g.rx * g.rx + g.ry * g.ry > 0.3 || g.down.has('r3'));
     return {
       moveX: mx, moveY: my, fire: this.mouseL || this.touchFire || padFire, aimX: aim.x, aimY: aim.y,
       dodge: this.dodgeReq,
