@@ -960,8 +960,12 @@ export class Game {
     updateWater(0.001);
     // 3. inimigos e chefão desta fase, com as cores da fase
     const th = themeOf(this.state.stage);
-    const kinds = new Set(['skel_minion', 'skel_warrior', 'skel_rogue', 'skel_mage', ...Object.values(th.monsterModels)]);
-    const probes = [...kinds].filter(n => models[n]).map(n => this.makeMonsterActor({ model: n, boss: false, scale: 1, kind: 'minion' } as unknown as Monster));
+    // cada vaga com o seu modelo e a sua pintura: a pintura lê a textura pixel a pixel (300 ms ou mais no
+    // celular) e só fica guardada depois da primeira vez; sem isso, cada tipo novo travava o jogo ao surgir
+    const pairs = new Map<string, Monster>();
+    for (const n of ['skel_minion', 'skel_warrior', 'skel_rogue', 'skel_mage']) pairs.set(n, { model: n, boss: false, scale: 1, kind: 'minion' } as unknown as Monster);
+    for (const [kind, n] of Object.entries(th.monsterModels)) pairs.set(`${kind}:${n}`, { model: n, boss: false, scale: 1, kind, pk: kind } as unknown as Monster);
+    const probes = [...pairs.values()].filter(m => models[m.model]).map(m => this.makeMonsterActor(m));
     if (models[th.boss.model]) probes.push(this.makeMonsterActor({ model: th.boss.model, boss: true, scale: 1, kind: 'minion' } as unknown as Monster));
     // projéteis e cristais usam materiais próprios
     const extra = new THREE.Group();
@@ -2146,6 +2150,25 @@ export class Game {
   private v(x: number, y: number, h: number) { return new THREE.Vector3(wx(x), h, wz(y)); }
 
   // ---------------- desenho: sincroniza o 3D com o estado ----------------
+  private frustum = new THREE.Frustum();
+  private animSphere = new THREE.Sphere(new THREE.Vector3(), 2.2);
+  private animFrame = 0;
+  /**
+   * Animação dos monstros sem gastar à toa: fora da tela o esqueleto fica parado (o tempo fica guardado,
+   * até meio segundo) e longe do herói anda a cada 2 quadros com o tempo dos dois. Medido em 17/12:
+   * os animadores eram ~21% da CPU do jogo no celular.
+   */
+  private animStep(a: Actor, m: Monster, mdt: number, ph: THREE.Vector3) {
+    const u = a.root.userData;
+    u.adt = Math.min(0.5, (u.adt ?? 0) + mdt);
+    this.animSphere.center.copy(a.root.position).setY(a.root.position.y + 1);
+    this.animSphere.radius = 2.2 * Math.max(1, m.scale);
+    if (!m.boss && !this.frustum.intersectsSphere(this.animSphere)) return;
+    const far = !m.boss && m.deadT <= 0 && m.atkT <= 0 && a.root.position.distanceToSquared(ph) > 196;
+    if (far && (this.animFrame + m.id) % 2) return;
+    a.update(u.adt); u.adt = 0;
+  }
+
   private sync(dt: number) {
     const s = this.state;
     const p = s.player;
@@ -2310,6 +2333,10 @@ export class Game {
     this.syncAlly(dt);
 
     // monstros
+    this.animFrame++;
+    this.camera.updateMatrixWorld();
+    this.frustum.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse));
+    const heroPos = this.player ? this.player.root.position : new THREE.Vector3(wx(s.player.x), 0, wz(s.player.y));
     const seen = new Set<number>();
     let boss: Monster | null = null;
     for (const m of s.monsters) {
@@ -2368,7 +2395,7 @@ export class Game {
       else if (m.hurtT > 0 && !m.boss) a.play('Hit_A', { once: true, speed: 1.4 });
       else if (m.moving) a.play('Running_A', { speed: kind === 'warrior' ? 0.85 : kind === 'boss' ? 0.9 : 1.15 });
       else a.play('Idle_Combat');
-      a.update(m.frozenT > 0 || (m.stunT ?? 0) > 0 ? 0 : (m.rootT ?? 0) > 0 ? dt * 0.15 : dt);
+      this.animStep(a, m, m.frozenT > 0 || (m.stunT ?? 0) > 0 ? 0 : (m.rootT ?? 0) > 0 ? dt * 0.15 : dt, heroPos);
       this.roots.wrap(m.id, a.root, (m.rootT ?? 0) > 0 && m.deadT <= 0, m.scale);
       this.frost.encase(m.id, m.deadT <= 0 && m.frozenT > 0 ? new THREE.Vector3(wx(m.x), mh, wz(m.y)) : null, m.frozenT, m.scale * (m.boss ? 1.25 : 1), dt);
       a.setHp(m.hp / m.maxHp, !m.boss && m.hp < m.maxHp && m.deadT <= 0);

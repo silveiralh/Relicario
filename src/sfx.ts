@@ -156,8 +156,22 @@ function bell(b: Bus, f: number, dur: number, vol: number, at = 0, ratio = 3.5, 
 }
 
 /** Crepitar: estalinhos curtos espalhados no tempo (fogo, faíscas, gelo rachando). */
+/**
+ * Estalos (fogo, raio, gelo quebrando): um só ruído com o volume pulando em n estalos curtos.
+ * Antes cada estalo criava 3 nós de áudio (até 40 por golpe); em luta isso era ~7% da CPU no celular.
+ */
 function crackle(b: Bus, n: number, span: number, vol: number, f: number, at = 0) {
-  for (let i = 0; i < n; i++) noise(b, { dur: rnd(0.008, 0.025), vol: vol * rnd(0.4, 1), type: 'bandpass', f: f * rnd(0.6, 1.6), q: 2, at: at + Math.random() * span, att: 0.001 });
+  const { c } = b, t = b.t + at, dur = span + 0.03;
+  const N = Math.max(16, Math.ceil(dur * 600)), curve = new Float32Array(N);
+  for (let i = 0; i < n; i++) {
+    const k = Math.floor((Math.random() * span / dur) * N), w = Math.max(1, Math.round(rnd(0.008, 0.025) / dur * N)), v = vol * rnd(0.4, 1);
+    for (let j = 0; j < w && k + j < N; j++) curve[k + j] = Math.max(curve[k + j], v * (1 - j / w));
+  }
+  const src = c.createBufferSource(); src.buffer = noiseBuf; src.playbackRate.value = rnd(0.8, 1.3);
+  const fl = c.createBiquadFilter(); fl.type = 'bandpass'; fl.Q.value = 1.4; fl.frequency.value = f;
+  const g = c.createGain(); g.gain.value = 0; g.gain.setValueCurveAtTime(curve, t, dur);
+  src.connect(fl); fl.connect(g); g.connect(b.node);
+  src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.02);
 }
 
 /** Bolha d'água: sino com o tom subindo rápido. */
